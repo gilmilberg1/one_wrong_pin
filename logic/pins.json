@@ -3,9 +3,9 @@
   "format": "Each entry is [ring center x, ring center y, rod tip x, rod tip y] in approximate art pixels from top left. Pull toward the ring. Scale uniformly with the board.",
   "levels": {
     "13": {
-      "water": [828, 611, 231, 611],
-      "lava": [233, 869, 617, 869],
-      "gate": [234, 961, 234, 1163]
+      "water": [829, 611, 227, 611],
+      "lava": [200, 865, 622, 865],
+      "gate": [236, 991, 236, 1169]
     },
     "14": {
       "stop": [68, 809, 311, 809],

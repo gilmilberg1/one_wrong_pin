@@ -1,0 +1,57 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/main.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/shared/cave.png" id="2"]
+[ext_resource type="Texture2D" path="res://art/shared/lake.png" id="3"]
+[ext_resource type="Texture2D" path="res://art/shared/lake_glint.png" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/level_13.tscn" id="5"]
+[ext_resource type="Texture2D" path="res://art/shared/rocks_left.png" id="6"]
+[ext_resource type="Texture2D" path="res://art/shared/rocks_right.png" id="7"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="8"]
+
+[sub_resource type="CanvasItemMaterial" id="add"]
+blend_mode = 1
+
+[node name="Main" type="Node2D"]
+script = ExtResource("1")
+
+[node name="Backdrop" type="Node2D" parent="."]
+
+[node name="Cave" type="Sprite2D" parent="Backdrop"]
+unique_name_in_owner = true
+texture = ExtResource("2")
+centered = false
+position = Vector2(0, 0)
+
+[node name="Lake" type="Sprite2D" parent="Backdrop"]
+unique_name_in_owner = true
+texture = ExtResource("3")
+centered = false
+position = Vector2(0, 1425)
+
+[node name="LakeGlint" type="Sprite2D" parent="Backdrop"]
+unique_name_in_owner = true
+texture = ExtResource("4")
+centered = false
+position = Vector2(320, 1436)
+material = SubResource("add")
+
+[node name="Board" parent="." instance=ExtResource("5")]
+unique_name_in_owner = true
+
+[node name="Foreground" type="Node2D" parent="."]
+
+[node name="RocksLeft" type="Sprite2D" parent="Foreground"]
+unique_name_in_owner = true
+texture = ExtResource("6")
+centered = false
+position = Vector2(0, 1425)
+
+[node name="RocksRight" type="Sprite2D" parent="Foreground"]
+unique_name_in_owner = true
+texture = ExtResource("7")
+centered = false
+position = Vector2(570, 1370)
+
+[node name="Hud" parent="." instance=ExtResource("8")]
+unique_name_in_owner = true

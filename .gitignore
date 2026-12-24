@@ -1,0 +1,10 @@
+# Godot caches and local build products
+.godot/
+*.tmp
+/build/
+/export_presets.cfg
+# Never commit signing material
+*.keystore
+*.jks
+*.p12
+__pycache__/

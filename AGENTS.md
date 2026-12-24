@@ -1,8 +1,19 @@
 # One Wrong Pin · Agent handoff
 
+## Status
+
+**Opening board of level 13 is up for the owner's review. No level is playable yet.** The look needs an OK before motion and pulls are built on it.
+
+- **Entry points:** `scenes/main.tscn` starts the game, `scenes/level_13.tscn` holds the layers, `scenes/hud.tscn` the shared header and hint button. `scripts/board.gd` loads pins from `logic/pins.json`, `scripts/main.gd` fits the layers to the screen, `scripts/pin_input.gd` finds the ring under a finger but is not connected yet.
+- **Art:** every layer is cut from the paintings in `references/`. See [tools/art](tools/art/README.md).
+- **Changed on purpose:** dry trench, the lava and gate rings moved apart in `logic/pins.json` (at least 48 dp between centers at 360 dp width), and no star glints, because the owner wants no cross shapes in any art.
+- **Ran on desktop Linux, Godot 4.8 stable:** rules suite 0 failures, `tests/check_board.gd` 0 failures, captures at 1080 × 1920, 720 × 1600 and 360 × 800. Nothing has run on a phone.
+- **Visual gaps:** the miner and the crocodile are single cut-outs without separate limbs or eyelids. The orange light painted on the stone does not react when lava leaves. The cave behind the board is soft mist on tall screens.
+- **Next:** after the OK, connect input to `Rules.apply_pin`, then animate lava, water and gate with their three losses.
+
 ## Resume here
 
-The next milestone is **a playable level 13 in Godot 4**. The last verified implementation commit is [11dab57](https://github.com/gilmilberg1/one_wrong_pin/commit/11dab57372eb344e978fd8d0e72ad5a212cead54). At that point the repository contained the five puzzle definitions, a solver, tests and concept art. There was no `project.godot`, game scene, production sprite set, touch controller or Android build.
+The next milestone is **a playable level 13 in Godot 4**. The last verified implementation commit is [11dab57](https://github.com/gilmilberg1/one_wrong_pin/commit/11dab57372eb344e978fd8d0e72ad5a212cead54). At that commit the repository contained the five puzzle definitions, a solver, tests and concept art. There was no `project.godot`, game scene, production sprite set, touch controller or Android build.
 
 Check `git status --short` and `git log -5 --oneline` before editing. If someone has since built part of the game, run it and continue from the first unfinished step. Preserve changes from other contributors.
 

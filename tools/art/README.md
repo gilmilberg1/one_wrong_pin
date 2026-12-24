@@ -1,0 +1,18 @@
+# Art layers
+
+These scripts cut the runtime layers of level 13 out of the paintings in `references/` and rebuild what was hidden behind each piece. They are only needed to regenerate `art/`. The game never loads them.
+
+```sh
+python3 -m pip install numpy scipy numba pymatting opencv-contrib-python-headless
+sh tools/art/rebuild.sh
+```
+
+| Script | Result |
+| --- | --- |
+| `consensus.py` | Pixels that several boards share, used for clean cave, rocks and buttons |
+| `wall.py` | The dark back wall of all chambers |
+| `cut.py` | Soft mattes for the miner and chest (level 12, drawn larger there) and the crocodile |
+| `build.py` | Masonry, water, lava, light layers, cave, lake, rocks, floor, pins and HUD parts |
+| `post.py` | Final touches on the actors |
+
+`polys.py` holds the hand-traced outlines and `pm.py` the patch-based fill.
