@@ -14,6 +14,8 @@ const LOSS_TEXT := {
 	"solid_plug_above_crocodile": "THE LAVA JAMMED",
 	"crocodile": "STILL HUNGRY",
 	"hot_trench": "TOO HOT TO CROSS",
+	"crusher_passed_stop_slot": "ONE TOOTH TOO FAR",
+	"one_way_gate_without_key": "LOCKED OUT",
 	"troll": "NOBODY PASSES",
 	"bridge_collapsed": "NO WAY ACROSS",
 }

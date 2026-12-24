@@ -2,15 +2,17 @@
 
 ## Status
 
-**Campaign levels 1 to 3 are playable in one session** (boards 101, 102 and 13), version 0.14.0. The plan is [docs/campaign/README.md](docs/campaign/README.md) with [acceptance.json](docs/campaign/acceptance.json). It supersedes every older level number in this file. Levels 4 and 5 (boards 15 and 14) are next.
+**Campaign levels 1 to 5 are playable in one session** (boards 101, 102, 13, 15 and 14), version 0.15.0. The plan is [docs/campaign/README.md](docs/campaign/README.md) with [acceptance.json](docs/campaign/acceptance.json). It supersedes every older level number in this file. Positions 6 to 9 are next.
 
 - **Position and board ID are two things.** `scripts/campaign.gd` holds the order. The HUD, the picker and Next use the position, 1 to 20. Rules, `pins.json`, scenes, art folders and `best_pulls` use the board ID, which never changes. To add a board: rules, pin coordinates, a scene, its line in `Campaign.SCENES`, its loss words in `Hud.LOSS_TEXT`.
-- **Entry points:** `scenes/main.tscn` starts the game. `scripts/main.gd` fits the layers, routes fingers and swaps boards. Set `Main.start_board` to open one board directly. `scripts/board.gd` is the base for every level: state, lock, hint, clock. `scripts/cave_board.gd` adds what the campaign boards share: lamp, chest light, lifted gate, the look back and the coins. `scripts/level_*.gd` hold only choreography. The crocodile board still extends `Board` directly and was not changed.
+- **Entry points:** `scenes/main.tscn` starts the game. `scripts/main.gd` fits the layers, routes fingers and swaps boards. Set `Main.start_board` to open one board directly. `scripts/board.gd` is the base for every level: state, lock, hint, clock. `scripts/cave_board.gd` adds what the campaign boards share: lamp, chest light, lifted gate, the look back, the coins, the tossed helmet, thrown arcs and splashes. `scripts/level_*.gd` hold only choreography. The crocodile board still extends `Board` directly and was not changed.
 - **Saves:** `scripts/progress.gd`. A phone that beat the crocodile before the campaign keeps that result under board 13, starts at level 1 and may pick level 3. `campaign/current` is where the app opens again.
 - **After a win** the round button leads to the next position and the top button replays. After the last playable board it replays and says that more levels are coming. The pause screen has one coin per playable position.
 - **Reuse:** `miner.gd` (moods, walk, hop, soot, `look_back`, `turn`, any `size`), `skinned_sprite.gd` with `shaders/skin.gdshader` (four-bone cut-outs), `cartoon_eye.gd`, `baked_fluid.gd`, `fx.gd`, `pin.gd`, `pin_input.gd`, `hud.gd`.
+- **Level 4, board 15:** `level_15.gd` and `giant.gd`, a skinned body with loose head, jaw, brows and eyes and five moods. The planks and their pin sit 36 art pixels higher than in the painting, so that the walk is level. Two stone gutters in the pit take the boulders away, so the planks survive. The giant falls only with the bridge, otherwise he hides in the doorway.
+- **Level 5, board 14:** `level_14.gd`. `_travel` alone moves the press, stretches its rod and turns the gears. Changes to the painting: an opening and a sloping stone under the key, a closed chest until the key turns, the gate 30 pixels further right, one spike less on top so the press passes under the hanging stone, and a riveted one-way door that drops behind the miner.
 - **Rules first:** `Board.pull` asks `Rules.apply_pin`, then `_play(previous, next, pin_id)` shows the way there. No scene decides an outcome.
-- **Art of the new boards:** `tools/art/campaign/` assembles it from the paintings in `references/`, layer by layer. `kit.py` has the helpers, `vista.py` the open cave behind boards that leave the middle free, `fluids.py` the falling water. No cross shapes in any art, effects included, the owner's rule. The small post on the upper left aqueduct of the paintings looks like one, so never paint that corner back.
+- **Art of the new boards:** `tools/art/campaign/` assembles it from the paintings in `references/`, layer by layer. `kit.py` has the helpers, `vista.py` the open cave with the moonlit gate behind boards that leave the middle free, `fluids.py` the falling water. No cross shapes in any art, effects included, the owner's rule. The small post on the upper left aqueduct of the paintings looks like one, so never paint that corner back.
 - **Liquids:** baked flipbooks. The fluid, heat and light maps need `process/fix_alpha_border=false`, because their channels are data.
 - **Time:** shaders read the global `board_time`, never `TIME`, so a pause freezes them too. Wait with `Board.wait` and `Board.cue`, which end with the board, so a restart leaves nothing behind.
 - **Right-to-left phones:** Godot mirrors `Control` nodes there. The layout is pinned in `project.godot` and every new `Control` needs `layout_direction = 2`.
@@ -27,15 +29,15 @@ godot --headless --fixed-fps 60 --language he --path . --script tests/check_play
 godot --headless --fixed-fps 60 --language he --path . --script tests/check_campaign.gd
 ~~~
 
-0 failures in every suite for 0.14.0, the play suite in English and Hebrew. `check_campaign.gd` plays every example run of `acceptance.json` for the playable boards with real touches, plus fresh and older saves, Next, replay, the picker, double taps, restarts in the middle of a motion and pause. The crocodile board was compared with the build before the campaign: 23 frames of a winning run are identical pixel for pixel, apart from the number in the header. **Neither 0.13.3 nor 0.14.0 has been confirmed on a phone.**
+0 failures in every suite for 0.15.0, the play suite in English and Hebrew. `check_campaign.gd` plays every example run of `acceptance.json` for the playable boards with real touches, plus fresh and older saves, Next, replay, the picker, double taps, restarts in the middle of a motion and pause. The crocodile board still matches the build before the campaign: 23 frames of a winning run are identical pixel for pixel below the header, once the new water spray is left out of `Fx.warm_up`. That spray only shifts the random numbers of the other particles. Frame times of the exported package, in real time on a desktop software renderer, show no stall during a pull. **No build since 0.13.3 has been confirmed on a phone.**
 
 ### Visual gaps
 
-The miner exists in one crouched pose, so his legs and body stay crouched when he looks back or turns. The crocodile backs away instead of turning round. Prompts for the missing poses are at the end of ART_PROMPTS.md.
+The miner exists in one crouched pose, so his legs and body stay crouched when he looks back or turns. The crocodile backs away instead of turning round. The giant keeps his arms folded, also while he is hit, falls or walks backwards into his doorway. The key jumps to the miner's chest, because his hands cannot close around it. Prompts for the missing poses are at the end of ART_PROMPTS.md.
 
 ### Next
 
-Board 15 as level 4, board 14 as level 5, then positions 6 to 9.
+Positions 6 to 9: boards 106, 17, 108 and 109. Each new board adds about 2.3 MB to the APK, which is 41 MB now.
 
 ## First milestone, kept for reference
 

@@ -1,0 +1,185 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/level_14.gd" id="1"]
+[ext_resource type="Shader" path="res://shaders/smooth_art.gdshader" id="2"]
+[ext_resource type="Texture2D" path="res://art/level_14/hall.png" id="3"]
+[ext_resource type="Texture2D" path="res://art/level_13/glow_chest.png" id="4"]
+[ext_resource type="Texture2D" path="res://art/shared/glow_soft.png" id="5"]
+[ext_resource type="Texture2D" path="res://art/level_14/gear.png" id="6"]
+[ext_resource type="Texture2D" path="res://art/level_14/rod.png" id="7"]
+[ext_resource type="Texture2D" path="res://art/level_14/press.png" id="8"]
+[ext_resource type="Texture2D" path="res://art/level_14/stone.png" id="9"]
+[ext_resource type="Texture2D" path="res://art/level_14/door.png" id="10"]
+[ext_resource type="Texture2D" path="res://art/level_14/chest_shut.png" id="11"]
+[ext_resource type="Texture2D" path="res://art/level_14/chest_open.png" id="12"]
+[ext_resource type="Texture2D" path="res://art/level_14/key.png" id="13"]
+[ext_resource type="Script" path="res://scripts/miner.gd" id="14"]
+
+[sub_resource type="ShaderMaterial" id="smooth"]
+shader = ExtResource("2")
+
+[sub_resource type="CanvasItemMaterial" id="add"]
+blend_mode = 1
+
+[node name="Level14" type="Node2D"]
+script = ExtResource("1")
+level = 14
+pin_scales = {"stop": 0.84, "key": 0.86, "gate": 0.84}
+gate_slot_y = 880.0
+ledge_y = 1312.0
+treasure_x = 668.0
+gate_lift = 460.0
+coins_at = Vector2(771, 1222.44)
+
+[node name="Scenery" type="Node2D" parent="."]
+
+[node name="Hall" type="Sprite2D" parent="Scenery"]
+texture = ExtResource("3")
+centered = false
+position = Vector2(0, 170)
+
+[node name="Light" type="Node2D" parent="."]
+
+[node name="ChestRays" type="Sprite2D" parent="Light"]
+unique_name_in_owner = true
+texture = ExtResource("4")
+centered = false
+position = Vector2(659, 1060)
+scale = Vector2(0.92, 0.92)
+material = SubResource("add")
+
+[node name="LampGlow" type="Sprite2D" parent="Light"]
+unique_name_in_owner = true
+texture = ExtResource("5")
+centered = false
+position = Vector2(0, 0)
+material = SubResource("add")
+modulate = Color(0.5, 0.29, 0.12, 1)
+
+[node name="Machine" type="Node2D" parent="."]
+
+[node name="GearTop" type="Sprite2D" parent="Machine"]
+unique_name_in_owner = true
+position = Vector2(134, 926)
+scale = Vector2(0.46, 0.46)
+texture = ExtResource("6")
+material = SubResource("smooth")
+modulate = Color(0.62, 0.6, 0.62, 1)
+
+[node name="GearMiddle" type="Sprite2D" parent="Machine"]
+unique_name_in_owner = true
+position = Vector2(136, 985)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("6")
+material = SubResource("smooth")
+
+[node name="GearLow" type="Sprite2D" parent="Machine"]
+unique_name_in_owner = true
+position = Vector2(124, 1226)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("6")
+material = SubResource("smooth")
+
+[node name="Rod" type="Sprite2D" parent="Machine"]
+unique_name_in_owner = true
+texture = ExtResource("7")
+centered = false
+position = Vector2(100, 1077)
+
+[node name="Press" type="Node2D" parent="Machine"]
+unique_name_in_owner = true
+
+[node name="Plate" type="Sprite2D" parent="Machine/Press"]
+texture = ExtResource("8")
+centered = false
+position = Vector2(121, 890)
+material = SubResource("smooth")
+
+[node name="Stone" type="Sprite2D" parent="Machine"]
+unique_name_in_owner = true
+texture = ExtResource("9")
+centered = false
+position = Vector2(295, 645)
+material = SubResource("smooth")
+
+[node name="Doorway" type="Control" parent="."]
+layout_direction = 2
+clip_contents = true
+offset_left = 598.0
+offset_top = 896.0
+offset_right = 648.0
+offset_bottom = 1322.0
+mouse_filter = 2
+
+[node name="Door" type="Sprite2D" parent="Doorway"]
+unique_name_in_owner = true
+texture = ExtResource("10")
+centered = false
+position = Vector2(8, -396)
+scale = Vector2(0.86, 0.985)
+material = SubResource("smooth")
+
+[node name="Steam" type="Node2D" parent="."]
+unique_name_in_owner = true
+
+[node name="Treasure" type="Node2D" parent="."]
+
+[node name="ChestShadow" type="Sprite2D" parent="Treasure"]
+texture = ExtResource("5")
+centered = false
+position = Vector2(689, 1300)
+scale = Vector2(0.68, 0.1)
+modulate = Color(0, 0, 0, 0.75)
+
+[node name="ChestShut" type="Sprite2D" parent="Treasure"]
+unique_name_in_owner = true
+texture = ExtResource("11")
+centered = false
+position = Vector2(693, 1146)
+scale = Vector2(0.78, 0.78)
+material = SubResource("smooth")
+
+[node name="Chest" type="Sprite2D" parent="Treasure"]
+unique_name_in_owner = true
+texture = ExtResource("12")
+centered = false
+position = Vector2(693, 1146)
+scale = Vector2(0.78, 0.78)
+material = SubResource("smooth")
+visible = false
+
+[node name="KeyGlow" type="Sprite2D" parent="Treasure"]
+unique_name_in_owner = true
+texture = ExtResource("5")
+centered = false
+position = Vector2(0, 0)
+scale = Vector2(0.62, 0.62)
+material = SubResource("add")
+
+[node name="Key" type="Sprite2D" parent="Treasure"]
+unique_name_in_owner = true
+position = Vector2(634, 540)
+texture = ExtResource("13")
+material = SubResource("smooth")
+
+[node name="Heroes" type="Node2D" parent="."]
+
+[node name="MinerShadow" type="Sprite2D" parent="Heroes"]
+unique_name_in_owner = true
+texture = ExtResource("5")
+centered = false
+position = Vector2(540, 1312)
+modulate = Color(0, 0, 0, 0.8)
+
+[node name="Miner" type="Node2D" parent="Heroes"]
+unique_name_in_owner = true
+position = Vector2(540, 1312)
+script = ExtResource("14")
+size = 0.52
+pace = 150.0
+
+[node name="Pins" type="Node2D" parent="."]
+unique_name_in_owner = true
+
+[node name="Front" type="Node2D" parent="."]
+unique_name_in_owner = true

@@ -22,22 +22,46 @@ def vista():
     fog = np.array([118, 78, 27.]) * (1.02 - .50 * np.clip((YY - 260) / 900, 0, 1))[..., None]
     n = np.random.default_rng(3).normal(size=(H, W)); n = cv2.GaussianBlur(n, (0, 0), sigmaX=90, sigmaY=26); n /= n.std()
     fog = fog * (1 + .07 * n[..., None]); c = c * (1 - mid) + fog * mid
-    # two rows of the far viaduct, the nearer one larger and lower
+    # the far viaduct, near and sharp enough to count its stones
     far = load('art/shared/cave_far.png')[..., :3]; F = np.zeros((H, W, 3)); F[:660] = far
-    m = box(106, 441, 792, 600, 4) * np.clip((612 - YY) / 60, 0, 1)
+    m = box(106, 441, 792, 600, 4) * np.clip((604 - YY) / 40, 0, 1)
     def row(sx, sy, x, y, k, haze):
         nonlocal c
         g, a = place(F, m, [[sx, 0, x - 106 * abs(sx) if sx > 0 else x], [0, sy, y - 441 * sy]])
         g = g * (1 - haze) + c * haze; a = a * k * np.clip((XX - 60) / 120, 0, 1) * np.clip((W - 60 - XX) / 120, 0, 1); c = c * (1 - a[..., None]) + g * a[..., None]
-    row(1.06, 1.06, 96, 352, .85, .52); row(1.42, 1.5, -10, 470, .95, .30)
-    # painted waterfalls dropping from the nearer row
+    row(1.30, 1.42, 24, 452, 1., .12)
+    # painted waterfalls dropping from it
     R = ref(13); wf = cv2.GaussianBlur(box(872, 384, 920, 700, 5), (0, 0), 2)
     lum = np.clip((R[..., 0] - 75) / 120., 0, 1) * wf
-    for x, y, k, sc in ((262, 505, .8, .62), (655, 498, .75, .7), (742, 520, .5, .45)):
-        g, a = place(R, lum, shift(x - 872 * sc, y - 384 * sc, sc, sc * .95)); a = a * k * np.clip((y + 210 - YY) / 90, 0, 1); c = c * (1 - a[..., None]) + g * a[..., None]
-    low = np.clip((YY - 560) / 170., 0, 1) * np.clip((1100 - YY) / 200., 0, 1) * mid[..., 0]; mist = np.array([128, 90, 36.]); c = c * (1 - .55 * low[..., None]) + mist * .55 * low[..., None]
+    for x, y, k, sc in ((286, 486, 1., .74), (600, 482, .95, .82), (438, 500, .7, .5)):
+        g, a = place(R, lum, shift(x - 872 * sc, y - 384 * sc, sc, sc * 1.1)); a = a * k * np.clip((y + 300 - YY) / 120, 0, 1); c = c * (1 - a[..., None]) + g * a[..., None]
+    low = np.clip((YY - 600) / 150., 0, 1) * np.clip((1100 - YY) / 200., 0, 1) * mid[..., 0]; mist = np.array([120, 82, 31.]); c = c * (1 - .5 * low[..., None]) + mist * .5 * low[..., None]
+    c = gateway(c)
     a = np.clip((YY - 176) / 90., 0, 1) * np.clip((1441 - YY) / 12., 0, 1)
     return c, a
+
+
+GATE = (.86, 74, 60)      # scale and offset of the great gate
+
+
+def gateway(c):
+    """A ruined gate of the same masonry in moonlight, standing behind the board."""
+    h = load('art/level_14/hall.png'); G = np.zeros((H, W, 3)); A = np.zeros((H, W)); G[170:170 + h.shape[0]] = h[..., :3]; A[170:170 + h.shape[0]] = h[..., 3] / 255
+    from level_14 import OUTER
+    inner = [(134, 1000), (134, 490), (150, 470), (156, 432), (176, 382), (214, 332), (262, 296), (320, 270), (392, 256), (436, 252), (440, 282), (488, 282), (492, 252), (560, 260), (630, 288), (690, 332), (730, 382), (752, 430), (734, 432), (734, 466), (752, 488), (752, 1000)]
+    # both piers run on downwards with their own stones
+    for y in range(3):
+        d = 118 * (y + 1); src = np.roll(G, d, 0); m = box(0, 610 + 118 * y, W, 610 + 118 * (y + 1) + 6, 4); G = G * (1 - m[..., None]) + src * m[..., None]
+    pier = lambda x0, x1: box(x0, 480, x1, 960, 1.5); lp = np.array([(YY * 0 + np.roll(G, 0, 0)[..., k]) for k in range(3)]).transpose(1, 2, 0)
+    # the left pier is only painted down to the small arch, the right one is whole
+    R = lp[:, np.clip(896 - np.arange(W), 0, W - 1)]; mm = box(60, 470, 160, 980, 2)[..., None]; G = G * (1 - mm) + R * mm
+    top = shape(OUTER, .8) * (YY < 480); a = np.maximum(top * (1 - shape(inner, .8)), np.maximum(pier(78, 142), pier(752, 818)) * (YY >= 478))
+    k, dx, dy = GATE; g, a = place(G, a, shift(dx, dy, k))
+    # moonlight from above: blue, brighter on top, dissolving into mist below
+    v = g @ np.array([.11, .59, .30]); sat = g * np.array([1.25, .92, .62]); g = v[..., None] * np.array([1.62, 1.06, .52]) * .62 + sat * .38
+    depth = np.clip((YY - 200) / 640, 0, 1)[..., None]; g = g * (1.04 - .30 * depth); haze = .14 + .42 * depth ** 1.5; g = g * (1 - haze) + c * haze
+    a = a * np.clip((880 - YY) / 160, 0, 1); sh = np.roll(cv2.GaussianBlur(a, (0, 0), 16), 14, 0); c = c * (1 - .30 * sh[..., None])
+    return c * (1 - a[..., None]) + g * a[..., None]
 
 
 def rays():

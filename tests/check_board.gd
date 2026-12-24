@@ -9,7 +9,11 @@ const UNITS_PER_DP := 941.0 / 360.0
 const LAYERS := {
 	102: ["Scenery/BackWall", "Fluids/Water", "Fluids/Lava", "Flow/WaterDrop", "Flow/Bridge"],
 	13: ["Scenery/ChamberWall", "Fluids/Water", "Fluids/Lava", "Trench/Floor", "Actors/Den/Crocodile", "Flow/LavaDrop", "Flow/Bridge", "Flow/WaterDrop", "Flow/Plug"],
+	15: ["Scenery/Hall", "Scenery/Doorway", "Drop/Inside/Giant", "Drop/Inside/Bridge", "Drop/Inside/Boulder1", "Drop/Inside/Boulder2", "Drop/Inside/Boulder3"],
+	14: ["Machine/Press/Plate", "Machine/Rod", "Machine/GearTop", "Machine/GearMiddle", "Machine/GearLow", "Machine/Stone", "Doorway/Door", "Treasure/ChestShut", "Treasure/Key"],
 }
+
+const WALLS := {14: "Scenery/Hall"}
 
 var errors := 0
 
@@ -52,7 +56,7 @@ func _board(id: int, position: int) -> void:
 			if other != pin:
 				var gap := pin.home().distance_to(other.home()) / UNITS_PER_DP
 				check(gap >= PinInput.MIN_TOUCH_DP, "%d: %s and %s are %.1f dp apart" % [id, pin.pin_id, other.pin_id, gap])
-	for path: String in LAYERS.get(id, []) + ["Masonry/Walls", "Treasure/Chest", "Heroes/Miner"]:
+	for path: String in LAYERS.get(id, []) + [WALLS.get(id, "Masonry/Walls"), "Treasure/Chest", "Heroes/Miner"]:
 		check(board.has_node(path), "Board %d misses layer %s" % [id, path])
 	main.queue_free()
 	await process_frame

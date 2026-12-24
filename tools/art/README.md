@@ -39,13 +39,15 @@ sh tools/art/motion/rebuild.sh
 `campaign/` assembles the boards that were added with the campaign. Each script writes straight into `art/`.
 
 ```sh
-cd tools/art/campaign && python3 vista.py && python3 level_101.py && python3 level_102.py && python3 fluids.py
+cd tools/art/campaign && python3 level_101.py && python3 level_102.py && python3 fluids.py && python3 level_15.py && python3 level_14.py && python3 vista.py
 ```
 
 | Script | Result |
 | --- | --- |
 | `kit.py` | Masks, mattes, moving and mirroring painted parts, brick walls, cooled stone |
-| `vista.py` | The open cave behind low boards, and the moonlight |
+| `vista.py` | The open cave behind low boards with its moonlit gate, and the moonlight. Run it after `level_14.py`, whose hall it borrows |
 | `gallery.py` | Posts, paved floor and water tower shared by levels 1 and 2 |
 | `level_101.py`, `level_102.py` | Masonry, walls, liquids and light maps of one board |
 | `fluids.py` | Falling water of level 2 |
+| `level_15.py` | Level 4: the empty hall, the giant in parts, boulders and planks |
+| `level_14.py` | Level 5: the empty hall with the key's opening, press, gear, stop stone, door, key and both chests |
