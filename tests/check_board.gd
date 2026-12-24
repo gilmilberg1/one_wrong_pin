@@ -15,9 +15,15 @@ const LAYERS := {
 	108: ["Drop/Inside/Raft/Strap", "Light/Tank", "Masonry/Chain", "Masonry/Anchor", "Masonry/ShutterLeft", "Lock/Pool", "Tunnel/Outflow"],
 	109: ["Scenery/Den/DenWall", "Scenery/Den/Door", "Scenery/Den/Catch/Fish", "Scenery/Bell", "Drop/Inside/Beast/Crocodile", "Drop/Inside/Beast/Tail"],
 	14: ["Machine/Press/Plate", "Machine/Rod", "Machine/GearTop", "Machine/GearMiddle", "Machine/GearLow", "Machine/Stone", "Doorway/Door", "Treasure/ChestShut", "Treasure/Key"],
+	110: ["Pipes/Water", "Pipes/Pipe", "Pipes/Stream", "Pipes/Shield", "Channel/Lava", "Channel/Crust", "Track/Deck", "Track/Tongue", "Track/Plank/Boards", "Cart/Pads", "Giant", "Rock"],
+	111: ["Lift/LeafLeft", "Lift/LeafRight", "Lift/Collar", "Shaft/Weight", "Treasure/ChestShut", "Treasure/Key"],
+	112: ["Scenery/Dial", "Machine/Scale/Beam", "Machine/Scale/Needle", "Machine/PanLeft", "Machine/PanRight", "Machine/Pawl", "Machine/Flap", "Machine/Sand", "Heroes/Explorer"],
+	113: ["Clock/Drum/Tooth0", "Clock/Drum/Tooth1", "Clock/Drum/Tooth2", "Clock/Cord", "Clock/Barrels/BarrelFront", "Clock/Canopy", "Clock/Vent", "Treasure/Bed", "Treasure/ChestShut", "Clock/Key"],
+	114: ["Pipes/Water", "Track/Rail", "Track/Hanger/Yoke", "Track/Hanger/Load/Bucket/Tub", "Track/Hanger/Load/Bucket/Fill", "Haul", "Treadle", "Channel/Lava", "Fall/Pour"],
+	115: ["Lair/PenWall", "Lair/Door", "Scenery/Bell", "Catch/Fish", "Road/Beast/Crocodile", "Bridge/Plank0", "Giant", "Cart/Pads", "Rock"],
 }
 
-const WALLS := {14: "Scenery/Hall", 106: "Scenery/Hall", 108: "Scenery/Hall", 109: "Scenery/Hall"}
+const WALLS := {14: "Scenery/Hall", 106: "Scenery/Hall", 108: "Scenery/Hall", 109: "Scenery/Hall", 110: "Scenery/Hall", 111: "Scenery/Hall", 112: "Scenery/Hall", 113: "Scenery/Hall", 114: "Scenery/Hall", 115: "Scenery/Hall"}
 
 var errors := 0
 
