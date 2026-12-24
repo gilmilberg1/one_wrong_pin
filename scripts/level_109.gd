@@ -316,6 +316,8 @@ func _walk_past() -> void:
 			_miner.feel(Miner.Mood.CALM)
 			cue([[0.2, func() -> void: _snap_at_the_bars()]])
 	cue([[0.9, func() -> void: _croc.mood = Crocodile.Mood.SMUG; _croc.jaw = 0.8; _croc.head_move = Vector2(4, 10)]])
+	# The bell steps back into the dark, the golden words appear in front of it.
+	glide(_bell, "modulate", Color(0.16, 0.19, 0.27), 0.7, 0.9)
 	await _find_treasure()
 
 

@@ -2,7 +2,7 @@
 
 ## Status
 
-**Campaign levels 1 to 9 are playable in one session** (boards 101, 102, 13, 15, 14, 106, 17, 108 and 109), version 0.16.0. The plan is [docs/campaign/README.md](docs/campaign/README.md) with [acceptance.json](docs/campaign/acceptance.json). It supersedes every older level number in this file. Positions 10 to 15 are next.
+**Campaign levels 1 to 9 are playable in one session** (boards 101, 102, 13, 15, 14, 106, 17, 108 and 109), version 0.16.1. The plan is [docs/campaign/README.md](docs/campaign/README.md) with [acceptance.json](docs/campaign/acceptance.json). It supersedes every older level number in this file. Positions 10 to 15 are next.
 
 - **Position and board ID are two things.** `scripts/campaign.gd` holds the order. The HUD, the picker and Next use the position, 1 to 20. Rules, `pins.json`, scenes, art folders and `best_pulls` use the board ID, which never changes. To add a board: rules, pin coordinates, a scene, its line in `Campaign.SCENES`, its loss words in `Hud.LOSS_TEXT`.
 - **Entry points:** `scenes/main.tscn` starts the game. `scripts/main.gd` fits the layers, routes fingers and swaps boards. Set `Main.start_board` to open one board directly. `scripts/board.gd` is the base for every level: state, lock, hint, clock. `scripts/cave_board.gd` adds what the campaign boards share: lamp, chest light, lifted gate, the look back, the coins, the tossed helmet, thrown arcs and splashes. `scripts/level_*.gd` hold only choreography. The crocodile board still extends `Board` directly and was not changed.
@@ -34,7 +34,7 @@ godot --headless --fixed-fps 60 --language he --path . --script tests/check_play
 godot --headless --fixed-fps 60 --language he --path . --script tests/check_campaign.gd
 ~~~
 
-0 failures in every suite for 0.16.0, the play suite in English and Hebrew. The campaign suite takes minutes, so run its parts side by side, for example `-- board:108` and `-- progress`. `check_campaign.gd` plays every example run of `acceptance.json` for the playable boards with real touches, plus fresh and older saves, Next, replay, the picker, double taps, restarts in the middle of a motion and pause. The crocodile board still matches the build before the campaign: 23 frames of a winning run are identical pixel for pixel below the header, once the new water spray is left out of `Fx.warm_up`. That spray only shifts the random numbers of the other particles. Frame times of the exported package, in real time on a desktop software renderer, show no stall during a pull. **No build since 0.13.3 has been confirmed on a phone.**
+0 failures in every suite for 0.16.1, the play suite in English and Hebrew. The campaign suite takes minutes, so run its parts side by side, for example `-- board:108` and `-- progress`. `check_campaign.gd` plays every example run of `acceptance.json` for the playable boards with real touches, plus fresh and older saves, Next, replay, the picker, double taps, restarts in the middle of a motion and pause. The crocodile board still matches the build before the campaign: 23 frames of a winning run are identical pixel for pixel below the header, once the new water spray is left out of `Fx.warm_up`. That spray only shifts the random numbers of the other particles. Frame times of the exported package, in real time on a desktop software renderer, show no stall during a pull. **No build since 0.13.3 has been confirmed on a phone.**
 
 ### Visual gaps
 
