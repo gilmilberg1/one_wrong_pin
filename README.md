@@ -2,7 +2,7 @@
 
 A portrait puzzle game about a nervous miner, a treasure chest and the consequences of pulling the wrong pin.
 
-**Development kit** · Five concept boards, reference art, pin locations, Godot 4 puzzle logic and headless tests. The opening board of level 13 runs as a layered Godot scene. Pulling pins is still to be built.
+**Development kit** · Five concept boards, reference art, pin locations, Godot 4 puzzle logic and headless tests. Level 13 is playable: one way to win, three ways to lose. Levels 14 to 17 are rules and concept art so far.
 
 ## Start here
 
@@ -28,12 +28,30 @@ The expected minimum pull counts for levels 13 through 17 are **3, 3, 2, 7, 3**.
 
 [Rules and hint search](logic/rescue_rules.gd) · [Test suite](logic/check_rules.gd) · [23 ring centers](logic/pins.json)
 
-Check the level 13 board and render it to an image (the second command needs a display or `xvfb-run`):
+Check the level 13 board, then play it through with scripted fingers: every ending, drags, pause, hints and a restart in the middle of each motion.
 
 ```sh
 godot --headless --path . --import
 godot --headless --path . --script tests/check_board.gd
-godot --path . --resolution 1080x1920 --script tools/capture.gd -- board.png
+godot --headless --fixed-fps 60 --path . --script tests/check_play.gd
 ```
 
-The logic models discrete puzzle outcomes. Collision geometry, visual feedback and touch handling need separate play testing.
+## Play
+
+Open the folder in Godot 4.8 and run it. Tap a ring, or drag it outward, to pull its pin. A mouse works too. The bulb pulses the next good ring, the top buttons pause and restart.
+
+Record a run as a video (needs a display or `xvfb-run`):
+
+```sh
+godot --path . --write-movie win.avi --fixed-fps 60 --script tools/record.gd -- lava water gate
+```
+
+## Android test build
+
+The export preset is in `export_presets.cfg`, without any keys. In the Godot editor settings, set the Java SDK, the Android SDK and a debug keystore, and install the 4.8 export templates. Then run:
+
+```sh
+godot --headless --path . --export-debug "Android Debug" build/one-wrong-pin-debug.apk
+```
+
+Keystores and builds are ignored by Git.

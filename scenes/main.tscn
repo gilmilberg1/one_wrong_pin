@@ -1,13 +1,14 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1"]
-[ext_resource type="Texture2D" path="res://art/shared/cave.png" id="2"]
+[ext_resource type="Texture2D" path="res://art/shared/cave_sides.png" id="2"]
 [ext_resource type="Texture2D" path="res://art/shared/lake.png" id="3"]
 [ext_resource type="Texture2D" path="res://art/shared/lake_glint.png" id="4"]
-[ext_resource type="PackedScene" path="res://scenes/level_13.tscn" id="5"]
 [ext_resource type="Texture2D" path="res://art/shared/rocks_left.png" id="6"]
 [ext_resource type="Texture2D" path="res://art/shared/rocks_right.png" id="7"]
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="8"]
+[ext_resource type="Texture2D" path="res://art/shared/cave_far.png" id="9"]
+[ext_resource type="Texture2D" path="res://art/shared/cave_ceiling.png" id="10"]
 
 [sub_resource type="CanvasItemMaterial" id="add"]
 blend_mode = 1
@@ -17,11 +18,21 @@ script = ExtResource("1")
 
 [node name="Backdrop" type="Node2D" parent="."]
 
+[node name="Far" type="Sprite2D" parent="Backdrop"]
+unique_name_in_owner = true
+texture = ExtResource("9")
+centered = false
+
 [node name="Cave" type="Sprite2D" parent="Backdrop"]
 unique_name_in_owner = true
 texture = ExtResource("2")
 centered = false
 position = Vector2(0, 0)
+
+[node name="Ceiling" type="Sprite2D" parent="Backdrop"]
+unique_name_in_owner = true
+texture = ExtResource("10")
+centered = false
 
 [node name="Lake" type="Sprite2D" parent="Backdrop"]
 unique_name_in_owner = true
@@ -36,7 +47,7 @@ centered = false
 position = Vector2(320, 1436)
 material = SubResource("add")
 
-[node name="Board" parent="." instance=ExtResource("5")]
+[node name="Stage" type="Node2D" parent="."]
 unique_name_in_owner = true
 
 [node name="Foreground" type="Node2D" parent="."]
@@ -55,3 +66,14 @@ position = Vector2(570, 1370)
 
 [node name="Hud" parent="." instance=ExtResource("8")]
 unique_name_in_owner = true
+
+[node name="Fade" type="CanvasLayer" parent="."]
+layer = 6
+
+[node name="Shade" type="ColorRect" parent="Fade"]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.01, 0.02, 0.04, 0)
+mouse_filter = 2

@@ -16,3 +16,20 @@ sh tools/art/rebuild.sh
 | `post.py` | Final touches on the actors |
 
 `polys.py` holds the hand-traced outlines and `pm.py` the patch-based fill.
+
+## Moving parts
+
+`motion/` builds on those layers. Run it from the repository root after `rebuild.sh`:
+
+```sh
+sh tools/art/motion/rebuild.sh
+```
+
+| Script | Result |
+| --- | --- |
+| `miner.py`, `croc.py` | Puppet parts, with the paint each part was hiding filled in |
+| `masonry_fix.py` | Clean stone where the pins used to be |
+| `lava_art.py` | Seamless lava and water surfaces, colours measured on the boards |
+| `props.py` | Cooled bridge and plug, steam, light map, mouths, coin, buttons, launcher icon |
+| `tall.py` | Ceiling, side galleries and the far viaduct for tall phones |
+| `fluid.py` | Liquid motion as flipbooks: amount, velocity and foam per frame |

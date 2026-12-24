@@ -1,8 +1,16 @@
 class_name Board
 extends Node2D
 ## A puzzle board built from separate layers in 941 x 1672 art units.
-## Loads its pins from logic/pins.json, the same source the rules tests use.
+## The rules decide what a pull means. The board only shows the way from the
+## old state to the new one. Levels extend this class and override _play.
 
+signal pin_pulled(pin_id: String)
+## The motion of a pull is over and the next pull is welcome.
+signal settled
+signal won(pulls: int)
+signal lost(reason: String)
+
+const Rules := preload("res://logic/rescue_rules.gd")
 const LAYOUT_PATH := "res://logic/pins.json"
 
 @export var level := 13
@@ -10,18 +18,118 @@ const LAYOUT_PATH := "res://logic/pins.json"
 @export var gate_pins: PackedStringArray = ["gate"]
 ## Painted size per pin ID. Shorter pins use smaller handles, as in the concept.
 @export var pin_scales := {"water": 1.0, "lava": 0.9, "gate": 0.70}
+## Board height of the stone edge a gate pin slides behind when it is lifted.
+@export var gate_slot_y := 862.0
 
 var pins: Array[Pin] = []
+var state := {}
+## True while a pull is playing. Further pulls wait until the motion settles.
+var busy := false
+var pulls := 0
+## Offset of a short knock. Main adds it to the board position.
+var sway := Vector2.ZERO
+
+var _clock := 0.0
+var _shake := 0.0
 
 @onready var _pin_layer: Node2D = %Pins
 
 
 func _ready() -> void:
+	state = Rules.initial(level)
+	var slot := Control.new()
+	slot.name = "GateSlot"
+	slot.position = Vector2(0.0, gate_slot_y)
+	slot.size = Vector2(941.0, 1672.0 - gate_slot_y)
+	slot.clip_contents = true
+	slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pin_layer.add_child(slot)
+	var gates := Node2D.new()
+	gates.position = -slot.position
+	slot.add_child(gates)
 	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT_PATH))
 	var tuples: Dictionary = layout.levels[str(level)]
 	for id: String in tuples:
 		var pin := Pin.new()
 		var is_gate := id in gate_pins
 		pin.setup(id, tuples[id], "gate" if is_gate else "rod", float(pin_scales.get(id, 1.0)))
-		_pin_layer.add_child(pin)
+		(gates if is_gate else _pin_layer).add_child(pin)
 		pins.append(pin)
+
+
+func _process(delta: float) -> void:
+	# One clock feeds every shader, so a paused board is completely still.
+	_clock += delta
+	RenderingServer.global_shader_parameter_set("board_time", _clock)
+	_shake = move_toward(_shake, 0.0, delta * 9.0)
+	sway = Vector2(sin(_clock * 71.0), cos(_clock * 59.0)) * _shake
+
+
+## Pull a pin by ID. Returns false when the pull is not allowed right now.
+func pull(pin_id: String) -> bool:
+	if busy or state.status != "playing":
+		return false
+	var next := Rules.apply_pin(state, pin_id)
+	if next == state:
+		return false
+	var previous := state
+	state = next
+	busy = true
+	pulls += 1
+	pin_pulled.emit(pin_id)
+	await _play(previous, next, pin_id)
+	busy = false
+	settled.emit()
+	if state.status == "won":
+		won.emit(pulls)
+	elif state.status == "lost":
+		lost.emit(state.reason)
+	return true
+
+
+## Pulse the first ring of a shortest solution. False when none is left.
+func hint() -> bool:
+	if busy or state.status != "playing":
+		return false
+	var path := Rules.shortest(state)
+	if path.is_empty():
+		return false
+	pin(path[0]).pulse_hint()
+	return true
+
+
+func pin(pin_id: String) -> Pin:
+	for item in pins:
+		if item.pin_id == pin_id:
+			return item
+	return null
+
+
+## Give the board a short knock, in art units.
+func knock(strength: float) -> void:
+	_shake = maxf(_shake, strength)
+
+
+## Show the way from one state to the next. Levels override this coroutine.
+func _play(_previous: Dictionary, _next: Dictionary, _pin_id: String) -> void:
+	await wait(0.2)
+
+
+## Wait on the board's own time. It stops with a pause and ends with the board,
+## so a restart can never be followed by something from the previous try.
+func wait(seconds: float) -> void:
+	var tween := create_tween()
+	tween.tween_interval(seconds)
+	await tween.finished
+
+
+## Run callables at fixed times: [[seconds, callable], ...]
+func cue(list: Array) -> void:
+	var tween := create_tween().set_parallel()
+	for entry: Array in list:
+		tween.tween_callback(entry[1]).set_delay(entry[0])
+
+
+## Animate a shader value or a property from where it is now.
+func glide(target: Object, property: String, to: Variant, seconds: float, delay := 0.0, curve := Tween.TRANS_SINE, easing := Tween.EASE_IN_OUT) -> void:
+	create_tween().tween_property(target, property, to, seconds).set_delay(delay).set_trans(curve).set_ease(easing)

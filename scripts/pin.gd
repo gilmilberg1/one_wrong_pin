@@ -25,6 +25,15 @@ var ring_radius := 0.0
 var _kit: Dictionary
 var _art_scale := 1.0
 var _length := 0.0
+var _home := Vector2.ZERO
+var _out := Vector2.ZERO
+var _slide := 0.0
+var _shine := 0.0
+var _held := false
+var _hint := 0.0
+var _time := 0.0
+var _look := ShaderMaterial.new()
+var pulled := false
 
 
 ## Place the pin from a [ring_x, ring_y, tip_x, tip_y] tuple in board units.
@@ -39,7 +48,66 @@ func setup(id: String, tuple: Array, kit_name: String, art_scale: float) -> void
 	position = ring
 	rotation = (tip - ring).angle()
 	_length = ring.distance_to(tip)
+	_home = ring
+	_out = (ring - tip).normalized()
+	_look.shader = preload("res://shaders/pin.gdshader")
+	material = _look
 	queue_redraw()
+
+
+## Ring centre at rest, the point fingers aim at.
+func home() -> Vector2:
+	return _home
+
+
+## Unit vector a finger must follow to pull this pin.
+func pull_direction() -> Vector2:
+	return _out
+
+
+## Finger down or up. A held ring lights up and gives a little.
+func hold(on: bool) -> void:
+	_held = on
+	if not on and not pulled:
+		create_tween().tween_property(self, "_slide", 0.0, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## Let a held pin follow the finger a short way before it comes loose.
+func follow(outward: float) -> void:
+	if not pulled:
+		_slide = clampf(outward * 0.6, -3.0, 26.0)
+
+
+## Slide out along the rod and leave the board. Clears the shaft in about 180 ms.
+func pull(distance: float, seconds: float) -> void:
+	pulled = true
+	_held = false
+	_hint = 0.0
+	_shine = 1.0
+	var tween := create_tween()
+	tween.tween_property(self, "_slide", distance, seconds).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.tween_callback(hide)
+
+
+## Pulse the ring for a few seconds as a hint.
+func pulse_hint(seconds := 2.6) -> void:
+	_hint = seconds
+
+
+func is_hinted() -> bool:
+	return _hint > 0.0
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	_hint = maxf(0.0, _hint - delta)
+	var beat := 0.0
+	if _hint > 0.0:
+		beat = 0.5 - 0.5 * cos(_time * 7.0)
+	var target := 0.55 if _held else (0.25 + 0.75 * beat if _hint > 0.0 else 0.0)
+	_shine = lerpf(_shine, 1.0 if pulled else target, 1.0 - exp(-delta * 20.0))
+	_look.set_shader_parameter("shine", _shine)
+	position = _home + _out * (_slide + beat * 7.0)
 
 
 ## Draw foot, rod and head as three crops of the same painted pin.

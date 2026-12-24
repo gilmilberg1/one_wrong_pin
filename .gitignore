@@ -2,7 +2,6 @@
 .godot/
 *.tmp
 /build/
-/export_presets.cfg
 # Never commit signing material
 *.keystore
 *.jks

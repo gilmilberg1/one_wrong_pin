@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/board.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/level_13.gd" id="1"]
 [ext_resource type="Texture2D" path="res://art/level_13/chamber_wall.png" id="2"]
 [ext_resource type="Texture2D" path="res://art/shared/glow_soft.png" id="3"]
 [ext_resource type="Texture2D" path="res://art/level_13/glow_lava.png" id="4"]
@@ -10,13 +10,56 @@
 [ext_resource type="Texture2D" path="res://art/shared/ember.png" id="8"]
 [ext_resource type="Texture2D" path="res://art/level_13/trench_floor.png" id="9"]
 [ext_resource type="Texture2D" path="res://art/shared/mist.png" id="10"]
-[ext_resource type="Texture2D" path="res://art/level_13/crocodile.png" id="11"]
-[ext_resource type="Texture2D" path="res://art/level_13/masonry.png" id="12"]
+[ext_resource type="Texture2D" path="res://art/level_13/bridge.png" id="11"]
+[ext_resource type="Texture2D" path="res://art/level_13/masonry_open.png" id="12"]
 [ext_resource type="Texture2D" path="res://art/shared/chest.png" id="13"]
-[ext_resource type="Texture2D" path="res://art/shared/miner.png" id="14"]
+[ext_resource type="Texture2D" path="res://art/level_13/plug.png" id="14"]
+
+[ext_resource type="Script" path="res://scripts/crocodile.gd" id="20"]
+[ext_resource type="Script" path="res://scripts/miner.gd" id="21"]
+[ext_resource type="Script" path="res://scripts/baked_fluid.gd" id="22"]
+[ext_resource type="Texture2D" path="res://art/fluids/lava_drop.png" id="23"]
+[ext_resource type="Texture2D" path="res://art/fluids/water_drop.png" id="24"]
+[ext_resource type="Texture2D" path="res://art/fluids/water_plug.png" id="25"]
+[ext_resource type="Texture2D" path="res://art/fluids/lava_flow.png" id="26"]
+[ext_resource type="Texture2D" path="res://art/fluids/water_flow.png" id="27"]
+[ext_resource type="Texture2D" path="res://art/level_13/bridge_heat.png" id="28"]
+[ext_resource type="Texture2D" path="res://art/level_13/plug_heat.png" id="29"]
+[ext_resource type="Texture2D" path="res://art/level_13/light_map.png" id="30"]
+[ext_resource type="Shader" path="res://shaders/painted_fluid.gdshader" id="31"]
+[ext_resource type="Shader" path="res://shaders/cooling_rock.gdshader" id="32"]
+[ext_resource type="Shader" path="res://shaders/fire_lit_stone.gdshader" id="33"]
+[ext_resource type="Shader" path="res://shaders/warm_wall.gdshader" id="34"]
 
 [sub_resource type="CanvasItemMaterial" id="add"]
 blend_mode = 1
+
+[sub_resource type="ShaderMaterial" id="wall"]
+shader = ExtResource("34")
+
+[sub_resource type="ShaderMaterial" id="waterpool"]
+shader = ExtResource("31")
+shader_parameter/swell = 3.2
+shader_parameter/drift = 3.0
+
+[sub_resource type="ShaderMaterial" id="lavapool"]
+shader = ExtResource("31")
+shader_parameter/swell = 1.6
+shader_parameter/drift = 2.6
+shader_parameter/speed = 0.7
+shader_parameter/pulse = 0.22
+
+[sub_resource type="ShaderMaterial" id="stone"]
+shader = ExtResource("33")
+shader_parameter/light_map = ExtResource("30")
+
+[sub_resource type="ShaderMaterial" id="bridge"]
+shader = ExtResource("32")
+shader_parameter/heat_map = ExtResource("28")
+
+[sub_resource type="ShaderMaterial" id="plug"]
+shader = ExtResource("32")
+shader_parameter/heat_map = ExtResource("29")
 
 [node name="Level13" type="Node2D"]
 script = ExtResource("1")
@@ -24,6 +67,8 @@ script = ExtResource("1")
 [node name="Scenery" type="Node2D" parent="."]
 
 [node name="ChamberWall" type="Sprite2D" parent="Scenery"]
+unique_name_in_owner = true
+material = SubResource("wall")
 texture = ExtResource("2")
 centered = false
 position = Vector2(0, 270)
@@ -31,6 +76,7 @@ position = Vector2(0, 270)
 [node name="Light" type="Node2D" parent="."]
 
 [node name="TrenchGlow" type="Sprite2D" parent="Light"]
+unique_name_in_owner = true
 texture = ExtResource("3")
 centered = false
 position = Vector2(250, 1010)
@@ -39,18 +85,21 @@ material = SubResource("add")
 modulate = Color(0.5, 0.15, 0.035, 1)
 
 [node name="LavaHaze" type="Sprite2D" parent="Light"]
+unique_name_in_owner = true
 texture = ExtResource("4")
 centered = false
 position = Vector2(250, 636)
 material = SubResource("add")
 
 [node name="ChestRays" type="Sprite2D" parent="Light"]
+unique_name_in_owner = true
 texture = ExtResource("5")
 centered = false
 position = Vector2(600, 890)
 material = SubResource("add")
 
 [node name="LampGlow" type="Sprite2D" parent="Light"]
+unique_name_in_owner = true
 texture = ExtResource("3")
 centered = false
 position = Vector2(61, 895)
@@ -61,16 +110,21 @@ modulate = Color(0.5, 0.29, 0.12, 1)
 [node name="Fluids" type="Node2D" parent="."]
 
 [node name="Water" type="Sprite2D" parent="Fluids"]
+unique_name_in_owner = true
+material = SubResource("waterpool")
 texture = ExtResource("6")
 centered = false
 position = Vector2(212, 400)
 
 [node name="Lava" type="Sprite2D" parent="Fluids"]
+unique_name_in_owner = true
+material = SubResource("lavapool")
 texture = ExtResource("7")
 centered = false
 position = Vector2(286, 736)
 
 [node name="Embers" type="CPUParticles2D" parent="."]
+unique_name_in_owner = true
 position = Vector2(466, 758)
 material = SubResource("add")
 texture = ExtResource("8")
@@ -98,6 +152,7 @@ centered = false
 position = Vector2(256, 1343)
 
 [node name="CrocodileShadow" type="Sprite2D" parent="Trench"]
+unique_name_in_owner = true
 texture = ExtResource("3")
 centered = false
 position = Vector2(262, 1338)
@@ -105,6 +160,7 @@ scale = Vector2(1.52, 0.22)
 modulate = Color(0, 0, 0, 0.85)
 
 [node name="MistBehind" type="Sprite2D" parent="Trench"]
+unique_name_in_owner = true
 texture = ExtResource("10")
 centered = false
 position = Vector2(236, 1288)
@@ -113,18 +169,83 @@ modulate = Color(0.55, 0.62, 0.68, 0.3)
 
 [node name="Actors" type="Node2D" parent="."]
 
-[node name="Crocodile" type="Sprite2D" parent="Actors"]
+[node name="Den" type="Control" parent="Actors"]
 unique_name_in_owner = true
+clip_contents = true
+offset_left = -200.0
+offset_top = 700.0
+offset_right = 640.0
+offset_bottom = 1672.0
+mouse_filter = 2
+
+[node name="Crocodile" type="Node2D" parent="Actors/Den"]
+unique_name_in_owner = true
+position = Vector2(666, 664)
+script = ExtResource("20")
+
+[node name="Flow" type="Node2D" parent="."]
+
+[node name="LavaDrop" type="Node2D" parent="Flow"]
+unique_name_in_owner = true
+position = Vector2(240, 640)
+script = ExtResource("22")
+frames = ExtResource("23")
+surface = ExtResource("26")
+cell = Vector2(110, 184)
+columns = 18
+last_frame = 95
+region = Vector2(440, 736)
+lava = true
+
+[node name="Bridge" type="Sprite2D" parent="Flow"]
+unique_name_in_owner = true
+visible = false
 texture = ExtResource("11")
 centered = false
-position = Vector2(266, 1138)
+position = Vector2(260, 1155)
+material = SubResource("bridge")
+
+[node name="WaterDrop" type="Node2D" parent="Flow"]
+unique_name_in_owner = true
+position = Vector2(212, 400)
+script = ExtResource("22")
+frames = ExtResource("24")
+surface = ExtResource("27")
+cell = Vector2(128, 200)
+columns = 16
+last_frame = 71
+region = Vector2(512, 800)
+
+[node name="WaterPlug" type="Node2D" parent="Flow"]
+unique_name_in_owner = true
+position = Vector2(212, 400)
+script = ExtResource("22")
+frames = ExtResource("25")
+surface = ExtResource("27")
+cell = Vector2(128, 94)
+columns = 16
+last_frame = 95
+region = Vector2(512, 376)
+
+[node name="Plug" type="Sprite2D" parent="Flow"]
+unique_name_in_owner = true
+visible = false
+texture = ExtResource("14")
+centered = false
+position = Vector2(286, 736)
+material = SubResource("plug")
 
 [node name="Masonry" type="Node2D" parent="."]
 
 [node name="Walls" type="Sprite2D" parent="Masonry"]
+unique_name_in_owner = true
+material = SubResource("stone")
 texture = ExtResource("12")
 centered = false
 position = Vector2(0, 170)
+
+[node name="Steam" type="Node2D" parent="."]
+unique_name_in_owner = true
 
 [node name="Treasure" type="Node2D" parent="."]
 
@@ -145,18 +266,17 @@ scale = Vector2(0.655, 0.655)
 [node name="Heroes" type="Node2D" parent="."]
 
 [node name="MinerShadow" type="Sprite2D" parent="Heroes"]
+unique_name_in_owner = true
 texture = ExtResource("3")
 centered = false
 position = Vector2(88, 1152)
 scale = Vector2(0.5, 0.1)
 modulate = Color(0, 0, 0, 0.8)
 
-[node name="Miner" type="Sprite2D" parent="Heroes"]
+[node name="Miner" type="Node2D" parent="Heroes"]
 unique_name_in_owner = true
-texture = ExtResource("14")
-centered = false
-position = Vector2(77.7, 986)
-scale = Vector2(0.478, 0.478)
+position = Vector2(153.2, 1162)
+script = ExtResource("21")
 
 [node name="Pins" type="Node2D" parent="."]
 unique_name_in_owner = true
@@ -164,6 +284,7 @@ unique_name_in_owner = true
 [node name="Front" type="Node2D" parent="."]
 
 [node name="TrenchMist" type="Sprite2D" parent="Front"]
+unique_name_in_owner = true
 texture = ExtResource("10")
 centered = false
 position = Vector2(262, 1318)

@@ -1,27 +1,168 @@
 class_name Main
 extends Node2D
-## Fits the layers to the phone. The board keeps one uniform scale. On tall
-## screens the cave, lake and rocks are separate layers, so they grow to fill
-## the spare height while the header and hint button follow the screen edges.
+## Fits the layers to the phone, routes fingers to rings and buttons, and
+## starts a fresh board for every try. The board keeps one uniform scale. On
+## tall screens the ceiling follows the top edge, the side galleries follow the
+## board, and a far viaduct fills the height between them.
 
 const ART_SIZE := Vector2(941.0, 1672.0)
 ## Height in art units where the cave meets the lake.
 const LAKE_LINE := 1436.0
 ## Share of the spare height placed above the board.
 const SPARE_ABOVE := 0.60
+## Board row of the first pixel row of the cave layers.
+const CAVE_TOP := 180.0
+const FAR_TOP := -400.0
+const LEVELS := {13: preload("res://scenes/level_13.tscn")}
 
+@export var level := 13
+
+var board: Board
+
+var _touch := PinInput.new()
+var _button := ""
+var _button_finger := -1
+var _board_at := Vector2.ZERO
+var _changing := false
+
+@onready var _far: Sprite2D = %Far
 @onready var _cave: Sprite2D = %Cave
+@onready var _ceiling: Sprite2D = %Ceiling
 @onready var _lake: Sprite2D = %Lake
 @onready var _glint: Sprite2D = %LakeGlint
 @onready var _rocks_left: Sprite2D = %RocksLeft
 @onready var _rocks_right: Sprite2D = %RocksRight
-@onready var _board: Board = %Board
+@onready var _stage: Node2D = %Stage
 @onready var _hud: Hud = %Hud
+@onready var _shade: ColorRect = %Shade
 
 
 func _ready() -> void:
+	# The game node keeps listening while the tree is paused, the board does not.
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_stage.process_mode = Node.PROCESS_MODE_PAUSABLE
 	get_viewport().size_changed.connect(_fit)
+	_load_board()
+
+
+func _process(_delta: float) -> void:
+	if board != null:
+		board.position = _board_at + board.sway * board.scale
+
+
+func _notification(what: int) -> void:
+	# A call or a trip to the home screen should never cost the player anything.
+	if what == NOTIFICATION_APPLICATION_PAUSED and board != null and board.state.status == "playing":
+		set_paused(true)
+
+
+## Throw the old board away and start over. Its tweens and waiting steps are
+## bound to it, so nothing of the previous try can reach the new one.
+func restart() -> void:
+	if _changing:
+		return
+	_changing = true
+	_touch.cancel()
+	var tween := create_tween()
+	tween.tween_property(_shade, "color:a", 1.0, 0.10)
+	await tween.finished
+	set_paused(false)
+	_load_board()
+	_hud.reset()
+	_changing = false
+	create_tween().tween_property(_shade, "color:a", 0.0, 0.22)
+
+
+func set_paused(on: bool) -> void:
+	_touch.cancel()
+	get_tree().paused = on
+	_hud.set_paused(on)
+
+
+func _load_board() -> void:
+	if board != null:
+		_stage.remove_child(board)
+		board.free()
+	board = LEVELS[level].instantiate()
+	_stage.add_child(board)
+	board.won.connect(func(pulls: int) -> void: _hud.show_win(pulls, Progress.record(level, pulls)))
+	board.lost.connect(_hud.show_loss)
+	_hud.set_level(level)
 	_fit()
+
+
+## Touch and mouse end up in the same three calls. Events that one makes up for
+## the other are ignored, so one gesture can never count twice.
+func _unhandled_input(event: InputEvent) -> void:
+	if event.device == InputEvent.DEVICE_ID_EMULATION:
+		return
+	if event is InputEventScreenTouch:
+		_finger(event.position, event.pressed, event.index)
+	elif event is InputEventScreenDrag:
+		_finger_moved(event.position, event.index)
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		_finger(event.position, event.pressed, 100)
+	elif event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+		_finger_moved(event.position, 100)
+
+
+func _finger(at: Vector2, down: bool, finger: int) -> void:
+	if _changing:
+		return
+	if down:
+		var button := _hud.button_at(at, _pixels_per_dp())
+		if button != "" and _button == "":
+			_button = button
+			_button_finger = finger
+			_hud.press(button, true)
+		elif not get_tree().paused and not board.busy and board.state.status == "playing":
+			_touch.press(board.pins, _to_board(at), _units_per_dp(), finger)
+	elif finger == _button_finger:
+		var button := _button
+		_button = ""
+		_button_finger = -1
+		_hud.press(button, false)
+		if _hud.button_at(at, _pixels_per_dp()) == button:
+			_use(button)
+	else:
+		_pull(_touch.release(finger))
+
+
+func _finger_moved(at: Vector2, finger: int) -> void:
+	if not _changing and not get_tree().paused:
+		_pull(_touch.drag(_to_board(at), _units_per_dp(), finger))
+
+
+func _pull(pin: Pin) -> void:
+	if pin != null and not get_tree().paused:
+		board.pull(pin.pin_id)
+
+
+func _use(button: String) -> void:
+	match button:
+		"pause":
+			set_paused(not get_tree().paused)
+		"restart":
+			restart()
+		"hint":
+			if not board.hint() and not board.busy:
+				_hud.nudge_restart()
+
+
+func _to_board(at: Vector2) -> Vector2:
+	return (at - _board_at) / board.scale.x
+
+
+## Viewport pixels per dp. Off the phone, act as if the board were 360 dp wide.
+func _pixels_per_dp() -> float:
+	if OS.has_feature("mobile"):
+		var window := float(maxi(DisplayServer.window_get_size().x, 1))
+		return DisplayServer.screen_get_dpi() / 160.0 * get_viewport_rect().size.x / window
+	return ART_SIZE.x * board.scale.x / 360.0
+
+
+func _units_per_dp() -> float:
+	return _pixels_per_dp() / board.scale.x
 
 
 ## Recompute every layer transform from the current viewport size.
@@ -31,12 +172,18 @@ func _fit() -> void:
 	var spare := maxf(0.0, view.y - ART_SIZE.y * fit)
 	var left := (view.x - ART_SIZE.x * fit) * 0.5
 	var top := spare * SPARE_ABOVE
-	_board.scale = Vector2.ONE * fit
-	_board.position = Vector2(left, top)
+	board.scale = Vector2.ONE * fit
+	_board_at = Vector2(left, top)
+	board.position = _board_at
 	var shore := top + LAKE_LINE * fit
-	var cave_scale := maxf(view.x / ART_SIZE.x, shore / LAKE_LINE)
-	_cave.scale = Vector2.ONE * cave_scale
-	_cave.position = Vector2(view.x * 0.5 - ART_SIZE.x * 0.5 * cave_scale, shore - LAKE_LINE * cave_scale)
+	# Wide screens stretch the cave sideways, tall ones never enlarge it.
+	var wide := view.x / ART_SIZE.x
+	_cave.scale = Vector2(wide, fit)
+	_cave.position = Vector2(0.0, top + CAVE_TOP * fit)
+	_ceiling.scale = Vector2(wide, fit)
+	_ceiling.position = Vector2.ZERO
+	_far.scale = Vector2(wide, fit)
+	_far.position = Vector2(0.0, top + FAR_TOP * fit)
 	var lake_top := shore - 11.0 * fit
 	var lake_size := _lake.texture.get_size()
 	_lake.position = Vector2(0.0, lake_top)
@@ -48,7 +195,7 @@ func _fit() -> void:
 	_rocks_left.position = Vector2(0.0, view.y - _rocks_left.texture.get_height() * rock_scale)
 	_rocks_right.scale = Vector2.ONE * rock_scale
 	_rocks_right.position = view - _rocks_right.texture.get_size() * rock_scale
-	_hud.fit(view, fit, _safe_top(view))
+	_hud.fit(view, fit, _safe_top(view), _board_at)
 
 
 ## Height of a notch or status bar in viewport units.

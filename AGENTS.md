@@ -2,18 +2,21 @@
 
 ## Status
 
-**Opening board of level 13 is up for the owner's review. No level is playable yet.** The look needs an OK before motion and pulls are built on it.
+**Level 13 is playable from the opening to the win and all three losses.** Levels 14 to 17 are not started. The owner has approved the look of the board and is reviewing the motion.
 
-- **Entry points:** `scenes/main.tscn` starts the game, `scenes/level_13.tscn` holds the layers, `scenes/hud.tscn` the shared header and hint button. `scripts/board.gd` loads pins from `logic/pins.json`, `scripts/main.gd` fits the layers to the screen, `scripts/pin_input.gd` finds the ring under a finger but is not connected yet.
-- **Art:** every layer is cut from the paintings in `references/`. See [tools/art](tools/art/README.md).
-- **Changed on purpose:** dry trench, the lava and gate rings moved apart in `logic/pins.json` (at least 48 dp between centers at 360 dp width), and no star glints, because the owner wants no cross shapes in any art.
-- **Ran on desktop Linux, Godot 4.8 stable:** rules suite 0 failures, `tests/check_board.gd` 0 failures, captures at 1080 × 1920, 720 × 1600 and 360 × 800. Nothing has run on a phone.
-- **Visual gaps:** the miner and the crocodile are single cut-outs without separate limbs or eyelids. The orange light painted on the stone does not react when lava leaves. The cave behind the board is soft mist on tall screens.
-- **Next:** after the OK, connect input to `Rules.apply_pin`, then animate lava, water and gate with their three losses.
+- **Entry points:** `scenes/main.tscn` starts the game. `scripts/main.gd` fits the layers, routes fingers and swaps in a fresh board for every try. `scripts/board.gd` is the base for every level: state, lock, hint, clock. `scripts/level_13.gd` holds only the choreography of level 13.
+- **Reuse for 14 to 17:** `miner.gd` (moods, walk, hop, soot), `skinned_sprite.gd` with `shaders/skin.gdshader` (four-bone cut-outs), `cartoon_eye.gd`, `baked_fluid.gd`, `fx.gd`, `pin.gd`, `pin_input.gd`, `hud.gd`. Add a loss text per reason in `Hud.LOSS_TEXT` and a scene in `Main.LEVELS`.
+- **Rules first:** `Board.pull` asks `Rules.apply_pin`, then `_play(previous, next, pin_id)` shows the way there. No scene decides an outcome.
+- **Liquids:** baked by `tools/art/motion/fluid.py` into flipbooks. The phone only plays them, so frame rate cannot change what happens. The fluid and heat-map PNGs need `process/fix_alpha_border=false`, because their channels are data.
+- **Time:** shaders read the global `board_time`, never `TIME`, so a pause freezes them too. Wait with `Board.wait` and `Board.cue`, which end with the board, so a restart leaves nothing behind.
+- **Art:** `tools/art/rebuild.sh` cuts the still layers, then `tools/art/motion/rebuild.sh` makes the moving parts. No cross shapes in any art, the owner's rule.
+- **Ran on desktop Linux, Godot 4.8 stable:** rules suite 0 failures, `tests/check_board.gd` 0 failures, `tests/check_play.gd` 0 failures, videos of the win and each loss at 940 x 2090. **Nothing has run on a phone**, so speed and touch feel on a Redmi 13C are unknown.
+- **Visual gaps:** the miner exists in one crouched pose facing right, so he never stands straight or turns. The crocodile backs away instead of turning round. Prompts for the missing poses are at the end of ART_PROMPTS.md.
+- **Next:** the owner's notes on level 13, a phone test, then level 14 with the same parts.
 
 ## Resume here
 
-The next milestone is **a playable level 13 in Godot 4**. The last verified implementation commit is [11dab57](https://github.com/gilmilberg1/one_wrong_pin/commit/11dab57372eb344e978fd8d0e72ad5a212cead54). At that commit the repository contained the five puzzle definitions, a solver, tests and concept art. There was no `project.godot`, game scene, production sprite set, touch controller or Android build.
+The milestone below, a playable level 13, is built and stays here as its acceptance list. The first verified commit of the puzzle logic is [11dab57](https://github.com/gilmilberg1/one_wrong_pin/commit/11dab57372eb344e978fd8d0e72ad5a212cead54). At that commit the repository contained the five puzzle definitions, a solver, tests and concept art. There was no `project.godot`, game scene, production sprite set, touch controller or Android build.
 
 Check `git status --short` and `git log -5 --oneline` before editing. If someone has since built part of the game, run it and continue from the first unfinished step. Preserve changes from other contributors.
 
