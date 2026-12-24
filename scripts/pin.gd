@@ -60,6 +60,12 @@ func home() -> Vector2:
 	return _home
 
 
+## A pin that sits in something moving goes along with it, ring and touch target.
+func carry(offset: Vector2) -> void:
+	_home += offset
+	position += offset
+
+
 ## Unit vector a finger must follow to pull this pin.
 func pull_direction() -> Vector2:
 	return _out
