@@ -31,6 +31,7 @@ gate_slot_y = 690
 ledge_y = 1010
 treasure_x = 700
 gate_lift = 420
+award_at = Vector2(338, 452)
 coins_at = Vector2(799.08, 585.56)
 
 [node name="Scenery" type="Node2D" parent="."]

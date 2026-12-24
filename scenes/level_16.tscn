@@ -324,6 +324,7 @@ texture = ExtResource("19")
 centered = false
 position = Vector2(142, 566)
 material = SubResource("m1")
+modulate = Color(0.42, 0.52, 0.68, 1)
 
 [node name="PipeRight" type="Sprite2D" parent="Over"]
 unique_name_in_owner = true
@@ -332,6 +333,7 @@ centered = false
 position = Vector2(799, 566)
 scale = Vector2(-1, 1)
 material = SubResource("m1")
+modulate = Color(0.42, 0.52, 0.68, 1)
 
 [node name="Front" type="Node2D" parent="."]
 unique_name_in_owner = true

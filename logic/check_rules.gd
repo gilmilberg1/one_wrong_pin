@@ -60,6 +60,7 @@ func _initialize() -> void:
 				check(r[i] >= 0 and r[i] < layout.reference_size[i % 2], "Outside art")
 			count += int(level in FIRST_BOARDS)
 	check(count == 23, "Expected 23 rings")
+	_rings(layout)
 	for level in WINS:
 		var s := Rules.initial(level)
 		var best := Rules.shortest(s)
@@ -76,6 +77,23 @@ func _initialize() -> void:
 	_campaign(layout)
 	print("Failures = ", errors)
 	quit(1 if errors else 0)
+
+
+## Every ring of the campaign: 112 of them, none too close to another for a thumb.
+func _rings(layout: Dictionary) -> void:
+	var rings := 0
+	var nearest := INF
+	for board in Campaign.ORDER:
+		var pins: Dictionary = layout.levels[str(board)]
+		check(Campaign.SCENES.has(board) and ResourceLoader.exists(Campaign.SCENES[board]), "No scene for %d" % board)
+		for pin: String in pins:
+			rings += 1
+			for other: String in pins:
+				if other > pin:
+					nearest = minf(nearest, Vector2(pins[pin][0], pins[pin][1]).distance_to(Vector2(pins[other][0], pins[other][1])))
+	check(rings == 112, "Expected 112 rings, found %d" % rings)
+	check(nearest >= 48.0 * 941.0 / 360.0, "Two rings are only %.0f units apart" % nearest)
+	print("Rings ", rings, " | nearest two ", snappedf(nearest * 360.0 / 941.0, 0.1), " dp")
 
 
 ## Replay the campaign's own examples for every board that has rules.

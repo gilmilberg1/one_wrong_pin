@@ -1,0 +1,206 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/finale.gd" id="1"]
+[ext_resource type="FontFile" path="res://art/fonts/EBGaramond-Bold.ttf" id="2"]
+[ext_resource type="Texture2D" path="res://art/finale/gate.png" id="3"]
+[ext_resource type="Texture2D" path="res://art/shared/cave_far.png" id="4"]
+[ext_resource type="Texture2D" path="res://art/shared/glow_soft.png" id="5"]
+[ext_resource type="Texture2D" path="res://art/shared/btn_blank.png" id="6"]
+[ext_resource type="Texture2D" path="res://art/shared/icon_retry.png" id="7"]
+[ext_resource type="Texture2D" path="res://art/level_14/chest_open.png" id="8"]
+[ext_resource type="Script" path="res://scripts/miner.gd" id="9"]
+[ext_resource type="Script" path="res://scripts/explorer.gd" id="10"]
+[ext_resource type="Shader" path="res://shaders/gold_text.gdshader" id="11"]
+
+[sub_resource type="CanvasItemMaterial" id="add"]
+blend_mode = 1
+
+[sub_resource type="ShaderMaterial" id="gold"]
+shader = ExtResource("11")
+shader_parameter/top = 12.0
+shader_parameter/bottom = 72.0
+
+[sub_resource type="LabelSettings" id="title"]
+font = ExtResource("2")
+font_size = 74
+font_color = Color(1, 1, 1, 1)
+shadow_size = 8
+shadow_color = Color(0, 0, 0, 0.8)
+shadow_offset = Vector2(0, 3)
+
+[sub_resource type="LabelSettings" id="score"]
+font = ExtResource("2")
+font_size = 36
+font_color = Color(0.93, 0.87, 0.77, 1)
+shadow_size = 8
+shadow_color = Color(0, 0, 0, 0.8)
+shadow_offset = Vector2(0, 3)
+
+[sub_resource type="LabelSettings" id="number"]
+font = ExtResource("2")
+font_size = 50
+font_color = Color(0.93, 0.87, 0.77, 1)
+shadow_size = 8
+shadow_color = Color(0, 0, 0, 0.8)
+shadow_offset = Vector2(0, 3)
+
+[sub_resource type="LabelSettings" id="best"]
+font = ExtResource("2")
+font_size = 25
+font_color = Color(0.93, 0.80, 0.56, 1)
+shadow_size = 8
+shadow_color = Color(0, 0, 0, 0.8)
+shadow_offset = Vector2(0, 3)
+
+[node name="Finale" type="CanvasLayer"]
+process_mode = 3
+layer = 5
+script = ExtResource("1")
+
+[node name="Night" type="ColorRect" parent="."]
+layout_direction = 2
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.016, 0.034, 0.062, 1)
+mouse_filter = 2
+
+[node name="Far" type="Sprite2D" parent="."]
+unique_name_in_owner = true
+modulate = Color(0.30, 0.34, 0.42, 1)
+centered = false
+texture = ExtResource("4")
+
+[node name="Scene" type="Node2D" parent="."]
+unique_name_in_owner = true
+
+[node name="Gate" type="Sprite2D" parent="Scene"]
+position = Vector2(-381, -710)
+centered = false
+texture = ExtResource("3")
+
+[node name="Sun" type="Sprite2D" parent="Scene"]
+unique_name_in_owner = true
+material = SubResource("add")
+modulate = Color(0.62, 0.36, 0.16, 1)
+position = Vector2(88, -362)
+scale = Vector2(3.4, 2.6)
+texture = ExtResource("5")
+
+[node name="ShadowLeft" type="Sprite2D" parent="Scene"]
+modulate = Color(0, 0, 0, 0.75)
+position = Vector2(-150, -188)
+scale = Vector2(0.95, 0.12)
+texture = ExtResource("5")
+
+[node name="ShadowRight" type="Sprite2D" parent="Scene"]
+modulate = Color(0, 0, 0, 0.75)
+position = Vector2(150, -188)
+scale = Vector2(0.95, 0.12)
+texture = ExtResource("5")
+
+[node name="Chest" type="Sprite2D" parent="Scene"]
+position = Vector2(-84, -345)
+scale = Vector2(0.72, 0.72)
+centered = false
+texture = ExtResource("8")
+
+[node name="Partner" type="Node2D" parent="Scene"]
+unique_name_in_owner = true
+position = Vector2(-160, -186)
+script = ExtResource("10")
+size = 0.56
+
+[node name="Scout" type="Node2D" parent="Scene"]
+unique_name_in_owner = true
+position = Vector2(160, -186)
+script = ExtResource("9")
+size = 0.56
+facing = -1.0
+
+[node name="Title" type="Label" parent="Scene"]
+layout_direction = 2
+offset_left = -460.0
+offset_top = -126.0
+offset_right = 460.0
+offset_bottom = -38.0
+text = "CAMPAIGN COMPLETE"
+label_settings = SubResource("title")
+material = SubResource("gold")
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Total" type="Label" parent="Scene"]
+unique_name_in_owner = true
+layout_direction = 2
+offset_left = -460.0
+offset_top = -42.0
+offset_right = 460.0
+offset_bottom = 4.0
+text = "20 LEVELS"
+label_settings = SubResource("score")
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Coin" type="Node2D" parent="Scene"]
+unique_name_in_owner = true
+visible = false
+
+[node name="Rim" type="Sprite2D" parent="Scene/Coin"]
+scale = Vector2(0.72, 0.72)
+texture = ExtResource("6")
+
+[node name="Number" type="Label" parent="Scene/Coin"]
+layout_direction = 2
+offset_left = -50.0
+offset_top = -36.0
+offset_right = 50.0
+offset_bottom = 32.0
+text = "1"
+label_settings = SubResource("number")
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Best" type="Label" parent="Scene/Coin"]
+layout_direction = 2
+offset_left = -80.0
+offset_top = 46.0
+offset_right = 80.0
+offset_bottom = 80.0
+text = "3 PULLS"
+label_settings = SubResource("best")
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Again" type="Node2D" parent="."]
+unique_name_in_owner = true
+
+[node name="AgainFace" type="Node2D" parent="Again"]
+unique_name_in_owner = true
+
+[node name="AgainHalo" type="Sprite2D" parent="Again/AgainFace"]
+unique_name_in_owner = true
+material = SubResource("add")
+modulate = Color(0.55, 0.36, 0.12, 1)
+scale = Vector2(1.15, 1.15)
+texture = ExtResource("5")
+
+[node name="Rim" type="Sprite2D" parent="Again/AgainFace"]
+scale = Vector2(1.14, 1.14)
+texture = ExtResource("6")
+
+[node name="Icon" type="Sprite2D" parent="Again/AgainFace"]
+scale = Vector2(1.45, 1.45)
+texture = ExtResource("7")
+
+[node name="Word" type="Label" parent="Again"]
+layout_direction = 2
+offset_left = -460.0
+offset_top = -130.0
+offset_right = 460.0
+offset_bottom = -84.0
+text = "PLAY AGAIN FROM LEVEL 1"
+label_settings = SubResource("score")
+horizontal_alignment = 1
+vertical_alignment = 1
+

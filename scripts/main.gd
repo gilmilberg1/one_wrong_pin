@@ -15,6 +15,7 @@ const CAVE_TOP := 180.0
 const FAR_TOP := -400.0
 ## Row of the ceiling picture where its mist has faded out.
 const CEILING_MIST_END := 317.0
+const FINALE := "res://scenes/finale.tscn"
 
 ## Open one board directly by its ID, for tests. 0 continues the campaign.
 @export var start_board := 0
@@ -31,6 +32,8 @@ var _button := ""
 var _button_finger := -1
 var _board_at := Vector2.ZERO
 var _changing := false
+## The last screen while it is open.
+var _finale: Finale
 var _speed := PackedFloat32Array()
 var _last_frame := 0
 
@@ -82,9 +85,41 @@ func go_to(position_to: int) -> void:
 	tween.tween_property(_shade, "color:a", 1.0, 0.16)
 	await tween.finished
 	set_paused(false)
+	_close_finale()
 	position_in_campaign = position_to
 	Progress.set_current(position_to)
 	_open()
+
+
+## After the last board: the way out, and every level to play again.
+func show_finale() -> void:
+	if _changing or _finale != null:
+		return
+	_changing = true
+	_touch.cancel()
+	var tween := create_tween()
+	tween.tween_property(_shade, "color:a", 1.0, 0.30)
+	await tween.finished
+	_finale = (load(FINALE) as PackedScene).instantiate()
+	add_child(_finale)
+	for layer: CanvasItem in [$Backdrop, _stage, $Foreground, _hud]:
+		layer.hide()
+	_fit()
+	# Two frames behind the shade, so that nothing is drawn for the first time in view.
+	for i in 3:
+		await get_tree().process_frame
+	_finale.celebrate()
+	_changing = false
+	create_tween().tween_property(_shade, "color:a", 0.0, 0.40)
+
+
+func _close_finale() -> void:
+	if _finale == null:
+		return
+	_finale.free()
+	_finale = null
+	for layer: CanvasItem in [$Backdrop, _stage, $Foreground, _hud]:
+		layer.show()
 
 
 func _process(_delta: float) -> void:
@@ -170,7 +205,10 @@ func _finished(pulls: int) -> void:
 	if next > 0:
 		Progress.set_current(next)
 		ResourceLoader.load_threaded_request(Campaign.SCENES[Campaign.board_at(next)])
-	_hud.show_win(pulls, best, next > 0, position_in_campaign == Campaign.ORDER.size())
+	var finale := position_in_campaign == Campaign.ORDER.size()
+	if finale:
+		ResourceLoader.load_threaded_request(FINALE)
+	_hud.show_win(pulls, best, next > 0 or finale, finale)
 
 
 ## Touch and mouse end up in the same three calls. Events that one makes up for
@@ -192,22 +230,33 @@ func _finger(at: Vector2, down: bool, finger: int) -> void:
 	if _changing:
 		return
 	if down:
-		var button := _hud.button_at(at, _pixels_per_dp())
+		var button := _button_at(at)
 		if button != "" and _button == "":
 			_button = button
 			_button_finger = finger
-			_hud.press(button, true)
-		elif not get_tree().paused and not board.busy and board.state.status == "playing":
+			_give(button, true)
+		elif _finale == null and not get_tree().paused and not board.busy and board.state.status == "playing":
 			_touch.press(board.pins, _to_board(at), _units_per_dp(), finger)
 	elif finger == _button_finger:
 		var button := _button
 		_button = ""
 		_button_finger = -1
-		_hud.press(button, false)
-		if _hud.button_at(at, _pixels_per_dp()) == button:
+		_give(button, false)
+		if _button_at(at) == button:
 			_use(button)
 	else:
 		_pull(_touch.release(finger))
+
+
+func _button_at(at: Vector2) -> String:
+	return _finale.button_at(at, _pixels_per_dp()) if _finale != null else _hud.button_at(at, _pixels_per_dp())
+
+
+func _give(button: String, down: bool) -> void:
+	if _finale != null:
+		_finale.press(button, down)
+	else:
+		_hud.press(button, down)
 
 
 func _finger_moved(at: Vector2, finger: int) -> void:
@@ -225,8 +274,12 @@ func _use(button: String) -> void:
 		go_to(int(button.get_slice(":", 1)))
 		return
 	match button:
+		"next" when position_in_campaign == Campaign.ORDER.size():
+			show_finale()
 		"next":
 			go_to(Campaign.next(position_in_campaign))
+		"again":
+			go_to(1)
 		"pause":
 			set_paused(not get_tree().paused)
 		"restart":
@@ -286,6 +339,8 @@ func _fit() -> void:
 	_rocks_right.scale = Vector2.ONE * rock_scale
 	_rocks_right.position = view - _rocks_right.texture.get_size() * rock_scale
 	_hud.fit(view, fit, _safe_top(view), _board_at)
+	if _finale != null:
+		_finale.fit(view, fit, _safe_top(view))
 
 
 ## Height of a notch or status bar in viewport units.

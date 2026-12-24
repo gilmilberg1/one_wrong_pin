@@ -4,14 +4,18 @@ extends SceneTree
 ## xvfb-run -a -s "-screen 0 1080x1920x24" godot --path . --resolution 1080x1920 \
 ##   --write-movie /tmp/win.avi --fixed-fps 60 --script tools/record.gd -- lava water gate
 ## Tokens: board:ID opens that board (first token only), a pin ID taps its ring, drag:ID drags it,
-## hint, pause, restart, next, wait:SECONDS.
+## hint, pause, restart, next, wait:SECONDS. "done" anywhere starts from a save
+## with a best run on every board.
 
 var main: Main
 
 
 func _initialize() -> void:
-	Progress.path = "user://record_progress.cfg"
+	Progress.path = "user://record_%d.cfg" % OS.get_process_id()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
+	if "done" in OS.get_cmdline_user_args():
+		for id: int in Campaign.ORDER:
+			Progress.record(id, preload("res://logic/rescue_rules.gd").shortest(preload("res://logic/rescue_rules.gd").initial(id)).size())
 	main = load("res://scenes/main.tscn").instantiate()
 	for token in OS.get_cmdline_user_args():
 		if token.begins_with("board:"):
@@ -27,7 +31,7 @@ func _run() -> void:
 	for token in OS.get_cmdline_user_args():
 		var parts := token.split(":")
 		match parts[0]:
-			"board":
+			"board", "done":
 				pass
 			"next":
 				await _tap(_button("hint"))
@@ -45,6 +49,7 @@ func _run() -> void:
 				await _tap(_screen(main.board.pin(token).home()))
 				await _until_idle()
 	await _wait(2.4)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
 	quit()
 
 

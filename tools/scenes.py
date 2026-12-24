@@ -119,7 +119,7 @@ def board_16():
     pool(s, 'Pipes/WaterNeck', neck); pool(s, 'Pipes/LavaNeck', m(neck), lava=True, swell=1.2); pool(s, 'Pipes/LavaBowl', bowl, lava=True, swell=1.2); pool(s, 'Pipes/WaterBowl', bowl)
     stream(s, 'Pipes/WaterSpill', 470, 884, 210, 440, narrow=.86); stream(s, 'Pipes/LavaSpill', 470, 884, 210, 440, narrow=.86, lava=True)
     s.node('Treasure'); s.treasure(728, 1258, .34); s.pic('Treasure/Cover', 'art/level_102/bridge.png', (718, 1176), (.52, .84), 'cooling_rock:heat_map=art/level_102/bridge_heat.png', visible=False); s.node('Heroes'); s.node('Steam'); s.hero(166, 1258, .43); s.node('Pins')
-    s.node('Over'); s.pic('Over/PipeLeft', 'art/level_16/pipe.png', (142, 566)); s.pic('Over/PipeRight', 'art/level_16/pipe.png', (799, 566), (-1., 1.)); s.node('Front'); s.save()
+    s.node('Over'); s.pic('Over/PipeLeft', 'art/level_16/pipe.png', (142, 566), modulate=(.42, .52, .68, 1.)); s.pic('Over/PipeRight', 'art/level_16/pipe.png', (799, 566), (-1., 1.), modulate=(.42, .52, .68, 1.)); s.node('Front'); s.save()
 
 
 LOG = 'art/level_108/log.png'
@@ -181,7 +181,7 @@ def crusher(s, x, y, stone):
 
 
 def board_119():
-    s = Scene(119, gate_pins=['gate', 'raft', 'chain'], pin_scales=dict(stop=.60, raft=.56, chain=.56, fuse=.56, flood=.60, gate=.60, key=.58, lift=.56, drain=.60), gate_slot_y=600., ledge_y=1180., treasure_x=726., gate_lift=420., coins_at=coins(792, 640, .27))
+    s = Scene(119, gate_pins=['gate', 'raft', 'chain'], pin_scales=dict(stop=.60, raft=.56, chain=.56, fuse=.56, flood=.60, gate=.60, key=.58, lift=.56, drain=.60), gate_slot_y=600., ledge_y=1180., treasure_x=726., gate_lift=420., award_at=(420., 452.), coins_at=coins(792, 640, .27))
     s.node('Scenery'); s.pic('Scenery/Hall', 'art/level_119/hall.png', (0, 170), mat=None); s.pic('Scenery/Tank', 'art/level_108/tank.png', (90, 354), (216 / 259., .96), 'tank:level=1.0'); s.light([(92, 1026, 140), (515, 936, 180), (364, 498, 120), (700, 1036, 120), (840, 552, 110)]); s.pic('Light/FlameGlow', 'art/shared/glow_soft.png', (520, 410), .8, 'add', corner=False); s.pic('Light/KeyBeam', 'art/shared/key_beam.png', (622, 186), mat='add')
     s.node('Masonry'); s.pic('Masonry/PulleyTop', 'art/shared/pulley.png', (620, 650), corner=False); dock_parts(s, 264, 655, 620, 650, 884, (297, 512)); s.pic('Drop/DropInside/Raft/Strap', 'art/level_108/strap.png', (-80, -100)); s.pic('Flow/Seal', 'art/level_119/seal.png', (266, 566), .86, offset=(-5, -9)); pool(s, 'Flow/Stuck', [(270, 512), (322, 512), (322, 562), (270, 562)])
     s.node('Clock'); s.pic('Clock/Anvil', 'art/level_113/anvil.png', (524, 418), .8, corner=False); s.node('Clock/Barrels'); s.pic('Clock/Barrels/Barrel', 'art/level_113/barrel.png', (590, 540), .92, corner=False)
@@ -214,7 +214,7 @@ def board_120():
 
 
 def board_111():
-    s = Scene(111, gate_pins=['gate', 'floor'], pin_scales=dict(dock=.62, gate=.60, key=.66, latch=.60, floor=.50), gate_slot_y=690., ledge_y=1010., treasure_x=700., gate_lift=420., coins_at=coins(738, 650, .40))
+    s = Scene(111, gate_pins=['gate', 'floor'], pin_scales=dict(dock=.62, gate=.60, key=.66, latch=.60, floor=.50), gate_slot_y=690., ledge_y=1010., treasure_x=700., gate_lift=420., award_at=(338., 452.), coins_at=coins(738, 650, .40))
     s.node('Scenery'); s.pic('Scenery/Hall', 'art/level_111/hall.png', (0, 170), mat=None)
     s.light([(150, 878, 150), (640, 520, 150), (186, 1210, 150)]); s.node('Treasure'); s.node('Heroes')
     s.pic('Light/KeyBeam', 'art/shared/key_beam.png', (346, 236), mat='add')
@@ -229,7 +229,7 @@ def board_111():
 
 
 def board_110():
-    s = Scene(110, gate_pins=['gate', 'shield'], pin_scales=dict(switch=.60, cart=.60, rocks=.62, shield=.58, water=.62, gate=.62, bridge=.60), gate_slot_y=640., ledge_y=1040., treasure_x=744., gate_lift=430., coins_at=coins(784, 1150, .34),
+    s = Scene(110, gate_pins=['gate', 'shield'], pin_scales=dict(switch=.60, cart=.60, rocks=.62, shield=.58, water=.62, gate=.62, bridge=.60), gate_slot_y=640., ledge_y=1040., treasure_x=744., gate_lift=430., award_at=(590., 452.), coins_at=coins(784, 1150, .34),
               guard_at=(560, 985), alcove_at=(560, 984), guard_size=.44, alcove_size=.30, cart_stop=566., rock_seat=(0., -92.))
     s.node('Scenery'); s.pic('Scenery/Hall', 'art/level_110/hall.png', (0, 170), mat=None); s.light([(120, 902, 150), (806, 782, 170), (400, 780, 150)]); s.node('Treasure'); s.node('Heroes')
     s.node('Pipes'); s.pic('Pipes/Water', 'art/level_108/tank.png', (96, 379), (220 / 259., .86), 'tank:level=1.0'); s.pic('Pipes/Pipe', 'art/level_110/pipe.png', (352, 508)); s.script('Pipes/Stream', 'scripts/stream.gd', position=(570, 1122), size=(34., 118.))

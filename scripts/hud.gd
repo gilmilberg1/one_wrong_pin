@@ -111,6 +111,8 @@ const LOSS_TEXT := {
 const PICK_COLUMNS := 5
 const PICK_STEP := Vector2(158.0, 150.0)
 const PICK_TOP := 214.0
+## The pause screen sits this much above the middle, so that four rows fit a short phone.
+const PAUSE_RISE := 300.0
 
 var _over := false
 ## A win with another board behind it. The round button then leads there.
@@ -194,7 +196,7 @@ func fit(view: Vector2, art_scale: float, safe_top: float, board_at: Vector2) ->
 	_arch.scale = Vector2.ONE * art_scale
 	_arch.position = board_at
 	_paused.scale = Vector2.ONE * art_scale
-	_paused.position = view * Vector2(0.5, 0.5)
+	_paused.position = view * 0.5 - Vector2(0.0, PAUSE_RISE * art_scale)
 
 
 ## Put the golden words of a win where this board has room for them.
@@ -279,13 +281,14 @@ func show_loss(reason: String) -> void:
 	tween.tween_property(_message, "scale", Vector2.ONE, 0.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
-## Celebrate above the board and lead on. The button at the top still replays.
+## Celebrate above the board and lead on, from the last board to the last screen.
+## The button at the top still replays.
 func show_win(pulls: int, best: int, has_next := false, finale := false) -> void:
 	_score.text = "%d %s  ·  BEST %d" % [pulls, "PULL" if pulls == 1 else "PULLS", best]
 	_has_next = has_next
 	_retry_icon.visible = not has_next
 	_next_icon.visible = has_next
-	_closing.visible = not has_next
+	_closing.visible = finale or not has_next
 	_closing.text = "CAMPAIGN COMPLETE" if finale else "MORE LEVELS TO COME"
 	_turn_over()
 	_award.show()

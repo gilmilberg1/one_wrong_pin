@@ -58,6 +58,7 @@ gate_slot_y = 640
 ledge_y = 1040
 treasure_x = 744
 gate_lift = 430
+award_at = Vector2(590, 452)
 coins_at = Vector2(835.918, 1095.23)
 guard_at = Vector2(560, 985)
 alcove_at = Vector2(560, 984)

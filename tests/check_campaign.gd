@@ -3,7 +3,9 @@ extends SceneTree
 ## godot --headless --fixed-fps 60 --path . --script tests/check_campaign.gd
 ## Runs everything. Add "-- progress" for saves and navigation alone, or
 ## "-- board:102" for one board, so parts can run side by side. "-- every:113"
-## plays every order of pulls that the rules of that board allow.
+## plays every order of pulls that the rules of that board allow. "-- each:16"
+## plays every pull from every position instead, for a board with too many orders.
+## "each:16:2:4" is the second of four parts of it.
 
 const Rules = preload("res://logic/rescue_rules.gd")
 const ACCEPTANCE := "res://docs/campaign/acceptance.json"
@@ -29,6 +31,7 @@ func _run() -> void:
 	if parts.is_empty() or "progress" in parts:
 		await _fresh_player()
 		await _earlier_player()
+		await _returning_player()
 		await _picker()
 	for record: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(ACCEPTANCE)).levels:
 		var id := int(record.board_id)
@@ -37,6 +40,8 @@ func _run() -> void:
 	for part in parts:
 		if part.begins_with("every:"):
 			await _every(int(part.get_slice(":", 1)))
+		elif part.begins_with("each:"):
+			await _each(int(part.get_slice(":", 1)), maxi(int(part.get_slice(":", 2)), 1) if part.get_slice_count(":") > 2 else 1, int(part.get_slice(":", 3)) if part.get_slice_count(":") > 3 else 1)
 	forget()
 	print("Campaign failures = ", errors, " | ", " ".join(parts))
 	quit(1 if errors else 0)
@@ -70,14 +75,58 @@ func _fresh_player() -> void:
 			check(Progress.current() == position + 1, "A restart of the app would not open %d" % (position + 1))
 			button("Hud/Footer")
 			await opened()
-	check(main.get_node("Hud/Footer/Closing").visible == (Campaign.next(last) == 0), "The end of the campaign says nothing")
-	# The round button replays the last board.
-	button("Hud/Footer")
+	check(last == Campaign.ORDER.size() and last == 20, "The campaign has %d playable positions" % last)
+	check(main.get_node("Hud/Footer/Closing").visible, "The end of the campaign says nothing")
+	# The top button still replays the last board, the round one leads to the last screen.
+	button("Hud/Header/Restart")
 	await frames(25)
 	check(main.board.level == Campaign.board_at(last) and main.board.state.status == "playing", "The last board does not replay")
+	_listen()
+	for pin: String in Rules.shortest(main.board.state):
+		await tap(pin)
+		await settle()
+	await frames(45)
+	button("Hud/Footer")
+	button("Hud/Footer")
+	await frames(80)
+	check(main._finale != null, "There is no completion view")
+	check(not main.board.is_visible_in_tree() and not main.get_node("Hud").visible, "The board shows behind the completion view")
+	check(main.find_children("Finale*", "CanvasLayer", false, false).size() == 1, "The completion view opened twice")
+	var total := 0
+	for i in 20:
+		var best := Progress.best(Campaign.board_at(i + 1))
+		total += best
+		check(main.get_node("Finale/Scene/Level%d/Best" % (i + 1)).text.begins_with("%d PULL" % best), "Coin %d shows another result" % (i + 1))
+	check(main.get_node("Finale/Scene/Total").text.contains(" %d PULLS" % total), "The total is wrong")
+	# A coin leads back to its level, with its result kept.
+	button("Finale/Scene/Level7")
+	await opened()
+	check(main._finale == null and title() == "LEVEL 7" and main.board.level == 17, "A coin of the completion view leads to %s" % title())
+	check(main.board.is_visible_in_tree() and main.get_node("Hud").visible, "The board stays hidden after the completion view")
+	await tap(Rules.shortest(main.board.state)[0])
+	check(main.board.pulls == 1, "The board takes no pulls after the completion view")
+	await settle()
+	# The app comes back to the last place. From there to the view and round again.
+	button("Hud/Header/Pause")
+	await frames(3)
+	button("Hud/Curtain/Paused/Pick20")
+	await opened()
+	check(title() == "LEVEL 20", "The picker does not lead to the last board")
 	await stop()
 	await start()
-	check(title() == "LEVEL %d" % last, "The app did not come back to the last place")
+	check(title() == "LEVEL 20", "The app did not come back to the last place")
+	for pin: String in Rules.shortest(main.board.state):
+		await tap(pin)
+		await settle()
+	await frames(45)
+	button("Hud/Footer")
+	await frames(80)
+	button("Finale/Again")
+	await opened()
+	check(main._finale == null and title() == "LEVEL 1" and Progress.current() == 1, "A new round does not start at level 1")
+	check(Progress.reached() == 20 and Progress.best(120) == 9, "A new round lost results")
+	for position in range(1, 21):
+		check(Progress.is_open(position), "Level %d is closed after the campaign" % position)
 	await stop()
 
 
@@ -97,6 +146,44 @@ func _earlier_player() -> void:
 	await frames(45)
 	check(Progress.best(13) == 3 and Progress.best(101) == 1, "Results got mixed")
 	await stop()
+
+
+## Saves as earlier builds of the campaign left them, at their last board.
+func _returning_player() -> void:
+	for last: int in [5, 9, 15]:
+		forget()
+		var old := ConfigFile.new()
+		for position in range(1, last + 1):
+			var id := Campaign.board_at(position)
+			old.set_value("best_pulls", str(id), Rules.shortest(Rules.initial(id)).size() + 1)
+		old.set_value("campaign", "reached", last + 1)
+		old.set_value("campaign", "current", last)
+		old.save(Progress.path)
+		await start()
+		check(title() == "LEVEL %d" % last, "A save from level %d opens at %s" % [last, title()])
+		check(Progress.is_open(last + 1) and not Progress.is_open(last + 2), "A save from level %d opens the wrong boards" % last)
+		button("Hud/Header/Pause")
+		await frames(3)
+		button("Hud/Curtain/Paused/Pick%d" % (last + 1))
+		await opened()
+		check(title() == "LEVEL %d" % (last + 1) and main.board.level == Campaign.board_at(last + 1), "The next board of an old save does not open")
+		for pin: String in Rules.shortest(main.board.state):
+			await tap(pin)
+			await settle()
+		await frames(45)
+		for position in range(1, last + 1):
+			var id := Campaign.board_at(position)
+			check(Progress.best(id) == Rules.shortest(Rules.initial(id)).size() + 1, "Board %d lost its old result" % id)
+		check(Progress.current() == last + 2, "The save does not move on from %d" % (last + 1))
+		await stop()
+	# A damaged or nonsense save starts the game instead of stopping it.
+	for text: String in ["not a save", "[campaign]\ncurrent=99\nreached=-4\n"]:
+		var file := FileAccess.open(Progress.path, FileAccess.WRITE)
+		file.store_string(text)
+		file.close()
+		await start()
+		check(main.board != null and main.board.state.status == "playing", "A damaged save stops the game")
+		await stop()
 
 
 ## The coins on the pause screen.
@@ -190,6 +277,67 @@ func _every(id: int) -> void:
 		check(_steady(main.board), "%d %s throws a body out of the picture" % [id, path])
 		await restart()
 	print("Board ", id, " | runs ", runs)
+	await stop()
+
+
+## Every pull from every position, each at least once, in runs that share their way.
+func _each(id: int, part: int, parts: int) -> void:
+	forget()
+	Progress.set_current(Campaign.position_of(id))
+	await start()
+	var ways := {}
+	var left := {}
+	var queue := [[Rules.initial(id), []]]
+	while not queue.is_empty():
+		var entry: Array = queue.pop_front()
+		var key := str(entry[0].open, entry[0].get("teeth", 0))
+		if entry[0].status != "playing" or ways.has(key):
+			continue
+		ways[key] = entry
+		for pin: String in Rules.PINS[id]:
+			if pin not in entry[0].open:
+				left[key + " " + pin] = true
+				queue.append([Rules.apply_pin(entry[0], pin), entry[1] + [pin]])
+	var pulls := left.size()
+	var runs := []
+	while not left.is_empty():
+		var first: String = left.keys()[left.size() - 1]
+		var state: Dictionary = ways[first.left(first.rfind(" "))][0]
+		var path: Array = (ways[str(state.open, state.get("teeth", 0))][1] as Array).duplicate()
+		var pin := first.right(-first.rfind(" ") - 1)
+		var on_the_way := Rules.initial(id)
+		for step: String in path:
+			left.erase(str(on_the_way.open, on_the_way.get("teeth", 0)) + " " + step)
+			on_the_way = Rules.apply_pin(on_the_way, step)
+		while pin != "":
+			left.erase(str(state.open, state.get("teeth", 0)) + " " + pin)
+			path.append(pin)
+			state = Rules.apply_pin(state, pin)
+			pin = ""
+			if state.status == "playing":
+				for other: String in Rules.PINS[id]:
+					if left.has(str(state.open, state.get("teeth", 0)) + " " + other) and (pin == "" or Rules.apply_pin(state, other).status == "playing"):
+						pin = other
+		runs.append([path, state])
+	var played := 0
+	for i in runs.size():
+		if i % parts != part - 1:
+			continue
+		played += 1
+		outcomes.clear()
+		var path: Array = runs[i][0]
+		var state: Dictionary = runs[i][1]
+		for pin: String in path:
+			await tap(pin)
+			await settle()
+		await frames(20)
+		check(main.board.state == state, "%d %s ended as %s" % [id, path, main.board.state])
+		check(outcomes.size() == int(state.status != "playing"), "%d %s reported %s" % [id, path, outcomes])
+		if state.status == "lost" and not outcomes.is_empty():
+			check(Hud.LOSS_TEXT.has(outcomes[0]), "No words for " + str(outcomes[0]))
+		check(_steady(main.board), "%d %s throws a body out of the picture" % [id, path])
+		await restart()
+	print("Board ", id, " | positions ", ways.size(), " | pulls ", pulls, " | runs ", played, " of ", runs.size())
 	await stop()
 
 
