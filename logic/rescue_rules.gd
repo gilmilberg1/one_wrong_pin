@@ -15,13 +15,25 @@ const PINS := {
 	17: ["water", "lava", "left", "right"],
 	106: ["brake", "ore", "gate", "axle"],
 	108: ["raft", "anchor", "water", "gate", "drain"],
-	109: ["bait", "cage", "gate", "hatch"]
+	109: ["bait", "cage", "gate", "hatch"],
+	110: ["switch", "cart", "rocks", "shield", "water", "gate", "bridge"],
+	111: ["dock", "gate", "key", "latch", "floor"],
+	112: ["left", "right", "sand", "bell", "catch", "axle"],
+	113: ["key", "guard", "fuse", "trolley", "gate", "vent"],
+	114: ["bucket", "water", "gate", "tip", "drain", "hook"],
+	115: ["bait", "cage", "cart", "rocks", "gate", "bridge"]
 }
+
+## Teeth on the gear of board 113 when its fuse is lit.
+const TEETH := {113: 3}
 
 ## Return a fresh state. A terminal status freezes all future input.
 static func initial(level: int) -> Dictionary:
 	assert(PINS.has(level), "Unknown level")
-	return {"level": level, "open": [], "status": "playing", "reason": ""}
+	var s := {"level": level, "open": [], "status": "playing", "reason": ""}
+	if TEETH.has(level):
+		s.teeth = TEETH[level]
+	return s
 
 ## Pull an available pin once. Invalid, repeated and post-game pulls are no-ops.
 ## Open IDs are kept sorted so equivalent stable positions share a search key.
@@ -106,6 +118,118 @@ static func apply_pin(previous: Dictionary, pin: String) -> Dictionary:
 				if "cage" not in p:
 					return _loss(s, "distracted_crocodile" if "bait" in p else "free_crocodile")
 				s.status = "won"
+		110:
+			# Two ways from one plank. The gate commits him to the rail he sees.
+			if "bridge" in p:
+				return _loss(s, "plank_removed")
+			if pin == "rocks" and "cart" not in p:
+				return _loss(s, "plank_smashed")
+			if pin == "water" and "shield" not in p:
+				return _loss(s, "steam_blast")
+			if pin == "gate":
+				if "switch" in p and "water" not in p:
+					return _loss(s, "hot_bypass")
+				if "switch" not in p and "rocks" not in p:
+					return _loss(s, "troll_on_the_rail")
+				s.status = "won"
+		111:
+			# The key needs his open pack below it, and the pack needs the lift.
+			if "floor" in p:
+				return _loss(s, "lift_without_floor")
+			if pin == "gate" and "dock" not in p:
+				return _loss(s, "empty_shaft")
+			if pin == "key" and "gate" not in p:
+				return _loss(s, "key_through_the_grate")
+			if pin == "latch":
+				if "gate" not in p:
+					return _loss(s, "empty_lift")
+				if "key" not in p:
+					return _loss(s, "locked_chest")
+				s.status = "won"
+		112:
+			return _resolve_scale(s, pin)
+		113:
+			return _resolve_fuse(s, pin)
+		114:
+			# The bucket hangs under the spout in both places, so the order of
+			# filling and lowering is free. Once it is full the tank is empty.
+			if "hook" in p:
+				return _loss(s, "cable_released")
+			if pin == "drain" and "water" not in p:
+				return _loss(s, "drained_tank")
+			if pin == "gate":
+				if "bucket" not in p:
+					return _loss(s, "locked_bucket")
+				if "water" not in p:
+					return _loss(s, "light_bucket")
+			if pin == "tip":
+				if "gate" not in p:
+					return _loss(s, "tipped_too_soon")
+				s.status = "won"
+		115:
+			# Two jobs that do not know each other. Both have to be done.
+			if "bridge" in p:
+				return _loss(s, "road_dropped")
+			if pin == "cage" and "bait" not in p:
+				return _loss(s, "empty_pen")
+			if pin == "rocks" and "cart" not in p:
+				return _loss(s, "smashed_road")
+			if pin == "gate":
+				if "cage" not in p:
+					return _loss(s, "beast_off_his_fish" if "bait" in p else "beast_on_the_road")
+				if "rocks" not in p:
+					return _loss(s, "second_guard")
+				s.status = "won"
+	return s
+
+## The scale of board 112. The pointer may leave the middle by one mark, and
+## only with the pawl in the teeth. Bell locks the gantry at its own height.
+static func _resolve_scale(s: Dictionary, pin: String) -> Dictionary:
+	var p: Array = s.open
+	if "axle" in p:
+		return _loss(s, "scale_broken")
+	var riders := int("left" in p) + int("right" in p)
+	if pin == "bell":
+		if riders < 2 or "sand" not in p:
+			return _loss(s, "gantry_at_wrong_height")
+		s.status = "won"
+		return s
+	if pin == "catch":
+		return s
+	if "catch" not in p:
+		return _loss(s, "spinning_scale")
+	var tilt := scale_tilt(p)
+	if tilt > 0:
+		return _loss(s, "sand_tipped")
+	if tilt < -1:
+		return _loss(s, "overloaded_pan")
+	return s
+
+## Marks the pointer of board 112 is off the middle. Negative is down on the
+## left, where the explorers land.
+static func scale_tilt(open: Array) -> int:
+	return int("sand" in open) - int("left" in open) - int("right" in open)
+
+## The clock of board 113. Lighting the fuse is free, each later pull costs a
+## tooth, and the last one sets off the blast before anything else can happen.
+static func _resolve_fuse(s: Dictionary, pin: String) -> Dictionary:
+	var p: Array = s.open
+	if pin != "fuse" and "fuse" in p:
+		s.teeth -= 1
+		if s.teeth == 0:
+			return _loss(s, "blast")
+	if "vent" in p:
+		return _loss(s, "flame_on_the_rails")
+	if pin == "trolley" and "fuse" not in p:
+		return _loss(s, "sheared_coupling")
+	if pin == "gate":
+		if "trolley" not in p:
+			return _loss(s, "no_trolley_yet")
+		if "guard" not in p:
+			return _loss(s, "no_guard")
+		if "key" not in p:
+			return _loss(s, "chest_without_key")
+		s.status = "won"
 	return s
 
 ## Resolve directed flow after each pull. Inlet shutters and source pins
@@ -152,7 +276,8 @@ static func shortest(start: Dictionary) -> Array:
 			return path
 		if s.status != "playing":
 			continue
-		var key := str(s.open)
+		# The same open pins with fewer teeth left are another position.
+		var key := str(s.open, s.get("teeth", 0))
 		if seen.has(key):
 			continue
 		seen[key] = true
