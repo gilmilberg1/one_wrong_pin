@@ -3,6 +3,9 @@ extends SceneTree
 ## Exercises wins, alternate orders, known losses, duplicate input, restart,
 ## terminal state immutability and shortest paths through the actual reducer.
 const Rules = preload("rescue_rules.gd")
+## The five boards that existed before the campaign, with their 23 rings.
+const FIRST_BOARDS := [13, 14, 15, 16, 17]
+const ACCEPTANCE := "res://docs/campaign/acceptance.json"
 const WINS := {
 	13: ["lava", "water", "gate"],
 	14: ["stop", "key", "gate"],
@@ -55,7 +58,7 @@ func _initialize() -> void:
 			check((r[0] == r[2]) != (r[1] == r[3]), "Invalid rod axis")
 			for i in range(4):
 				check(r[i] >= 0 and r[i] < layout.reference_size[i % 2], "Outside art")
-			count += 1
+			count += int(level in FIRST_BOARDS)
 	check(count == 23, "Expected 23 rings")
 	for level in WINS:
 		var s := Rules.initial(level)
@@ -70,5 +73,36 @@ func _initialize() -> void:
 	replay(17, ["water", "right", "left"], "won")
 	replay(16, ["chest", "lava_in", "water_in", "lava", "water", "basin", "hero"], "won")
 	check(Rules.shortest(Rules.apply_pin(Rules.initial(17), "water")).size() == 2, "Bad hint")
+	_campaign(layout)
 	print("Failures = ", errors)
 	quit(1 if errors else 0)
+
+
+## Replay the campaign's own examples for every board that has rules.
+func _campaign(layout: Dictionary) -> void:
+	var records: Array = JSON.parse_string(FileAccess.get_file_as_string(ACCEPTANCE)).levels
+	check(records.size() == Campaign.ORDER.size(), "The campaign has another length")
+	var boards := 0
+	var runs := 0
+	for record: Dictionary in records:
+		var board := int(record.board_id)
+		check(Campaign.board_at(int(record.level)) == board, "Board %d is at another position" % board)
+		check(Campaign.position_of(board) == int(record.level), "Position of %d is wrong" % board)
+		if not Rules.PINS.has(board):
+			check(not Campaign.SCENES.has(board), "A playable board needs rules")
+			continue
+		boards += 1
+		var ids: Array = record.pins.duplicate()
+		var known: Array = Rules.PINS[board].duplicate()
+		ids.sort()
+		known.sort()
+		check(ids == known, "Pin IDs of %d differ" % board)
+		check(layout.levels.has(str(board)), "No coordinates for %d" % board)
+		check(Rules.shortest(Rules.initial(board)).size() == int(record.par), "Par of %d is wrong" % board)
+		for path: Array in record.wins:
+			replay(board, path, "won")
+			runs += 1
+		for path: Array in record.losses:
+			replay(board, path, "lost")
+			runs += 1
+	print("Campaign | boards with rules ", boards, " of ", records.size(), " | runs ", runs, " | playable to ", Campaign.last_playable())

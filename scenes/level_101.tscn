@@ -1,0 +1,142 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/level_101.gd" id="1"]
+[ext_resource type="Shader" path="res://shaders/smooth_art.gdshader" id="2"]
+[ext_resource type="Texture2D" path="res://art/shared/vista.png" id="3"]
+[ext_resource type="Texture2D" path="res://art/shared/moon_rays.png" id="4"]
+[ext_resource type="Texture2D" path="res://art/shared/glow_soft.png" id="5"]
+[ext_resource type="Texture2D" path="res://art/level_101/wall.png" id="6"]
+[ext_resource type="Texture2D" path="res://art/level_13/glow_chest.png" id="7"]
+[ext_resource type="Texture2D" path="res://art/level_101/masonry.png" id="8"]
+[ext_resource type="Texture2D" path="res://art/shared/chest.png" id="9"]
+[ext_resource type="Script" path="res://scripts/miner.gd" id="10"]
+
+[sub_resource type="ShaderMaterial" id="smooth"]
+shader = ExtResource("2")
+
+[sub_resource type="CanvasItemMaterial" id="add"]
+blend_mode = 1
+
+[sub_resource type="Gradient" id="fade"]
+offsets = PackedFloat32Array(0, 0.25, 0.75, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0)
+
+[node name="Level101" type="Node2D"]
+script = ExtResource("1")
+level = 101
+pin_scales = {"gate": 0.98}
+gate_slot_y = 838.0
+ledge_y = 1326.0
+treasure_x = 398.0
+gate_lift = 540.0
+coins_at = Vector2(652.351, 1188.05)
+
+[node name="Scenery" type="Node2D" parent="."]
+
+[node name="Vista" type="Sprite2D" parent="Scenery"]
+texture = ExtResource("3")
+centered = false
+position = Vector2(0, 176)
+
+[node name="Moon" type="Sprite2D" parent="Scenery"]
+unique_name_in_owner = true
+texture = ExtResource("4")
+centered = false
+position = Vector2(60, 100)
+scale = Vector2(2, 2)
+material = SubResource("add")
+
+[node name="Motes" type="CPUParticles2D" parent="Scenery"]
+position = Vector2(470, 480)
+material = SubResource("add")
+texture = ExtResource("5")
+amount = 16
+lifetime = 9.0
+preprocess = 9.0
+seed = 5
+use_fixed_seed = true
+emission_shape = 3
+emission_rect_extents = Vector2(230, 220)
+direction = Vector2(0.3, 1)
+spread = 60.0
+gravity = Vector2(0, 0)
+initial_velocity_min = 3.0
+initial_velocity_max = 14.0
+scale_amount_min = 0.018
+scale_amount_max = 0.05
+color = Color(0.55, 0.8, 1, 0.55)
+color_ramp = SubResource("fade")
+
+[node name="BackWall" type="Sprite2D" parent="Scenery"]
+unique_name_in_owner = true
+texture = ExtResource("6")
+centered = false
+position = Vector2(60, 690)
+
+[node name="Light" type="Node2D" parent="."]
+
+[node name="ChestRays" type="Sprite2D" parent="Light"]
+unique_name_in_owner = true
+texture = ExtResource("7")
+centered = false
+position = Vector2(442.092, 951.597)
+scale = Vector2(1.34351, 1.34351)
+material = SubResource("add")
+
+[node name="LampGlow" type="Sprite2D" parent="Light"]
+unique_name_in_owner = true
+texture = ExtResource("5")
+centered = false
+position = Vector2(0, 0)
+material = SubResource("add")
+modulate = Color(0.5, 0.29, 0.12, 1)
+
+[node name="Masonry" type="Node2D" parent="."]
+
+[node name="Walls" type="Sprite2D" parent="Masonry"]
+unique_name_in_owner = true
+texture = ExtResource("8")
+centered = false
+position = Vector2(0, 690)
+
+[node name="Steam" type="Node2D" parent="."]
+unique_name_in_owner = true
+
+[node name="Treasure" type="Node2D" parent="."]
+
+[node name="ChestShadow" type="Sprite2D" parent="Treasure"]
+texture = ExtResource("5")
+centered = false
+position = Vector2(533.45, 1300.91)
+scale = Vector2(0.994198, 0.147786)
+modulate = Color(0, 0, 0, 0.75)
+
+[node name="Chest" type="Sprite2D" parent="Treasure"]
+unique_name_in_owner = true
+texture = ExtResource("9")
+centered = false
+position = Vector2(518, 1075.2)
+scale = Vector2(0.88, 0.88)
+material = SubResource("smooth")
+
+[node name="Heroes" type="Node2D" parent="."]
+
+[node name="MinerShadow" type="Sprite2D" parent="Heroes"]
+unique_name_in_owner = true
+texture = ExtResource("5")
+centered = false
+position = Vector2(236, 1326)
+modulate = Color(0, 0, 0, 0.8)
+
+[node name="Miner" type="Node2D" parent="Heroes"]
+unique_name_in_owner = true
+position = Vector2(236, 1326)
+script = ExtResource("10")
+size = 0.86
+pace = 205.0
+
+[node name="Pins" type="Node2D" parent="."]
+unique_name_in_owner = true
+
+[node name="Front" type="Node2D" parent="."]
+unique_name_in_owner = true

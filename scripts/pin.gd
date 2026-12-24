@@ -94,6 +94,13 @@ func pulse_hint(seconds := 2.6) -> void:
 	_hint = seconds
 
 
+## One slow beat of light, an invitation rather than a hint.
+func beckon() -> void:
+	if not pulled and _hint <= 0.0:
+		_time = 0.0
+		_hint = TAU / 7.0
+
+
 func is_hinted() -> bool:
 	return _hint > 0.0
 

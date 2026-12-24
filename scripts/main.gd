@@ -15,14 +15,17 @@ const CAVE_TOP := 180.0
 const FAR_TOP := -400.0
 ## Row of the ceiling picture where its mist has faded out.
 const CEILING_MIST_END := 317.0
-const LEVELS := {13: preload("res://scenes/level_13.tscn")}
 
-@export var level := 13
+## Open one board directly by its ID, for tests. 0 continues the campaign.
+@export var start_board := 0
 ## Pretend a camera notch of this height in viewport units, for desktop tests.
 @export var test_notch := 0.0
 
 var board: Board
+## Place in the campaign, 1 to 20. This is the number the player sees.
+var position_in_campaign := 1
 
+var _scene: PackedScene
 var _touch := PinInput.new()
 var _button := ""
 var _button_finger := -1
@@ -48,12 +51,14 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_stage.process_mode = Node.PROCESS_MODE_PAUSABLE
 	get_viewport().size_changed.connect(_fit)
+	position_in_campaign = Campaign.position_of(start_board) if start_board > 0 else Progress.current()
 	_open()
 
 
 ## Load, draw every effect once behind the shade, then start with a clean board.
 func _open() -> void:
 	_changing = true
+	_scene = load(Campaign.SCENES[Campaign.board_at(position_in_campaign)])
 	_load_board()
 	board.warm_up()
 	_hud.warm_up()
@@ -65,6 +70,21 @@ func _open() -> void:
 	_changing = false
 	_speed.clear()
 	create_tween().tween_property(_shade, "color:a", 0.0, 0.25)
+
+
+## Go to another position of the campaign.
+func go_to(position_to: int) -> void:
+	if _changing or not Campaign.is_playable(position_to):
+		return
+	_changing = true
+	_touch.cancel()
+	var tween := create_tween()
+	tween.tween_property(_shade, "color:a", 1.0, 0.16)
+	await tween.finished
+	set_paused(false)
+	position_in_campaign = position_to
+	Progress.set_current(position_to)
+	_open()
 
 
 func _process(_delta: float) -> void:
@@ -134,12 +154,22 @@ func _load_board() -> void:
 	if board != null:
 		_stage.remove_child(board)
 		board.free()
-	board = LEVELS[level].instantiate()
+	board = _scene.instantiate()
 	_stage.add_child(board)
-	board.won.connect(func(pulls: int) -> void: _hud.show_win(pulls, Progress.record(level, pulls)))
+	board.won.connect(_finished)
 	board.lost.connect(_hud.show_loss)
-	_hud.set_level(level)
+	_hud.set_level(position_in_campaign)
 	_fit()
+
+
+## Save the result under the board's own ID and offer the next position.
+func _finished(pulls: int) -> void:
+	var best := Progress.record(board.level, pulls)
+	var next := Campaign.next(position_in_campaign)
+	if next > 0:
+		Progress.set_current(next)
+		ResourceLoader.load_threaded_request(Campaign.SCENES[Campaign.board_at(next)])
+	_hud.show_win(pulls, best, next > 0, position_in_campaign == Campaign.ORDER.size())
 
 
 ## Touch and mouse end up in the same three calls. Events that one makes up for
@@ -190,7 +220,12 @@ func _pull(pin: Pin) -> void:
 
 
 func _use(button: String) -> void:
+	if button.begins_with("level:"):
+		go_to(int(button.get_slice(":", 1)))
+		return
 	match button:
+		"next":
+			go_to(Campaign.next(position_in_campaign))
 		"pause":
 			set_paused(not get_tree().paused)
 		"restart":

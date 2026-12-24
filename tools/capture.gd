@@ -1,13 +1,16 @@
 extends SceneTree
-## Render the opening board to a PNG. Needs a display, a virtual one is fine:
+## Render one board's opening to a PNG. The board ID is optional.
+## Needs a display, a virtual one is fine:
 ## xvfb-run -a -s "-screen 0 1080x1920x24" godot --path . --resolution 1080x1920 \
-##   --script tools/capture.gd -- out.png
+##   --script tools/capture.gd -- out.png 13
 
 func _initialize() -> void:
-	var main: Node = load("res://scenes/main.tscn").instantiate()
+	Progress.path = "user://capture_progress.cfg"
+	var args := OS.get_cmdline_user_args()
+	var main: Main = load("res://scenes/main.tscn").instantiate()
+	main.start_board = int(args[1]) if args.size() > 1 else 0
 	root.add_child(main)
-	for i in 8:
-		await process_frame
+	await create_timer(1.0).timeout
 	await RenderingServer.frame_post_draw
 	var path := OS.get_cmdline_user_args()[0]
 	var image := root.get_texture().get_image()

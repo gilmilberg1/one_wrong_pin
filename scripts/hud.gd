@@ -10,12 +10,22 @@ const HINT_FROM_BOTTOM := 96.0
 const MIN_TOUCH_DP := 48.0
 ## What went wrong, in the player's words, by the rules' loss reason.
 const LOSS_TEXT := {
+	"glowing_channel": "SCORCHED BOOTS",
 	"solid_plug_above_crocodile": "THE LAVA JAMMED",
 	"crocodile": "STILL HUNGRY",
 	"hot_trench": "TOO HOT TO CROSS",
 }
 
+## Grid of positions on the pause screen, in art units.
+const PICK_COLUMNS := 5
+const PICK_STEP := Vector2(158.0, 150.0)
+const PICK_TOP := 214.0
+
 var _over := false
+## A win with another board behind it. The round button then leads there.
+var _has_next := false
+var _picks: Array[Node2D] = []
+var _shown := 1
 var _time := 0.0
 var _nudge := 0.0
 
@@ -36,6 +46,14 @@ var _nudge := 0.0
 @onready var _curtain: CanvasLayer = %Curtain
 @onready var _details: Label = %Details
 @onready var _paused: Node2D = %Paused
+@onready var _retry_icon: Sprite2D = %RetryIcon
+@onready var _next_icon: Sprite2D = %NextIcon
+@onready var _closing: Label = %Closing
+@onready var _pick: Node2D = %Pick
+
+
+func _ready() -> void:
+	_build_picker()
 
 
 func _process(delta: float) -> void:
@@ -45,9 +63,33 @@ func _process(delta: float) -> void:
 	_restart.rotation = sin(_time * 9.0) * 0.18 * smoothstep(0.0, 0.5, _nudge)
 
 
-## Show the current level number.
-func set_level(level: int) -> void:
-	_title.text = "LEVEL %d" % level
+## Show the place in the campaign, which is not the board's ID.
+func set_level(position_shown: int) -> void:
+	_title.text = "LEVEL %d" % position_shown
+	_shown = position_shown
+
+
+## One coin per playable position. Later positions appear as they are built.
+func _build_picker() -> void:
+	var count := Campaign.last_playable()
+	for i in count:
+		var coin: Node2D = _pick.duplicate()
+		var row := i / PICK_COLUMNS
+		var in_row := mini(PICK_COLUMNS, count - row * PICK_COLUMNS)
+		coin.position = Vector2((i % PICK_COLUMNS - (in_row - 1) * 0.5) * PICK_STEP.x, PICK_TOP + row * PICK_STEP.y)
+		coin.name = "Pick%d" % (i + 1)
+		(coin.get_node("Number") as Label).text = str(i + 1)
+		coin.show()
+		_paused.add_child(coin)
+		_picks.append(coin)
+	_details.position.y = PICK_TOP + ceilf(count / float(PICK_COLUMNS)) * PICK_STEP.y - 40.0
+
+
+## Light the coins that may be picked.
+func _refresh_picker() -> void:
+	for i in _picks.size():
+		_picks[i].modulate = Color.WHITE if Progress.is_open(i + 1) else Color(0.42, 0.46, 0.55, 0.75)
+		_picks[i].scale = Vector2.ONE * (1.16 if i + 1 == _shown else 1.0)
 
 
 ## Pin the header to the top safe edge and the hint button to the bottom edge.
@@ -68,27 +110,35 @@ func fit(view: Vector2, art_scale: float, safe_top: float, board_at: Vector2) ->
 func button_at(point: Vector2, pixels_per_dp: float) -> String:
 	var reach := MIN_TOUCH_DP * 0.5 * pixels_per_dp
 	var unit := _header.scale.x
-	if _curtain.visible and point.distance_to(_paused.position) < 100.0 * unit:
-		return "pause"
+	if _curtain.visible:
+		if point.distance_to(_paused.position) < 100.0 * unit:
+			return "pause"
+		for i in _picks.size():
+			if point.distance_to(_picks[i].global_position) < maxf(62.0 * unit, reach):
+				return "level:%d" % (i + 1) if Progress.is_open(i + 1) else ""
 	if point.distance_to(_pause.global_position) < maxf(56.0 * unit, reach):
 		return "pause"
 	if point.distance_to(_restart.global_position) < maxf(56.0 * unit, reach):
 		return "restart"
 	if not _curtain.visible and point.distance_to(_footer.global_position) < maxf(84.0 * unit, reach):
-		return "restart" if _over else "hint"
+		return ("next" if _has_next else "restart") if _over else "hint"
 	return ""
 
 
 ## A button gives under the finger and springs back.
 func press(button: String, down: bool) -> void:
-	var target: Node2D = {"pause": _resume if _curtain.visible else _pause, "restart": _retry if _over else _restart, "hint": _hint}.get(button)
+	var target: Node2D = {"pause": _resume if _curtain.visible else _pause, "restart": _retry if _over and not _has_next else _restart, "hint": _hint, "next": _retry}.get(button)
+	if button.begins_with("level:"):
+		target = _picks[int(button.get_slice(":", 1)) - 1]
 	if target != null:
 		var tween := create_tween()
-		tween.tween_property(target, "scale", Vector2.ONE * (0.90 if down else 1.0), 0.06 if down else 0.20).set_trans(Tween.TRANS_BACK if not down else Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		tween.tween_property(target, "scale", Vector2.ONE * (0.90 if down else 1.0) * (1.16 if button == "level:%d" % _shown else 1.0), 0.06 if down else 0.20).set_trans(Tween.TRANS_BACK if not down else Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 
 ## Freeze screen on or off.
 func set_paused(on: bool) -> void:
+	if on:
+		_refresh_picker()
 	_curtain.visible = on
 	_pause.visible = not on
 	_resume.visible = on
@@ -96,7 +146,7 @@ func set_paused(on: bool) -> void:
 
 ## Draw the hidden screens once too. See Board.warm_up.
 func warm_up() -> void:
-	for node: CanvasItem in [_retry, _message, _award, _resume]:
+	for node: CanvasItem in [_retry, _message, _award, _resume, _next_icon, _closing]:
 		node.show()
 	_curtain.show()
 
@@ -109,6 +159,10 @@ func set_details(text: String) -> void:
 ## Fresh try: everything back to the opening state.
 func reset() -> void:
 	_over = false
+	_has_next = false
+	_retry_icon.show()
+	_next_icon.hide()
+	_closing.hide()
 	_message.hide()
 	_award.hide()
 	_retry.hide()
@@ -129,9 +183,14 @@ func show_loss(reason: String) -> void:
 	tween.tween_property(_message, "scale", Vector2.ONE, 0.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
-## Celebrate in the empty arch, then offer a replay.
-func show_win(pulls: int, best: int) -> void:
-	_score.text = "%d PULLS  ·  BEST %d" % [pulls, best]
+## Celebrate above the board and lead on. The button at the top still replays.
+func show_win(pulls: int, best: int, has_next := false, finale := false) -> void:
+	_score.text = "%d %s  ·  BEST %d" % [pulls, "PULL" if pulls == 1 else "PULLS", best]
+	_has_next = has_next
+	_retry_icon.visible = not has_next
+	_next_icon.visible = has_next
+	_closing.visible = not has_next
+	_closing.text = "CAMPAIGN COMPLETE" if finale else "MORE LEVELS TO COME"
 	_turn_over()
 	_award.show()
 	_award.modulate.a = 0.0

@@ -2,6 +2,13 @@
   "reference_size": [941, 1672],
   "format": "Each entry is [ring center x, ring center y, rod tip x, rod tip y] in approximate art pixels from top left. Pull toward the ring. Scale uniformly with the board.",
   "levels": {
+    "101": {
+      "gate": [455, 962, 455, 1326]
+    },
+    "102": {
+      "water": [748, 822, 336, 822],
+      "gate": [318, 1120, 318, 1326]
+    },
     "13": {
       "water": [829, 611, 227, 611],
       "lava": [200, 865, 622, 865],

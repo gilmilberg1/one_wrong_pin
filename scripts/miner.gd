@@ -10,7 +10,7 @@ enum Mood { SCARED, ALARM, RELIEF, CALM, HAPPY, SAD, SOOTY, SHOUT }
 
 const ART := "res://art/shared/miner/"
 const ACTOR := preload("res://shaders/actor.gdshader")
-## Board size of one painted pixel.
+## Board size of one painted pixel on the crocodile board.
 const SIZE := 0.478
 ## Texture point that sits on the ground at the node position.
 const FEET := Vector2(158.0, 368.0)
@@ -36,14 +36,23 @@ const POSES := {
 	Mood.SHOUT: {"drop": -4.0, "lean": -0.13, "head": -0.12, "arms": 0.75, "brow": -6.0, "lid": -0.1, "gaze": Vector2(5, 3), "mouth": "fear", "shake": 2.4, "under": 0.0, "bend": 0.0},
 }
 
+## Board size of one painted pixel. Boards with fewer parts show him larger.
+@export var size := SIZE
+## How fast he walks, in board units per second.
+@export var pace := 178.0
+
 var mood := Mood.SCARED
 ## 0 is a dark lamp, 1 is lit.
 var lamp := 1.0
 ## Orange light of nearby lava, 0 to 1.
 var heat := 0.0
 var soot := 0.0
-## How fast he walks, in board units per second.
-var pace := 178.0
+## Soot on the boots alone, 0 to 1.
+var boot_soot := 0.0
+## 1 looks the way he faces, -1 looks back over his shoulder.
+var look := 1.0
+## 1 faces right, -1 faces left.
+var facing := 1.0
 
 var _now := {}
 var _time := 0.0
@@ -87,7 +96,7 @@ var _mouths := {}
 
 
 func _ready() -> void:
-	scale = Vector2.ONE * SIZE
+	scale = Vector2.ONE * size
 	add_child(_figure)
 	_figure.add_child(_pack)
 	_legs.build(_paint("legs"), 13, 18, FEET, _leg_weight)
@@ -149,6 +158,16 @@ func feel(next: Mood) -> void:
 ## Walk along the ledge to a board x. Emits arrived when he stops there.
 func walk_to(x: float) -> void:
 	_goal = x
+
+
+## Turn the head back over the shoulder, or ahead again.
+func look_back(on: bool) -> void:
+	create_tween().tween_property(self, "look", -1.0 if on else 1.0, 0.12).set_trans(Tween.TRANS_SINE)
+
+
+## Turn around on the spot.
+func turn(to_right: bool) -> void:
+	create_tween().tween_property(self, "facing", 1.0 if to_right else -1.0, 0.13).set_trans(Tween.TRANS_SINE)
 
 
 ## Stop on the spot.
@@ -227,7 +246,7 @@ func _step_walk(delta: float) -> void:
 	if moving:
 		var step := pace * delta
 		position.x = move_toward(position.x, _goal, step)
-		_phase += step / SIZE / STRIDE * 0.5 * PI
+		_phase += step / size / STRIDE * 0.5 * PI
 		if is_equal_approx(position.x, _goal):
 			_goal = INF
 			arrived.emit()
@@ -278,9 +297,10 @@ func _apply() -> void:
 	_pack.position = body_at + Vector2(-_walk * 1.5, absf(_pack_angle) * 9.0)
 	_pack.rotation = _body.rotation + _pack_angle
 	_figure.position.y = air
-	_figure.scale = Vector2(1.0 + _squash * 0.16, 1.0 - _squash * 0.16)
+	_figure.scale = Vector2((1.0 + _squash * 0.16) * _flat(facing), 1.0 - _squash * 0.16)
 	_head.rotation = _now.head - _walk * swing * 0.03 + breath * 0.008 + _squash * 0.10
-	_head.position = NECK - HIPS + Vector2(tremble.x * 0.7, breath * 0.8 + _squash * 7.0)
+	_head.position = NECK - HIPS + Vector2(tremble.x * 0.7 + 6.0 * (1.0 - look), breath * 0.8 + _squash * 7.0)
+	_head.scale = Vector2(_flat(look), 1.0)
 	# Arms: fists at the chest, or thrown up with the forearm pointing at the sky.
 	var arms: float = _now.arms
 	var up := maxf(arms, 0.0)
@@ -298,7 +318,12 @@ func _apply() -> void:
 		look.set_shader_parameter("soot", soot)
 		look.set_shader_parameter("lamp", lamp)
 	_legs.skin.set_shader_parameter("light", Vector3(0.62, 0.20, 0.04) * heat)
-	_legs.skin.set_shader_parameter("soot", soot)
+	_legs.skin.set_shader_parameter("soot", maxf(soot, boot_soot))
+
+
+## A cut-out turning around never gets thinner than a sliver.
+static func _flat(side: float) -> float:
+	return (1.0 if side >= 0.0 else -1.0) * maxf(absf(side), 0.42)
 
 
 ## Foot path for one leg: x offset, lift and toe angle.

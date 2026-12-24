@@ -1,10 +1,15 @@
 extends SceneTree
-## Scene checks for the level 13 opening board.
+## Scene checks for the opening of every playable board.
 ## godot --headless --path . --script tests/check_board.gd
 
 const Rules = preload("res://logic/rescue_rules.gd")
 ## Board units per dp on a 360 dp wide phone, the narrowest supported size.
 const UNITS_PER_DP := 941.0 / 360.0
+## Layers that have to be separate, per board.
+const LAYERS := {
+	102: ["Scenery/BackWall", "Fluids/Water", "Fluids/Lava", "Flow/WaterDrop", "Flow/Bridge"],
+	13: ["Scenery/ChamberWall", "Fluids/Water", "Fluids/Lava", "Trench/Floor", "Actors/Den/Crocodile", "Flow/LavaDrop", "Flow/Bridge", "Flow/WaterDrop", "Flow/Plug"],
+}
 
 var errors := 0
 
@@ -16,36 +21,51 @@ func check(ok: bool, message: String) -> void:
 
 
 func _initialize() -> void:
-	var main: Node = load("res://scenes/main.tscn").instantiate()
+	Progress.path = "user://test_board.cfg"
+	for position in range(1, Campaign.last_playable() + 1):
+		await _board(Campaign.board_at(position), position)
+		await _languages(Campaign.board_at(position))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
+	print("Boards checked = ", Campaign.last_playable(), " | Board failures = ", errors)
+	quit(1 if errors else 0)
+
+
+## Rings, touch targets and layers of one board.
+func _board(id: int, position: int) -> void:
+	var main: Main = load("res://scenes/main.tscn").instantiate()
+	main.start_board = id
 	root.add_child(main)
-	await process_frame
+	for i in 12:
+		await process_frame
 	var board: Board = main.board
-	check(board.pins.size() == Rules.PINS[13].size(), "Pin count differs from the rules")
+	check(board.level == id, "Scene of %d holds board %d" % [id, board.level])
+	check(main.get_node("Hud/Header/Title").text == "LEVEL %d" % position, "Wrong number on board %d" % id)
+	check(board.pins.size() == Rules.PINS[id].size(), "Pin count of %d differs from the rules" % id)
 	for pin in board.pins:
-		check(pin.pin_id in Rules.PINS[13], "Unknown pin " + pin.pin_id)
+		check(pin.pin_id in Rules.PINS[id], "Unknown pin " + pin.pin_id)
 		check(PinInput.pin_at(board.pins, pin.home(), UNITS_PER_DP) == pin, "Hollow centre misses " + pin.pin_id)
 		var edge := pin.home() + Vector2(0, pin.ring_radius - 1.0)
 		check(PinInput.pin_at(board.pins, edge, UNITS_PER_DP) == pin, "Ring edge misses " + pin.pin_id)
+		var reach := PinInput.MIN_TOUCH_DP * 0.5 * UNITS_PER_DP
+		check(pin.home().x >= reach * 0.8 and pin.home().x <= 941.0 - reach * 0.8, "%s hangs over the screen edge" % pin.pin_id)
 		for other in board.pins:
 			if other != pin:
 				var gap := pin.home().distance_to(other.home()) / UNITS_PER_DP
-				check(gap >= PinInput.MIN_TOUCH_DP, "%s and %s are %.1f dp apart" % [pin.pin_id, other.pin_id, gap])
-	check(PinInput.pin_at(board.pins, Vector2(470, 1000), UNITS_PER_DP) == null, "Empty shaft picks a pin")
-	for path in ["Scenery/ChamberWall", "Fluids/Water", "Fluids/Lava", "Trench/Floor", "Actors/Den/Crocodile", "Masonry/Walls", "Treasure/Chest", "Heroes/Miner", "Flow/LavaDrop", "Flow/Bridge", "Flow/WaterDrop", "Flow/Plug"]:
-		check(board.has_node(path), "Missing layer " + path)
+				check(gap >= PinInput.MIN_TOUCH_DP, "%d: %s and %s are %.1f dp apart" % [id, pin.pin_id, other.pin_id, gap])
+	for path: String in LAYERS.get(id, []) + ["Masonry/Walls", "Treasure/Chest", "Heroes/Miner"]:
+		check(board.has_node(path), "Board %d misses layer %s" % [id, path])
 	main.queue_free()
-	await _languages()
-	print("Board failures = ", errors)
-	quit(1 if errors else 0)
+	await process_frame
 
 
 ## A phone in a right-to-left language must show the very same picture. Godot
 ## mirrors Control nodes there, which once hid the gate, the crocodile and all text.
-func _languages() -> void:
+func _languages(id: int) -> void:
 	var places := {}
 	for locale: String in ["en", "he", "ar"]:
 		TranslationServer.set_locale(locale)
 		var main: Main = load("res://scenes/main.tscn").instantiate()
+		main.start_board = id
 		root.add_child(main)
 		for i in 10:
 			await process_frame

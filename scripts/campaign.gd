@@ -1,0 +1,40 @@
+class_name Campaign
+extends RefCounted
+## The order of play. A position is what the player sees, 1 to 20. A board ID is
+## what the rules, pin coordinates, scenes and saved results are filed under, and
+## never changes. See docs/campaign/README.md.
+
+const ORDER: Array[int] = [101, 102, 13, 15, 14, 106, 17, 108, 109, 110, 111, 112, 113, 114, 115, 16, 117, 118, 119, 120]
+## Boards that can be played so far. Later ones join as they are built.
+const SCENES := {
+	101: "res://scenes/level_101.tscn",
+	102: "res://scenes/level_102.tscn",
+	13: "res://scenes/level_13.tscn",
+}
+
+
+## Board ID at a position, or 0 outside the campaign.
+static func board_at(position: int) -> int:
+	return ORDER[position - 1] if position >= 1 and position <= ORDER.size() else 0
+
+
+## Position of a board, or 0 when it is not part of the campaign.
+static func position_of(board: int) -> int:
+	return ORDER.find(board) + 1
+
+
+static func is_playable(position: int) -> bool:
+	return SCENES.has(board_at(position))
+
+
+## Last position that can be played without a gap.
+static func last_playable() -> int:
+	var position := 0
+	while is_playable(position + 1):
+		position += 1
+	return position
+
+
+## The position after this one, or 0 when nothing playable follows.
+static func next(position: int) -> int:
+	return position + 1 if is_playable(position + 1) else 0

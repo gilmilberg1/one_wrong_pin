@@ -3,13 +3,19 @@ extends SceneTree
 ## frame checks. Use with Godot's movie writer:
 ## xvfb-run -a -s "-screen 0 1080x1920x24" godot --path . --resolution 1080x1920 \
 ##   --write-movie /tmp/win.avi --fixed-fps 60 --script tools/record.gd -- lava water gate
-## Tokens: a pin ID taps its ring, drag:ID drags it, hint, pause, restart, wait:SECONDS.
+## Tokens: board:ID opens that board (first token only), a pin ID taps its ring, drag:ID drags it,
+## hint, pause, restart, next, wait:SECONDS.
 
 var main: Main
 
 
 func _initialize() -> void:
+	Progress.path = "user://record_progress.cfg"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
 	main = load("res://scenes/main.tscn").instantiate()
+	for token in OS.get_cmdline_user_args():
+		if token.begins_with("board:"):
+			main.start_board = int(token.get_slice(":", 1))
 	# The size of the notch on the phone this is tested on, 68 of 1600 pixels.
 	main.test_notch = 89.0
 	root.add_child(main)
@@ -21,6 +27,11 @@ func _run() -> void:
 	for token in OS.get_cmdline_user_args():
 		var parts := token.split(":")
 		match parts[0]:
+			"board":
+				pass
+			"next":
+				await _tap(_button("hint"))
+				await _wait(1.5)
 			"wait":
 				await _wait(float(parts[1]))
 			"hint", "pause", "restart":

@@ -2,7 +2,7 @@
 
 A portrait puzzle game about a nervous miner, a treasure chest and the consequences of pulling the wrong pin.
 
-**Development kit** · Five concept boards, reference art, pin locations, Godot 4 puzzle logic and headless tests. Level 13 is playable: one way to win, three ways to lose. Levels 14 to 17 are rules and concept art so far.
+**Development kit** · A Godot 4 game in the making. The first three levels of the [20-level campaign](docs/campaign/README.md) are playable. The concept boards below carry their board IDs, not their place in the campaign.
 
 ## Start here
 
@@ -24,16 +24,17 @@ From this directory with Godot 4 on PATH (verified with 4.8 stable), run the fol
 godot --headless --path . --script logic/check_rules.gd
 ```
 
-The expected minimum pull counts for levels 13 through 17 are **3, 3, 2, 7, 3**. A successful run prints `Failures = 0` and exits with code 0.
+The expected minimum pull counts for boards 13 through 17 are **3, 3, 2, 7, 3**. A successful run prints `Failures = 0` and exits with code 0.
 
 [Rules and hint search](logic/rescue_rules.gd) · [Test suite](logic/check_rules.gd) · [23 ring centers](logic/pins.json)
 
-Check the level 13 board, then play it through with scripted fingers: every ending, drags, pause, hints and a restart in the middle of each motion.
+Check every playable board, then play them with scripted fingers: every ending, saves, the way from level to level, drags, pause, hints and restarts in the middle of a motion.
 
 ```sh
 godot --headless --path . --import
 godot --headless --path . --script tests/check_board.gd
 godot --headless --fixed-fps 60 --path . --script tests/check_play.gd
+godot --headless --fixed-fps 60 --path . --script tests/check_campaign.gd
 ```
 
 ## Play
@@ -43,7 +44,7 @@ Open the folder in Godot 4.8 and run it. Tap a ring, or drag it outward, to pull
 Record a run as a video (needs a display or `xvfb-run`):
 
 ```sh
-godot --path . --write-movie win.avi --fixed-fps 60 --script tools/record.gd -- lava water gate
+godot --path . --write-movie win.avi --fixed-fps 60 --script tools/record.gd -- board:13 lava water gate
 ```
 
 ## Android build

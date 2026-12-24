@@ -1,5 +1,5 @@
 extends SceneTree
-## Plays level 13 through the real scene with real input events.
+## Plays board 13, campaign level 3, through the real scene with real input events.
 ## godot --headless --fixed-fps 60 --path . --script tests/check_play.gd
 
 const Rules = preload("res://logic/rescue_rules.gd")
@@ -19,12 +19,15 @@ func _initialize() -> void:
 	Progress.path = "user://test_progress.cfg"
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
 	main = load("res://scenes/main.tscn").instantiate()
+	main.start_board = 13
 	root.add_child(main)
 	_run()
 
 
 func _run() -> void:
-	await frames(10)
+	await frames(20)
+	check(main.get_node("Hud/Header/Title").text == "LEVEL 3", "The crocodile is level 3 of the campaign")
+	check(main.board is Level13 and main.board.level == 13, "The crocodile keeps its board ID")
 	await _taps_and_locks()
 	await _drags()
 	await _outcomes()

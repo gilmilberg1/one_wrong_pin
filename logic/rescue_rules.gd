@@ -1,10 +1,12 @@
 extends RefCounted
-## Pure, deterministic reference rules for five pull-pin puzzles.
+## Pure, deterministic reference rules for the pull-pin puzzles.
 ## Use initial(level), then apply_pin(state, pin_id). Never edit a returned
 ## state's "open" list. Compare successive states to schedule visual effects.
 ## All IDs are semantic names, independent of the screen coordinates.
 
 const PINS := {
+	101: ["gate"],
+	102: ["water", "gate"],
 	13: ["water", "lava", "gate"],
 	14: ["stop", "key", "gate"],
 	15: ["rocks", "bridge", "gate"],
@@ -29,6 +31,13 @@ static func apply_pin(previous: Dictionary, pin: String) -> Dictionary:
 	s.open.sort()
 	var p: Array = s.open
 	match level:
+		101:
+			s.status = "won"
+		102:
+			if pin == "gate":
+				if "water" not in p:
+					return _loss(s, "glowing_channel")
+				s.status = "won"
 		13:
 			if pin == "water" and "lava" not in p:
 				return _loss(s, "solid_plug_above_crocodile")

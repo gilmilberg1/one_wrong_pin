@@ -98,7 +98,7 @@ offset_left = 300.0
 offset_top = 0.0
 offset_right = 641.0
 offset_bottom = 104.0
-text = "LEVEL 13"
+text = "LEVEL 1"
 label_settings = SubResource("title")
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -163,9 +163,30 @@ scale = Vector2(1.15, 1.15)
 texture = ExtResource("7")
 scale = Vector2(1.14, 1.14)
 
-[node name="Icon" type="Sprite2D" parent="Footer/Retry"]
+[node name="RetryIcon" type="Sprite2D" parent="Footer/Retry"]
+unique_name_in_owner = true
 texture = ExtResource("9")
 scale = Vector2(1.45, 1.45)
+
+[node name="NextIcon" type="Sprite2D" parent="Footer/Retry"]
+unique_name_in_owner = true
+visible = false
+position = Vector2(4, 0)
+texture = ExtResource("8")
+scale = Vector2(1.45, 1.45)
+
+[node name="Closing" type="Label" parent="Footer"]
+unique_name_in_owner = true
+visible = false
+layout_direction = 2
+offset_left = -460.0
+offset_top = -152.0
+offset_right = 460.0
+offset_bottom = -92.0
+text = "MORE LEVELS TO COME"
+label_settings = SubResource("score")
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="Message" type="Node2D" parent="Footer"]
 unique_name_in_owner = true
@@ -274,3 +295,22 @@ offset_bottom = 260.0
 label_settings = SubResource("score")
 horizontal_alignment = 1
 modulate = Color(1, 1, 1, 0.6)
+
+[node name="Pick" type="Node2D" parent="Curtain/Paused"]
+unique_name_in_owner = true
+visible = false
+
+[node name="Rim" type="Sprite2D" parent="Curtain/Paused/Pick"]
+texture = ExtResource("7")
+scale = Vector2(0.82, 0.82)
+
+[node name="Number" type="Label" parent="Curtain/Paused/Pick"]
+layout_direction = 2
+offset_left = -50.0
+offset_top = -36.0
+offset_right = 50.0
+offset_bottom = 32.0
+text = "1"
+label_settings = SubResource("message")
+horizontal_alignment = 1
+vertical_alignment = 1

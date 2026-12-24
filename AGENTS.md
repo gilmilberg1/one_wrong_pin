@@ -2,25 +2,44 @@
 
 ## Status
 
-**Level 13 is playable from the opening to the win and all three losses.** Levels 14 to 17 are not started. The owner has approved the look of the board and is reviewing the motion.
+**Campaign levels 1 to 3 are playable in one session** (boards 101, 102 and 13), version 0.14.0. The plan is [docs/campaign/README.md](docs/campaign/README.md) with [acceptance.json](docs/campaign/acceptance.json). It supersedes every older level number in this file. Levels 4 and 5 (boards 15 and 14) are next.
 
-- **Entry points:** `scenes/main.tscn` starts the game. `scripts/main.gd` fits the layers, routes fingers and swaps in a fresh board for every try. `scripts/board.gd` is the base for every level: state, lock, hint, clock. `scripts/level_13.gd` holds only the choreography of level 13.
-- **Reuse for 14 to 17:** `miner.gd` (moods, walk, hop, soot), `skinned_sprite.gd` with `shaders/skin.gdshader` (four-bone cut-outs), `cartoon_eye.gd`, `baked_fluid.gd`, `fx.gd`, `pin.gd`, `pin_input.gd`, `hud.gd`. Add a loss text per reason in `Hud.LOSS_TEXT` and a scene in `Main.LEVELS`.
+- **Position and board ID are two things.** `scripts/campaign.gd` holds the order. The HUD, the picker and Next use the position, 1 to 20. Rules, `pins.json`, scenes, art folders and `best_pulls` use the board ID, which never changes. To add a board: rules, pin coordinates, a scene, its line in `Campaign.SCENES`, its loss words in `Hud.LOSS_TEXT`.
+- **Entry points:** `scenes/main.tscn` starts the game. `scripts/main.gd` fits the layers, routes fingers and swaps boards. Set `Main.start_board` to open one board directly. `scripts/board.gd` is the base for every level: state, lock, hint, clock. `scripts/cave_board.gd` adds what the campaign boards share: lamp, chest light, lifted gate, the look back and the coins. `scripts/level_*.gd` hold only choreography. The crocodile board still extends `Board` directly and was not changed.
+- **Saves:** `scripts/progress.gd`. A phone that beat the crocodile before the campaign keeps that result under board 13, starts at level 1 and may pick level 3. `campaign/current` is where the app opens again.
+- **After a win** the round button leads to the next position and the top button replays. After the last playable board it replays and says that more levels are coming. The pause screen has one coin per playable position.
+- **Reuse:** `miner.gd` (moods, walk, hop, soot, `look_back`, `turn`, any `size`), `skinned_sprite.gd` with `shaders/skin.gdshader` (four-bone cut-outs), `cartoon_eye.gd`, `baked_fluid.gd`, `fx.gd`, `pin.gd`, `pin_input.gd`, `hud.gd`.
 - **Rules first:** `Board.pull` asks `Rules.apply_pin`, then `_play(previous, next, pin_id)` shows the way there. No scene decides an outcome.
-- **Liquids:** baked by `tools/art/motion/fluid.py` into flipbooks. The phone only plays them, so frame rate cannot change what happens. The fluid and heat-map PNGs need `process/fix_alpha_border=false`, because their channels are data.
+- **Art of the new boards:** `tools/art/campaign/` assembles it from the paintings in `references/`, layer by layer. `kit.py` has the helpers, `vista.py` the open cave behind boards that leave the middle free, `fluids.py` the falling water. No cross shapes in any art, effects included, the owner's rule. The small post on the upper left aqueduct of the paintings looks like one, so never paint that corner back.
+- **Liquids:** baked flipbooks. The fluid, heat and light maps need `process/fix_alpha_border=false`, because their channels are data.
 - **Time:** shaders read the global `board_time`, never `TIME`, so a pause freezes them too. Wait with `Board.wait` and `Board.cue`, which end with the board, so a restart leaves nothing behind.
-- **Art:** `tools/art/rebuild.sh` cuts the still layers, then `tools/art/motion/rebuild.sh` makes the moving parts. No cross shapes in any art, the owner's rule.
-- **First phone run (Redmi 13C, Hebrew):** 0.13.2 lost the gate, the crocodile and every text, because Godot mirrors `Control` nodes in right-to-left languages. 0.13.3 pins the layout to left-to-right in `project.godot` and on every `Control`. Any new `Control` needs `layout_direction = 2`, and `tests/check_board.gd` compares English, Hebrew and Arabic.
-- **Compile before play:** a phone compiles an effect when it is first drawn and freezes meanwhile. `Main._open` draws everything once behind the shade. A new effect must be reachable from `Board.warm_up`, and its material must be kept, not recreated.
+- **Right-to-left phones:** Godot mirrors `Control` nodes there. The layout is pinned in `project.godot` and every new `Control` needs `layout_direction = 2`.
+- **Compile before play:** a phone compiles an effect when it is first drawn and freezes meanwhile. `Main._open` draws everything of a board once behind the shade. A new effect must be reachable from `Board.warm_up`, and its material must be kept, not recreated.
 - **Judge the look at 720 x 1600, never from a larger video scaled down.** Test with `--rendering-driver opengl3_es --language he --resolution 720x1600`. Art drawn far below its painted size uses `shaders/smooth.gdshaderinc`.
 - **Speed readout:** the pause screen shows real frame times and the graphics chip. It is there for test builds.
-- **Tests on desktop Linux, Godot 4.8 stable:** rules, `check_board` and `check_play` with 0 failures, the last one in English and Hebrew. 0.13.3 has not been confirmed on a phone yet.
-- **Visual gaps:** the miner exists in one crouched pose facing right, so he never stands straight or turns. The crocodile backs away instead of turning round. Prompts for the missing poses are at the end of ART_PROMPTS.md.
-- **Next:** the owner's notes on level 13, a phone test, then level 14 with the same parts.
 
-## Resume here
+### Tests, all on desktop Linux with Godot 4.8 stable
 
-The milestone below, a playable level 13, is built and stays here as its acceptance list. The first verified commit of the puzzle logic is [11dab57](https://github.com/gilmilberg1/one_wrong_pin/commit/11dab57372eb344e978fd8d0e72ad5a212cead54). At that commit the repository contained the five puzzle definitions, a solver, tests and concept art. There was no `project.godot`, game scene, production sprite set, touch controller or Android build.
+~~~sh
+godot --headless --path . --script logic/check_rules.gd
+godot --headless --path . --script tests/check_board.gd
+godot --headless --fixed-fps 60 --language he --path . --script tests/check_play.gd
+godot --headless --fixed-fps 60 --language he --path . --script tests/check_campaign.gd
+~~~
+
+0 failures in every suite for 0.14.0, the play suite in English and Hebrew. `check_campaign.gd` plays every example run of `acceptance.json` for the playable boards with real touches, plus fresh and older saves, Next, replay, the picker, double taps, restarts in the middle of a motion and pause. The crocodile board was compared with the build before the campaign: 23 frames of a winning run are identical pixel for pixel, apart from the number in the header. **Neither 0.13.3 nor 0.14.0 has been confirmed on a phone.**
+
+### Visual gaps
+
+The miner exists in one crouched pose, so his legs and body stay crouched when he looks back or turns. The crocodile backs away instead of turning round. Prompts for the missing poses are at the end of ART_PROMPTS.md.
+
+### Next
+
+Board 15 as level 4, board 14 as level 5, then positions 6 to 9.
+
+## First milestone, kept for reference
+
+The milestone below, a playable board 13, is built and stays here as its acceptance list. Level numbers from here on are the old ones, which are board IDs today. The first verified commit of the puzzle logic is [11dab57](https://github.com/gilmilberg1/one_wrong_pin/commit/11dab57372eb344e978fd8d0e72ad5a212cead54). At that commit the repository contained the five puzzle definitions, a solver, tests and concept art. There was no `project.godot`, game scene, production sprite set, touch controller or Android build.
 
 Check `git status --short` and `git log -5 --oneline` before editing. If someone has since built part of the game, run it and continue from the first unfinished step. Preserve changes from other contributors.
 
