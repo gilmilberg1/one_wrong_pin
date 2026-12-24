@@ -133,7 +133,7 @@ class Hall:
         s.beam(cx, y0 + h, w, 210)
 
     def beam(s, x, y, w, reach):
-        t = np.clip((YY - y + 60) / reach, 0, 1); a = np.clip(1 - np.abs(XX - x) / (w * .5 + (YY - y) * .18 + 8), 0, 1) * np.clip((YY - y + 80) / 60, 0, 1) * (1 - t); s.glow += (a * .16)[..., None] * np.array([150, 98, 40.])
+        t = np.clip((YY - y + 60) / reach, 0, 1); a = np.clip(1 - np.abs(XX - x) / np.maximum(w * .5 + (YY - y) * .18 + 8, 1), 0, 1) * np.clip((YY - y + 80) / 60, 0, 1) * (1 - t); s.glow += (a * .16)[..., None] * np.array([150, 98, 40.])
 
     def trim(s, path, width=30, gain=1., cool=0., strip=None, shadow=.7):
         """Dressed bronze stone along a path. The room lies to the right of the walk."""

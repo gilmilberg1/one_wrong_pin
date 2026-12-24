@@ -183,6 +183,68 @@ def sandbag():
     seam = np.clip(1 - np.abs(x - 6 - 5 * np.sin(Y / 30)) / .8, 0, 1) * (Y > 44) * (Y < 112) * (np.mod(Y, 6) < 3.6); c = c * (1 - .5 * seam)[..., None]; c, a = rim(c, m, 3); save('art/level_112/sandbag.png', *down(c, a, w, h))
 
 
+def drum():
+    """The great bronze wheel of the fuse clock. Its three golden teeth are separate, so they can break off."""
+    cogwheel('art/level_113/drum.png', 92, 1, 0, 5, 1.12)
+
+
+def tooth():
+    """One golden tooth, pointing up, 52 x 50. It sits on the wheel with its foot at (26, 46)."""
+    w, h, k = 52, 50, 3; m = poly([(17, 3), (35, 3), (47, 47), (26, 49), (5, 47)], w, h, k, .8); X = np.mgrid[0:h * k, 0:w * k][1] / float(k); Y = np.mgrid[0:h * k, 0:w * k][0] / float(k); half = np.interp(Y, [3, 47], [9, 21]); u = np.clip((X - 26) / half, -1, 1); g = ramp(); n = g.shape[0]; c = cv2.remap(g.astype(np.float32), np.mod(Y * 2.1, g.shape[1] - 1).astype(np.float32), ((u * .5 + .5) * (n - 1)).astype(np.float32), cv2.INTER_LINEAR).astype(float); face = np.clip(1 - np.abs(u) / .42, 0, 1) ** .5; c = c * (.86 + .45 * face)[..., None]; c = c + (np.clip(1 - np.abs(Y - 7) / 4, 0, 1) * 70)[..., None] * np.array([.5, .9, 1.]); c, a = rim(c, m, 3); save('art/level_113/tooth.png', *down(c, a, w, h))
+
+
+def anvil():
+    """The iron stop on which the teeth break, bolted to the wall. 58 x 60, its edge on the left."""
+    w, h, k = 58, 60, 3; m = poly([(2, 26), (26, 8), (54, 5), (55, 55), (26, 52), (2, 36)], w, h, k, .8); s = cv2.GaussianBlur(cv2.resize(tile(iron(), 100, 37), (w * k, h * k), interpolation=cv2.INTER_CUBIC), (0, 0), 1); d = cv2.distanceTransform((m > .5).astype(np.uint8), cv2.DIST_L2, 5) / k; gy = cv2.Sobel(cv2.GaussianBlur(np.minimum(d, 5), (0, 0), 1.5), cv2.CV_64F, 0, 1); c = s * (1.3 + .5 * np.clip(gy * 1.2, -1, 1))[..., None] + 12; c, a = rim(c, m, 3); c, a = down(c, a, w, h); ring_bolt(c, a, 44, 17, 6, 1.); ring_bolt(c, a, 44, 43, 6, 1.); save('art/level_113/anvil.png', c, a)
+
+
+def barrel():
+    """A powder keg: staves of the painted planks, iron hoops, a scorched red band. 92 x 108."""
+    w, h, k = 92, 108, 3; Y, X = np.mgrid[0:h * k, 0:w * k] / float(k); x = X - 46; v = (Y - 54) / 50.; half = 42 - 8 * np.abs(v) ** 2.2; m = np.clip((half - np.abs(x)) * k + .5, 0, 1) * np.clip((Y - 5) * k, 0, 1) * np.clip((103 + 3 * np.sqrt(np.clip(1 - (x / 36) ** 2, 0, 1)) - Y) * k, 0, 1); u = np.clip(x / half, -1, 1); t = np.arcsin(u) / (np.pi / 2)
+    g = np.rot90(grain(108 * 2, 64, 12, (54, 92, 146)), 1); g = cv2.resize(g, (128, h * k), interpolation=cv2.INTER_CUBIC); c = cv2.remap(g.astype(np.float32), ((t * .5 + .5) * 126).astype(np.float32), (Y * k).astype(np.float32), cv2.INTER_LINEAR).astype(float); seam = np.clip(1 - np.abs(np.mod(t * 4.5 + 9.25, 1) - .5) / .06, 0, 1); lit = .34 + .80 * np.sqrt(np.clip(1 - (u + .22) ** 2 / 1.5, 0, 1)) - .30 * np.clip(u, 0, 1) ** 2; c = c * (lit * (1 - .55 * seam))[..., None] * 1.15
+    bulge = 5 * np.sqrt(np.clip(1 - u ** 2, 0, 1)); red = np.clip((13 - np.abs(Y - 51 - bulge)) * 1.2, 0, 1); lu = lum(c)[..., None] / 100; c = mix(c, np.array([34, 40, 176.]) * np.clip(lu * 1.25, .15, 1.4), red * .92)
+    s = cv2.resize(iron()[1:8, 40:180], (w * k, h * k), interpolation=cv2.INTER_CUBIC)
+    for y in (14, 33, 70, 91): q = np.clip((4.6 - np.abs(Y - y - bulge * (1 if y > 50 else .8))) * k * .6, 0, 1); e = (Y - y - bulge) / 4.6; c = c * (1 - .35 * np.clip(1 - np.abs(e - 1.3) / .8, 0, 1))[..., None]; c = mix(c, s * (lit * (1.75 - .6 * np.clip(e, -1, 1)))[..., None] + 14 * lit[..., None], q)
+    top = np.clip((1 - (x / 34.) ** 2 - ((Y - 9) / 5.) ** 2) * 12, 0, 1); c = mix(c, np.array([24, 42, 66.]) * np.ones(c.shape), top); m = np.maximum(m, top); c, a = rim(c, m, 3); c, a = down(c, a, w, h); save('art/level_113/barrel.png', c, a)
+
+
+def canopy():
+    """The spark guard: a riveted plate with a rolled golden edge, hinged on its right at (206, 16). 222 x 36."""
+    w, h = 222, 36; c, a = np.zeros((h, w, 3)), np.zeros((h, w)); b = cv2.resize(bar(198, 20, 1.4), (198, 20), interpolation=cv2.INTER_AREA); put(c, a, b, np.ones(b.shape[:2]), 8, 8); r = down(rod(200, 8, 3), np.ones((24, 600)), 200, 8)[0]; put(c, a, r, np.ones(r.shape[:2]), 6, 3); c[11:13, 8:206] *= .5; c[27:30, 10:206] = c[27:30, 10:206] * .3 + 6; a[27:30, 10:206] = 1
+    e = down(rod(14, 27, 3), np.ones((81, 42)), 14, 27)[0]; put(c, a, e, np.ones(e.shape[:2]), 2, 3); c, a = rim(c, a); ring_bolt(c, a, 206, 17, 12, 1.); ring_bolt(c, a, 206, 17, 4, .35); save('art/level_113/canopy.png', c, a)
+
+
+def bed():
+    """The flat trolley that carries the chest, 172 x 44, its boards at row 6."""
+    w, h = 172, 44; c, a = np.zeros((h, w, 3)), np.zeros((h, w)); g = cv2.resize(grain(320, 40, 9, (60, 94, 142)), (164, 15), interpolation=cv2.INTER_AREA) * 1.15; g[:, ::23] *= .4; put(c, a, g, np.ones(g.shape[:2]), 4, 3); b = cv2.resize(bar(168, 15, 1.35), (168, 15), interpolation=cv2.INTER_AREA); put(c, a, b, np.ones(b.shape[:2]), 2, 17); c[17:19, 2:170] *= .5
+    for x in (40, 128): m = poly([(x - 17, 32), (x + 17, 32), (x + 9, 42), (x - 9, 42)], w, h, 1); c = mix(c, np.array([30, 34, 40.]) * np.ones(c.shape), m); a = np.maximum(a, m)
+    c, a = rim(c, a)
+    for x in (12, 84, 160): ring_bolt(c, a, x, 25, 5, .95)
+    save('art/level_113/bed.png', c, a)
+
+
+def vent():
+    """The exhaust: a red iron pipe that ends in a wide mouth, scorched on the inside. 96 x 260."""
+    w, h, k = 96, 260, 3; Y, X = np.mgrid[0:h * k, 0:w * k] / float(k); x = X - 48; half = np.interp(Y, [0, 186, 206, 246, 250, 258], [19, 19, 22, 40, 43, 43]); m = np.clip((half - np.abs(x)) * k + .5, 0, 1) * (Y < 256 + 2 * (1 - (x / 43) ** 2)); u = x / half; g = ramp(); n = g.shape[0]; v = lum(cv2.remap(g.astype(np.float32), np.mod(Y * 1.4, g.shape[1] - 1).astype(np.float32), ((u * .5 + .5).clip(0, 1) * (n - 1)).astype(np.float32), cv2.INTER_LINEAR).astype(float)) / 140.
+    c = np.array([30, 36, 178.]) * (v * (1 + .10 * fbm(h * k, w * k, 9, 7, 3)))[..., None] + np.array([60, 90, 120.]) * (np.clip(v - .9, 0, 1) * .8)[..., None]; soot = np.clip((Y - 196) / 60, 0, 1) * (.75 + .25 * fbm(h * k, w * k, 12, 9, 3)); c = c * (1 - .78 * soot)[..., None]
+    for y in (10, 96, 182):
+        q = np.clip((7 - np.abs(Y - y)) * k, 0, 1) * np.clip((24 - np.abs(x)) * k, 0, 1); b = cv2.remap(g.astype(np.float32), np.mod(X, g.shape[1] - 1).astype(np.float32), (np.clip(x / 48 + .5, 0, 1) * (n - 1)).astype(np.float32), cv2.INTER_LINEAR).astype(float); c = c * (1 - .5 * np.clip(1 - np.abs(Y - y - 10) / 5, 0, 1))[..., None]; c = mix(c, b * (1.15 - .06 * (Y - y))[..., None] * .8, q); m = np.maximum(m, q)
+    lip = np.clip((5 - np.abs(Y - 252)) * k, 0, 1) * np.clip((44 - np.abs(x)) * k, 0, 1); c = mix(c, np.array([26, 30, 96.]) * (1.2 - .5 * np.abs(x) / 44)[..., None], lip); m = np.maximum(m, lip); c, a = rim(c, m, 3); save('art/level_113/vent.png', *down(c, a, w, h))
+
+
+def rails():
+    """Two rails on short sleepers, seen a little from above. 430 x 26."""
+    w, h = 430, 26; c, a = np.zeros((h, w, 3)), np.zeros((h, w)); g = cv2.resize(grain(200, 30, 5, (40, 62, 92)), (30, 18), interpolation=cv2.INTER_AREA)
+    for x in range(12, w - 30, 52): m = poly([(x + 5, 3), (x + 25, 3), (x + 30, 23), (x, 23)], w, h, 1); q = np.zeros((h, w, 3)); q[4:22, x:x + 30] = g; c = mix(c, q, m * .9); a = np.maximum(a, m * .9)
+    for y, t, l in ((5, 4, 1.25), (17, 6, 1.6)): b = cv2.resize(bar(w - 4, t, l), (w - 4, t), interpolation=cv2.INTER_AREA); put(c, a, b, np.ones(b.shape[:2]), 2, y); c[y + t:y + t + 2, 2:w - 2] *= .4
+    save('art/level_113/rails.png', *rim(c, a))
+
+
+def cord():
+    """Fuse cord lying down, to repeat along a line. 96 x 8."""
+    w, h, k = 96, 8, 4; Y, X = np.mgrid[0:h * k, 0:w * k] / float(k); y = (Y - 4) / 3.4; m = np.clip((1 - np.abs(y)) * 6, 0, 1); l = 1.1 - .45 * y - .5 * y ** 2 - .34 * (np.mod(X + Y * 1.2, 6) < 1.6); save('art/level_113/cord.png', *down(np.array([96, 158, 206.]) * np.clip(l, .15, 1.4)[..., None], m, w, h))
+
+
 def lantern_(): lantern()
 
 
@@ -198,7 +260,7 @@ def sheet(files, out, z=2, bg=(60, 50, 48), wide=1900):
     m = max(o.shape[1] for o in out_); cv2.imwrite(out, np.vstack([np.pad(o, ((0, 0), (0, m - o.shape[1]), (0, 0))) for o in out_]))
 
 
-ALL = {f.__name__: f for f in (key_beam, lift, collar, lantern_, deck, plank, tongue, shield, pipe, pads, beam_, scale_wheel, pulley, pan, dial, needle, pawl, flap, sandbag)}
+ALL = {f.__name__: f for f in (key_beam, lift, collar, lantern_, deck, plank, tongue, shield, pipe, pads, beam_, scale_wheel, pulley, pan, dial, needle, pawl, flap, sandbag, drum, tooth, anvil, barrel, canopy, bed, vent, rails, cord)}
 if __name__ == '__main__':
     for n in sys.argv[1:] or ALL: ALL[n]()
 

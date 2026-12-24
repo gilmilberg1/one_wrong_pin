@@ -1,6 +1,6 @@
 """Write the scenes of boards 110 to 115 from short descriptions.
 python3 tools/scenes.py [board ...]   The board scripts hold all the motion."""
-import os, sys, re
+import os, sys, re, math
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CHEST = (308, 295)
 
@@ -137,6 +137,30 @@ def board_112():
     s.node('Machine/Scale', position=(500, 1131)); s.pic('Machine/Scale/Needle', 'art/level_112/needle.png', (0, 0), offset=(-14, -108)); s.pic('Machine/Scale/Beam', 'art/level_112/beam.png', (-260, -38))
     s.pic('Machine/Flap', 'art/level_112/flap.png', (166, 1156), offset=(-9, -18), rotation=-1.45); s.pic('Machine/Sand', 'art/level_112/sandbag.png', (738, 626), .86, corner=False)
     s.treasure(56, 1150, .30); s.node('Steam'); s.hero(214, 692, .40, 150.); s.hero(340, 692, .40, 150., 'Explorer', 'explorer', 'ExplorerGlow', 'ExplorerShadow'); s.node('Pins'); s.node('Front'); s.save()
+
+
+def burning(s, path, at, **props):
+    """Embers that fly from one spot, off until the script lights them."""
+    base = dict(position=at, material=s.material('add'), texture=s.res('art/shared/ember.png'), emitting=False, amount=16, lifetime=.5, direction=(0., -1.), spread=180., gravity=(0., 300.), initial_velocity_min=30., initial_velocity_max=130., scale_amount_min=.3, scale_amount_max=.8); base.update(props); s.node(path, 'CPUParticles2D', **base)
+
+
+def board_113():
+    s = Scene(113, gate_pins=['gate', 'trolley'], pin_scales=dict(key=.60, guard=.60, fuse=.60, trolley=.50, gate=.62, vent=.58), gate_slot_y=780., ledge_y=1326., treasure_x=390., gate_lift=480., coins_at=coins(452, 1271, .30))
+    s.node('Scenery'); s.pic('Scenery/Hall', 'art/level_113/hall.png', (0, 170), mat=None); s.pic('Scenery/Rails', 'art/level_113/rails.png', (430, 1314))
+    s.light([(104, 1120, 160), (540, 1050, 170), (772, 384, 170), (110, 672, 120)]); s.pic('Light/KeyBeam', 'art/shared/key_beam.png', (62, 296), mat='add')
+    s.pic('Light/RainGlow', 'art/shared/glow_soft.png', (472, 1302), (2.0, .6), 'add', corner=False); s.pic('Light/FlameGlow', 'art/shared/glow_soft.png', (682, 456), .8, 'add', corner=False)
+    s.node('Clock'); s.pic('Clock/Anvil', 'art/level_113/anvil.png', (644, 450), corner=False); s.node('Clock/Barrels'); s.pic('Clock/Barrels/BarrelBack', 'art/level_113/barrel.png', (796, 583), .92, corner=False, modulate=(.78, .74, .78, 1.)); s.pic('Clock/Barrels/BarrelFront', 'art/level_113/barrel.png', (738, 592), .98, corner=False)
+    s.node('Clock/Cord', 'Line2D', width=8., texture=s.res('art/level_113/cord.png'), texture_mode=1, joint_mode=2, texture_repeat=2)
+    s.node('Clock/Drum', position=(492, 450), scale=(.95, .95))
+    for i in range(3): a = math.radians(-60 - 120 * i); s.pic(f'Clock/Drum/Tooth{i}', 'art/level_113/tooth.png', (86 * math.cos(a), 86 * math.sin(a)), offset=(-26, -46), rotation=a + math.pi / 2)
+    s.pic('Clock/Drum/Wheel', 'art/level_113/drum.png', (0, 0), corner=False)
+    burning(s, 'Clock/Flame', (682, 456)); s.clip('Clock/Fall', 380, 686, 590, 1332); burning(s, 'Clock/Fall/FallInside/Rain', (472, 688), amount=30, lifetime=1.24, emission_shape=3, emission_rect_extents=(62., 4.), direction=(0., 1.), spread=12., gravity=(0., 640.), initial_velocity_min=50., initial_velocity_max=150., scale_amount_min=.35, scale_amount_max=.85)
+    s.node('Treasure'); w = [('WheelBack', 697), ('WheelFront', 793)]
+    s.pic('Treasure/Bed', 'art/level_113/bed.png', (659, 1265)); [s.pic('Treasure/' + n, 'art/level_106/wheel.png', (x, 1307), .30, corner=False) for n, x in w]
+    s.rope('Treasure/Coupling', (827, 1288), 36, .8, rotation=-1.35); s.treasure(697, 1271, .30, True)
+    s.pic('Steam/Canopy' if False else 'Clock/Canopy', 'art/level_113/canopy.png', (598, 915), offset=(-206, -17), rotation=1.5); s.pic('Clock/Vent', 'art/level_113/vent.png', (700, 912))
+    s.node('Heroes'); s.node('Steam'); s.pic('Clock/KeyGlow', 'art/shared/glow_soft.png', (0, 0), .62, 'add'); s.pic('Clock/Key', 'art/level_14/key.png', (166, 486), .66, corner=False)
+    s.hero(136, 1326, .47); s.node('Pins'); s.node('Front'); s.save()
 
 
 if __name__ == '__main__':
