@@ -64,6 +64,47 @@ const LOSS_TEXT := {
 	"beast_on_the_road": "HE IS STILL HUNGRY",
 	"beast_off_his_fish": "A FISH IS NOT A LOCK",
 	"second_guard": "ONE MORE GUARD",
+	"water_bypass": "WATER TOOK THE OTHER WAY",
+	"lava_bypass": "LAVA TOOK THE OTHER WAY",
+	"missing_bridge_support": "NOTHING HOLDS THE LIFT",
+	"unmixed_spill": "IT RAN OUT BEFORE THEY MET",
+	"gap": "NO BRIDGE YET",
+	"bridge_expires_at_closed_gate": "THE SECOND GATE IS SHUT",
+	"drained_channel": "THE CHANNEL RAN DRY",
+	"surge_without_ferry": "NOTHING TO LIFT",
+	"ferry_adrift": "THERE GOES THE FERRY",
+	"no_ferry_at_the_bank": "NO FERRY YET",
+	"wound_too_soon": "IT LEFT WITHOUT ANYONE",
+	"ferry_on_the_other_side": "THE FERRY IS OVER THERE",
+	"ferry_left_empty": "CAST OFF TOO SOON",
+	"lane_without_floor": "NO FLOOR DOWN THERE",
+	"nobody_on_the_lift": "THE LIFT NEEDS SOMEONE",
+	"key_in_the_lift": "THE KEY JAMMED THE LIFT",
+	"cart_without_brake": "NOTHING STOPPED THE CART",
+	"rock_without_cart": "NO CART UNDER IT",
+	"bell_too_early": "THE DOOR IS STILL SHUT",
+	"lane_still_empty": "NOBODY IS DOWN THERE",
+	"press_came_down": "ONE TOOTH TOO FAR",
+	"flood_clock_ran_out": "OUT OF TEETH",
+	"drained_dock": "PULLED THE PLUG",
+	"sealed_flood_gate": "THE GATE WAS SEALED",
+	"flood_without_raft": "NOTHING TO FLOAT ON",
+	"raft_without_chain": "NOTHING HELD THE RAFT",
+	"raft_still_below": "THE RAFT IS STILL DOWN",
+	"key_in_the_shaft": "NOBODY CAUGHT THE KEY",
+	"lift_left_empty": "IT LEFT WITHOUT YOU",
+	"chest_still_locked": "THE KEY IS STILL UP THERE",
+	"spikes_came_down": "STOP THE SPIKES FIRST",
+	"support_pulled": "NOTHING HOLDS THE BRIDGE",
+	"winch_flooded": "THE WINCH IS UNDER WATER",
+	"bars_without_beast": "HE IS STILL OUTSIDE",
+	"plugged_furnace": "THE LAVA JAMMED",
+	"scout_met_the_beast": "HE WAS STILL LOOSE",
+	"scout_at_the_gap": "NO WAY OVER THE GAP",
+	"nobody_under_the_chute": "NOBODY CAUGHT THE KEY",
+	"partner_cannot_lead": "WRONG ONE FIRST",
+	"chute_shut_too_soon": "THE CHUTE SHUT TOO SOON",
+	"one_seat_empty": "ONE SEAT WAS EMPTY",
 }
 
 ## Grid of positions on the pause screen, in art units.
@@ -154,6 +195,11 @@ func fit(view: Vector2, art_scale: float, safe_top: float, board_at: Vector2) ->
 	_arch.position = board_at
 	_paused.scale = Vector2.ONE * art_scale
 	_paused.position = view * Vector2(0.5, 0.5)
+
+
+## Put the golden words of a win where this board has room for them.
+func set_award(at: Vector2) -> void:
+	_award.position = at
 
 
 ## Name of the button under a point, or an empty string.

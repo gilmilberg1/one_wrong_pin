@@ -1,20 +1,23 @@
 class_name Stream
 extends Node2D
-## Falling water between a spout and whatever is below it. The node sits on the
+## Falling water or lava between a spout and whatever is below it. The node sits on the
 ## middle of the spout, size is its width and the height of the fall.
 
 const SHADER := preload("res://shaders/stream.gdshader")
 const SURFACE := preload("res://art/fluids/water_flow.png")
+const LAVA := preload("res://art/fluids/lava_flow.png")
 
 @export var size := Vector2(40.0, 200.0)
 @export var narrow := 0.72
+@export var lava := false
 
 var _look := ShaderMaterial.new()
 
 
 func _ready() -> void:
 	_look.shader = SHADER
-	_look.set_shader_parameter("surface", SURFACE)
+	_look.set_shader_parameter("surface", LAVA if lava else SURFACE)
+	_look.set_shader_parameter("lava", lava)
 	_look.set_shader_parameter("size", size)
 	_look.set_shader_parameter("narrow", narrow)
 	material = _look

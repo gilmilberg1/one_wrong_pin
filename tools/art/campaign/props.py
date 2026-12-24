@@ -295,6 +295,38 @@ def cord():
 def lantern_(): lantern()
 
 
+def cleat():
+    """The golden bollard a ferry is moored to, 30 x 34. It stands at (15, 33)."""
+    w, h = 30, 34; c, a, Y, X, k = turned([(0, 3), (2, 9), (6, 12), (9, 11), (12, 7), (20, 6), (25, 8), (28, 13), (34, 14)], w, h, seed=5); c, a = rim(c, a, 2); save('art/level_117/cleat.png', *down(c, a, w, h))
+
+
+def lockbox():
+    """The golden box on the perch that a key opens, 62 x 58, its keyhole at (31, 26)."""
+    w, h, k = 62, 58, 3; Y, X = np.mgrid[0:h * k, 0:w * k] / float(k); c, a = np.zeros((h * k, w * k, 3)), np.zeros((h * k, w * k)); s = cv2.GaussianBlur(cv2.resize(tile(iron(), 100, 37), (w * k, h * k), interpolation=cv2.INTER_CUBIC), (0, 0), 1); m = poly([(5, 8), (57, 8), (59, 56), (3, 56)], w, h, k); c = mix(c, s * (1.5 - .5 * Y / h)[..., None] + 10, m); a = m.copy()
+    for y, t in ((3, 10), (48, 9)): r = rod(56, t, k, 1.05); c[y * k:y * k + r.shape[0], 3 * k:59 * k] = r; a[y * k:y * k + r.shape[0], 3 * k:59 * k] = 1
+    d = np.hypot(X - 31, Y - 29); g = np.array([60, 150, 214.]) * np.clip(1.15 - (Y - 29) / 40 - (X - 31) / 60, .4, 1.5)[..., None]; c = mix(c, g, np.clip((14 - d) * k, 0, 1)); c = mix(c, np.array([150, 96, 20.]) * np.ones(c.shape), np.clip((10 - d) * k, 0, 1)); hole = np.maximum(np.clip((3.6 - np.hypot(X - 31, Y - 26)) * k, 0, 1), np.clip((2 + (Y - 26) * .18 - np.abs(X - 31)) * k, 0, 1) * (Y > 26) * (Y < 35)); c = mix(c, c * 0 + 8, hole); c, a = rim(c, a, 3); save('art/level_118/lockbox.png', *down(c, a, w, h))
+
+
+def seal():
+    """The iron lid of the flood gate with its golden clasp, 74 x 32, hinged at (5, 9)."""
+    w, h = 74, 32; c, a = np.zeros((h, w, 3)), np.zeros((h, w)); b = cv2.resize(bar(70, 15, 1.5), (70, 15), interpolation=cv2.INTER_AREA); put(c, a, b, np.ones(b.shape[:2]), 2, 3); r = down(rod(70, 6, 3), np.ones((18, 210)), 70, 6)[0]; put(c, a, r, np.ones(r.shape[:2]), 2, 15); c, a = rim(c, a); ring_bolt(c, a, 37, 17, 10, 1.); ring_bolt(c, a, 37, 17, 4, .3); ring_bolt(c, a, 7, 10, 5, .95); save('art/level_119/seal.png', c, a)
+
+
+def seat():
+    """The winch's car: an iron bed with two golden plates to stand on, 176 x 44, its top at row 7."""
+    w, h = 176, 44; c, a = np.zeros((h, w, 3)), np.zeros((h, w)); b = cv2.resize(bar(172, 22, 1.4), (172, 22), interpolation=cv2.INTER_AREA); put(c, a, b, np.ones(b.shape[:2]), 2, 12)
+    for x in (10, 98): r = down(rod(68, 10, 3, 1.1), np.ones((30, 204)), 68, 10)[0]; put(c, a, r, np.ones(r.shape[:2]), x, 4); c[14:17, x:x + 68] *= .5
+    c, a = rim(c, a)
+    for x in (10, 88, 166): ring_bolt(c, a, x, 25, 6, .95)
+    for x in (44, 132): m = np.clip(12 - np.hypot(XX[:h, :w] - x, YY[:h, :w] - 33), 0, 1); c = mix(c, np.array([26, 30, 36.]) * np.ones(c.shape), m * (YY[:h, :w] > 33)); a = np.maximum(a, m * (YY[:h, :w] > 33) * .95)
+    save('art/level_120/car.png', c, a)
+
+
+def chute():
+    """The key's golden chute, 84 x 74: a funnel on an arm that hangs from the right wall. The arm turns at (80, 12)."""
+    w, h = 84, 66; c, a, Y, X, k = turned([(0, 27), (5, 28), (8, 25), (30, 12), (34, 10), (52, 10), (56, 13), (62, 13), (66, 13)], 60, h, seed=6); c, a = rim(c, a, 2); c, a = down(c, a, 60, h); C, A = np.zeros((h, w, 3)), np.zeros((h, w)); b = cv2.resize(bar(38, 11, 1.4), (38, 11), interpolation=cv2.INTER_AREA); put(C, A, b, np.ones(b.shape[:2]), 44, 6); C, A = rim(C, A); put(C, A, c, a, 0, 2); ring_bolt(C, A, 77, 12, 6, 1.); save('art/level_120/chute.png', C, A)
+
+
 def sheet(files, out, z=2, bg=(60, 50, 48), wide=1900):
     """Several pictures side by side on the colour of the wall, for a look."""
     rows, row, x = [], [], 0
@@ -307,7 +339,7 @@ def sheet(files, out, z=2, bg=(60, 50, 48), wide=1900):
     m = max(o.shape[1] for o in out_); cv2.imwrite(out, np.vstack([np.pad(o, ((0, 0), (0, m - o.shape[1]), (0, 0))) for o in out_]))
 
 
-ALL = {f.__name__: f for f in (key_beam, lift, collar, lantern_, deck, plank, tongue, shield, pipe, pads, beam_, scale_wheel, pulley, pan, dial, needle, pawl, flap, sandbag, drum, tooth, anvil, barrel, canopy, bed, vent, rails, cord, bucket, spout, tap, track, yoke, treadle, road)}
+ALL = {f.__name__: f for f in (key_beam, lift, collar, lantern_, deck, plank, tongue, shield, pipe, pads, beam_, scale_wheel, pulley, pan, dial, needle, pawl, flap, sandbag, drum, tooth, anvil, barrel, canopy, bed, vent, rails, cord, bucket, spout, tap, track, yoke, treadle, road, cleat, lockbox, seal, seat, chute)}
 if __name__ == '__main__':
     for n in sys.argv[1:] or ALL: ALL[n]()
 

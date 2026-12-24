@@ -218,6 +218,12 @@ unique_name_in_owner = true
 visible = false
 position = Vector2(470, 452)
 
+[node name="Shade" type="Sprite2D" parent="Arch/Award"]
+texture = ExtResource("10")
+modulate = Color(0.008, 0.014, 0.03, 0.96)
+position = Vector2(0, 8)
+scale = Vector2(3.5, 1.45)
+
 [node name="Glow" type="Sprite2D" parent="Arch/Award"]
 texture = ExtResource("10")
 material = SubResource("add")

@@ -45,8 +45,8 @@ func _accompany(who: Miner, glow: Sprite2D, shadow: Sprite2D, lamp: float) -> vo
 
 
 ## Pull the gate up behind the stone above it.
-func _lift_gate(seconds := 0.28) -> void:
-	var gate := pin("gate")
+func _lift_gate(seconds := 0.28, id := "gate") -> void:
+	var gate := pin(id)
 	gate.pull(gate_lift, seconds)
 	Fx.dust(_steam, Vector2(gate.home().x, ledge_y + 3.0), 6, 0.36)
 

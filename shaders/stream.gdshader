@@ -1,7 +1,7 @@
 shader_type canvas_item;
 render_mode unshaded;
 // Water falling from a spout. head runs from 0 to 1 while it reaches the ground,
-// tail follows when the spout runs dry.
+// tail follows when the spout runs dry. lava falls slower and glows.
 
 global uniform float board_time;
 uniform sampler2D surface : filter_linear, repeat_enable, source_color;
@@ -9,6 +9,7 @@ uniform float head = 0.0;
 uniform float tail = 0.0;
 uniform vec2 size = vec2(40.0, 200.0);
 uniform float narrow = 0.72;
+uniform bool lava = false;
 
 void fragment() {
 	vec2 p = UV * size;
@@ -27,5 +28,9 @@ void fragment() {
 	float rim = smoothstep(reach * 0.45, reach, side);
 	c = mix(c, vec3(0.50, 0.93, 1.0), rim * 0.65);
 	c = mix(c, vec3(0.72, 0.98, 1.0), smoothstep(0.80, 1.0, y) * 0.35);
-	COLOR = vec4(c, a * 0.95);
+	if (lava) {
+		c = texture(surface, vec2(p.x / 170.0, p.y / 260.0 - board_time * 1.1)).rgb * vec3(1.15, 1.05, 1.0);
+		c = mix(c, vec3(1.0, 0.72, 0.22), rim * 0.55) + vec3(0.12, 0.03, 0.0);
+	}
+	COLOR = vec4(c, a * (lava ? 1.0 : 0.95));
 }

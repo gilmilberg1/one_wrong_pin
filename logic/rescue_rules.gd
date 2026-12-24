@@ -21,11 +21,16 @@ const PINS := {
 	112: ["left", "right", "sand", "bell", "catch", "axle"],
 	113: ["key", "guard", "fuse", "trolley", "gate", "vent"],
 	114: ["bucket", "water", "gate", "tip", "drain", "hook"],
-	115: ["bait", "cage", "cart", "rocks", "gate", "bridge"]
+	115: ["bait", "cage", "cart", "rocks", "gate", "bridge"],
+	117: ["anchor", "raft", "water", "left", "return", "right", "dock", "drain"],
+	118: ["north", "south", "key", "catch", "cart", "rocks", "bell", "exit", "floor"],
+	119: ["stop", "raft", "chain", "fuse", "flood", "gate", "key", "lift", "drain"],
+	120: ["stop", "bait", "cage", "lava", "water", "scout", "key", "partner",
+		"winch", "bridge", "spill"]
 }
 
-## Teeth on the gear of board 113 when its fuse is lit.
-const TEETH := {113: 3}
+## Teeth on the gears of boards 113 and 119 when the fuse is lit.
+const TEETH := {113: 3, 119: 5}
 
 ## Return a fresh state. A terminal status freezes all future input.
 static func initial(level: int) -> Dictionary:
@@ -180,6 +185,141 @@ static func apply_pin(previous: Dictionary, pin: String) -> Dictionary:
 				if "rocks" not in p:
 					return _loss(s, "second_guard")
 				s.status = "won"
+		117:
+			return _resolve_ferry(s, pin)
+		118:
+			return _resolve_crew(s, pin)
+		119:
+			return _resolve_flood(s, pin)
+		120:
+			return _resolve_finale(s, pin)
+	return s
+
+## The one small ferry of board 117. It carries one explorer at a time, so it
+## has to come back empty before the second one can board.
+static func _resolve_ferry(s: Dictionary, pin: String) -> Dictionary:
+	var p: Array = s.open
+	match pin:
+		"drain":
+			return _loss(s, "drained_channel")
+		"water":
+			if "raft" not in p:
+				return _loss(s, "surge_without_ferry")
+			if "anchor" not in p:
+				return _loss(s, "ferry_adrift")
+		"left":
+			if "water" not in p:
+				return _loss(s, "no_ferry_at_the_bank")
+		"return":
+			if "left" not in p:
+				return _loss(s, "wound_too_soon")
+		"right":
+			if "return" not in p:
+				return _loss(s, "ferry_on_the_other_side")
+		"dock":
+			if "right" not in p:
+				return _loss(s, "ferry_left_empty")
+			s.status = "won"
+	return s
+
+## Two ways to lift the door of board 118, and only one explorer may leave the
+## lift for either. The bell takes both down once the door stands open.
+static func _resolve_crew(s: Dictionary, pin: String) -> Dictionary:
+	var p: Array = s.open
+	if pin == "floor":
+		return _loss(s, "lane_without_floor")
+	if "north" in p and "south" in p:
+		return _loss(s, "nobody_on_the_lift")
+	var by_key := "north" in p and "key" in p
+	var by_weight := "south" in p and "catch" in p and "cart" in p and "rocks" in p
+	match pin:
+		"key":
+			if "north" not in p:
+				return _loss(s, "key_in_the_lift")
+		"cart":
+			if "south" not in p or "catch" not in p:
+				return _loss(s, "cart_without_brake")
+		"rocks":
+			if "cart" not in p:
+				return _loss(s, "rock_without_cart")
+		"bell":
+			if not (by_key or by_weight):
+				return _loss(s, "bell_too_early")
+		"exit":
+			if "bell" not in p:
+				return _loss(s, "lane_still_empty")
+			s.status = "won"
+	return s
+
+## The press of board 119 takes its last tooth with the first pull, unless that
+## pull drops the stop. Then a clock of five teeth, which the fuse starts. The
+## fuse is free, and at zero the powder goes off whatever was pulled.
+static func _resolve_flood(s: Dictionary, pin: String) -> Dictionary:
+	var p: Array = s.open
+	if "stop" not in p:
+		return _loss(s, "press_came_down")
+	if pin != "fuse" and "fuse" in p:
+		s.teeth -= 1
+		if s.teeth == 0:
+			return _loss(s, "flood_clock_ran_out")
+	match pin:
+		"drain":
+			return _loss(s, "drained_dock")
+		"flood":
+			if "fuse" not in p:
+				return _loss(s, "sealed_flood_gate")
+			if "raft" not in p:
+				return _loss(s, "flood_without_raft")
+			if "chain" not in p:
+				return _loss(s, "raft_without_chain")
+		"gate":
+			if "flood" not in p:
+				return _loss(s, "raft_still_below")
+		"key":
+			if "gate" not in p:
+				return _loss(s, "key_in_the_shaft")
+		"lift":
+			if "gate" not in p:
+				return _loss(s, "lift_left_empty")
+			if "key" not in p:
+				return _loss(s, "chest_still_locked")
+			s.status = "won"
+	return s
+
+## The finale. Stop the press, then a pen and a stone bridge in any order. The
+## scout goes first, because the partner's plate shuts the key's chute.
+static func _resolve_finale(s: Dictionary, pin: String) -> Dictionary:
+	var p: Array = s.open
+	if "stop" not in p:
+		return _loss(s, "spikes_came_down")
+	match pin:
+		"bridge":
+			return _loss(s, "support_pulled")
+		"spill":
+			return _loss(s, "winch_flooded")
+		"cage":
+			if "bait" not in p:
+				return _loss(s, "bars_without_beast")
+		"water":
+			if "lava" not in p:
+				return _loss(s, "plugged_furnace")
+		"scout":
+			if "cage" not in p:
+				return _loss(s, "scout_met_the_beast")
+			if "water" not in p:
+				return _loss(s, "scout_at_the_gap")
+		"key":
+			if "scout" not in p:
+				return _loss(s, "nobody_under_the_chute")
+		"partner":
+			if "scout" not in p:
+				return _loss(s, "partner_cannot_lead")
+			if "key" not in p:
+				return _loss(s, "chute_shut_too_soon")
+		"winch":
+			if "partner" not in p:
+				return _loss(s, "one_seat_empty")
+			s.status = "won"
 	return s
 
 ## The scale of board 112. The pointer may leave the middle by one mark, and

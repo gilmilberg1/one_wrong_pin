@@ -1,0 +1,337 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/level_16.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/level_16/hall.png" id="2"]
+[ext_resource type="Texture2D" path="res://art/shared/glow_soft.png" id="3"]
+[ext_resource type="Texture2D" path="res://art/level_16/lift.png" id="4"]
+[ext_resource type="Shader" path="res://shaders/smooth_art.gdshader" id="5"]
+[ext_resource type="Texture2D" path="res://art/level_16/slab.png" id="6"]
+[ext_resource type="Shader" path="res://shaders/cooling_rock.gdshader" id="7"]
+[ext_resource type="Texture2D" path="res://art/level_16/slab_heat.png" id="8"]
+[ext_resource type="Texture2D" path="res://art/level_108/tank.png" id="9"]
+[ext_resource type="Shader" path="res://shaders/tank.gdshader" id="10"]
+[ext_resource type="Texture2D" path="res://art/level_102/lava.png" id="11"]
+[ext_resource type="Script" path="res://scripts/stream.gd" id="12"]
+[ext_resource type="Script" path="res://scripts/pool.gd" id="13"]
+[ext_resource type="Texture2D" path="res://art/level_13/glow_chest.png" id="14"]
+[ext_resource type="Texture2D" path="res://art/shared/chest.png" id="15"]
+[ext_resource type="Texture2D" path="res://art/level_102/bridge.png" id="16"]
+[ext_resource type="Texture2D" path="res://art/level_102/bridge_heat.png" id="17"]
+[ext_resource type="Script" path="res://scripts/miner.gd" id="18"]
+[ext_resource type="Texture2D" path="res://art/level_16/pipe.png" id="19"]
+
+[sub_resource type="CanvasItemMaterial" id="m0"]
+blend_mode = 1
+
+[sub_resource type="ShaderMaterial" id="m1"]
+shader = ExtResource("5")
+
+[sub_resource type="ShaderMaterial" id="m2"]
+shader = ExtResource("7")
+shader_parameter/heat_map = ExtResource("8")
+
+[sub_resource type="ShaderMaterial" id="m3"]
+shader = ExtResource("10")
+shader_parameter/level = 1.0
+
+[sub_resource type="ShaderMaterial" id="m4"]
+shader = ExtResource("10")
+shader_parameter/level = 1.0
+shader_parameter/swell = 1.2
+
+[sub_resource type="ShaderMaterial" id="m5"]
+shader = ExtResource("7")
+shader_parameter/heat_map = ExtResource("17")
+
+[node name="Level16" type="Node2D"]
+script = ExtResource("1")
+level = 16
+gate_pins = PackedStringArray("hero", "chest")
+pin_scales = {"water": 0.62, "lava": 0.62, "water_in": 0.6, "lava_in": 0.6, "water_out": 0.58, "lava_out": 0.58, "basin": 0.6, "drain": 0.6, "hero": 0.6, "chest": 0.6}
+gate_slot_y = 900
+ledge_y = 1258
+treasure_x = 664
+gate_lift = 420
+coins_at = Vector2(779.918, 1203.23)
+
+[node name="Scenery" type="Node2D" parent="."]
+unique_name_in_owner = true
+
+[node name="Hall" type="Sprite2D" parent="Scenery"]
+unique_name_in_owner = true
+texture = ExtResource("2")
+centered = false
+position = Vector2(0, 170)
+
+[node name="Light" type="Node2D" parent="."]
+unique_name_in_owner = true
+
+[node name="Lanterns" type="Node2D" parent="Light"]
+unique_name_in_owner = true
+
+[node name="Flame0" type="Sprite2D" parent="Light/Lanterns"]
+unique_name_in_owner = true
+texture = ExtResource("3")
+position = Vector2(112, 1040)
+scale = Vector2(1.17188, 1.17188)
+material = SubResource("m0")
+modulate = Color(0.42, 0.23, 0.08, 1)
+
+[node name="Flame1" type="Sprite2D" parent="Light/Lanterns"]
+unique_name_in_owner = true
+texture = ExtResource("3")
+position = Vector2(829, 1040)
+scale = Vector2(1.17188, 1.17188)
+material = SubResource("m0")
+modulate = Color(0.42, 0.23, 0.08, 1)
+
+[node name="Flame2" type="Sprite2D" parent="Light/Lanterns"]
+unique_name_in_owner = true
+texture = ExtResource("3")
+position = Vector2(300, 1138)
+scale = Vector2(0.859375, 0.859375)
+material = SubResource("m0")
+modulate = Color(0.42, 0.23, 0.08, 1)
+
+[node name="Flame3" type="Sprite2D" parent="Light/Lanterns"]
+unique_name_in_owner = true
+texture = ExtResource("3")
+position = Vector2(641, 1138)
+scale = Vector2(0.859375, 0.859375)
+material = SubResource("m0")
+modulate = Color(0.42, 0.23, 0.08, 1)
+
+[node name="Flame4" type="Sprite2D" parent="Light/Lanterns"]
+unique_name_in_owner = true
+texture = ExtResource("3")
+position = Vector2(470, 596)
+scale = Vector2(1.01562, 1.01562)
+material = SubResource("m0")
+modulate = Color(0.42, 0.23, 0.08, 1)
+
+[node name="BowlGlow" type="Sprite2D" parent="Light"]
+unique_name_in_owner = true
+texture = ExtResource("3")
+position = Vector2(470, 820)
+scale = Vector2(2.2, 2.2)
+material = SubResource("m0")
+
+[node name="Shaft" type="Node2D" parent="."]
+unique_name_in_owner = true
+
+[node name="Lift" type="Sprite2D" parent="Shaft"]
+unique_name_in_owner = true
+texture = ExtResource("4")
+centered = false
+position = Vector2(351, 1322)
+material = SubResource("m1")
+
+[node name="Slab" type="Sprite2D" parent="Shaft"]
+unique_name_in_owner = true
+texture = ExtResource("6")
+centered = false
+position = Vector2(352, 800)
+material = SubResource("m2")
+visible = false
+
+[node name="Pipes" type="Node2D" parent="."]
+unique_name_in_owner = true
+
+[node name="WaterTank" type="Sprite2D" parent="Pipes"]
+unique_name_in_owner = true
+texture = ExtResource("9")
+centered = false
+position = Vector2(160, 328)
+scale = Vector2(1.01158, 1.03)
+material = SubResource("m3")
+
+[node name="LavaTank" type="Sprite2D" parent="Pipes"]
+unique_name_in_owner = true
+texture = ExtResource("11")
+centered = false
+position = Vector2(519, 356)
+scale = Vector2(1.07377, 1)
+material = SubResource("m4")
+
+[node name="WaterFall" type="Node2D" parent="Pipes"]
+unique_name_in_owner = true
+script = ExtResource("12")
+position = Vector2(318, 486)
+size = Vector2(44, 160)
+
+[node name="WaterSlide" type="Node2D" parent="Pipes"]
+unique_name_in_owner = true
+script = ExtResource("12")
+position = Vector2(303, 700)
+size = Vector2(24, 92)
+narrow = 1
+rotation = -0.7
+
+[node name="WaterDrop" type="Node2D" parent="Pipes"]
+unique_name_in_owner = true
+script = ExtResource("12")
+position = Vector2(372, 762)
+size = Vector2(40, 116)
+
+[node name="WaterOut" type="Node2D" parent="Pipes"]
+unique_name_in_owner = true
+script = ExtResource("12")
+position = Vector2(168, 772)
+size = Vector2(38, 470)
+
+[node name="LavaFall" type="Node2D" parent="Pipes"]
+unique_name_in_owner = true
+script = ExtResource("12")
+position = Vector2(623, 486)
+size = Vector2(44, 160)
+lava = true
+
+[node name="LavaSlide" type="Node2D" parent="Pipes"]
+unique_name_in_owner = true
+script = ExtResource("12")
+position = Vector2(638, 700)
+size = Vector2(24, 92)
+narrow = 1
+rotation = 0.7
+lava = true
+
+[node name="LavaDrop" type="Node2D" parent="Pipes"]
+unique_name_in_owner = true
+script = ExtResource("12")
+position = Vector2(569, 762)
+size = Vector2(40, 116)
+lava = true
+
+[node name="LavaOut" type="Node2D" parent="Pipes"]
+unique_name_in_owner = true
+script = ExtResource("12")
+position = Vector2(773, 772)
+size = Vector2(38, 470)
+lava = true
+
+[node name="WaterNeck" type="Node2D" parent="Pipes"]
+unique_name_in_owner = true
+script = ExtResource("13")
+room = PackedVector2Array(282, 484, 398, 484, 398, 643, 282, 643)
+
+[node name="LavaNeck" type="Node2D" parent="Pipes"]
+unique_name_in_owner = true
+script = ExtResource("13")
+room = PackedVector2Array(659, 484, 543, 484, 543, 643, 659, 643)
+lava = true
+swell = 1.2
+
+[node name="LavaBowl" type="Node2D" parent="Pipes"]
+unique_name_in_owner = true
+script = ExtResource("13")
+room = PackedVector2Array(300, 660, 641, 660, 641, 700, 591, 766, 591, 881, 350, 881, 350, 766, 300, 700)
+lava = true
+swell = 1.2
+
+[node name="WaterBowl" type="Node2D" parent="Pipes"]
+unique_name_in_owner = true
+script = ExtResource("13")
+room = PackedVector2Array(300, 660, 641, 660, 641, 700, 591, 766, 591, 881, 350, 881, 350, 766, 300, 700)
+
+[node name="WaterSpill" type="Node2D" parent="Pipes"]
+unique_name_in_owner = true
+script = ExtResource("12")
+position = Vector2(470, 884)
+size = Vector2(210, 440)
+narrow = 0.86
+
+[node name="LavaSpill" type="Node2D" parent="Pipes"]
+unique_name_in_owner = true
+script = ExtResource("12")
+position = Vector2(470, 884)
+size = Vector2(210, 440)
+narrow = 0.86
+lava = true
+
+[node name="Treasure" type="Node2D" parent="."]
+unique_name_in_owner = true
+
+[node name="ChestRays" type="Sprite2D" parent="Light"]
+unique_name_in_owner = true
+texture = ExtResource("14")
+centered = false
+position = Vector2(698.692, 1111.87)
+scale = Vector2(0.519044, 0.519044)
+material = SubResource("m0")
+
+[node name="ChestShadow" type="Sprite2D" parent="Treasure"]
+unique_name_in_owner = true
+texture = ExtResource("3")
+centered = false
+position = Vector2(733.967, 1246.85)
+scale = Vector2(0.384159, 0.0570996)
+modulate = Color(0, 0, 0, 0.75)
+
+[node name="Chest" type="Sprite2D" parent="Treasure"]
+unique_name_in_owner = true
+texture = ExtResource("15")
+centered = false
+position = Vector2(728, 1159.64)
+scale = Vector2(0.34, 0.34)
+material = SubResource("m1")
+
+[node name="Cover" type="Sprite2D" parent="Treasure"]
+unique_name_in_owner = true
+texture = ExtResource("16")
+centered = false
+position = Vector2(718, 1176)
+scale = Vector2(0.52, 0.84)
+material = SubResource("m5")
+visible = false
+
+[node name="Heroes" type="Node2D" parent="."]
+unique_name_in_owner = true
+
+[node name="Steam" type="Node2D" parent="."]
+unique_name_in_owner = true
+
+[node name="LampGlow" type="Sprite2D" parent="Light"]
+unique_name_in_owner = true
+texture = ExtResource("3")
+centered = false
+position = Vector2(0, 0)
+material = SubResource("m0")
+modulate = Color(0.5, 0.29, 0.12, 1)
+
+[node name="MinerShadow" type="Sprite2D" parent="Heroes"]
+unique_name_in_owner = true
+texture = ExtResource("3")
+centered = false
+position = Vector2(166, 1258)
+modulate = Color(0, 0, 0, 0.8)
+
+[node name="Miner" type="Node2D" parent="Heroes"]
+unique_name_in_owner = true
+script = ExtResource("18")
+position = Vector2(166, 1258)
+size = 0.43
+pace = 170
+
+[node name="Pins" type="Node2D" parent="."]
+unique_name_in_owner = true
+
+[node name="Over" type="Node2D" parent="."]
+unique_name_in_owner = true
+
+[node name="PipeLeft" type="Sprite2D" parent="Over"]
+unique_name_in_owner = true
+texture = ExtResource("19")
+centered = false
+position = Vector2(142, 566)
+material = SubResource("m1")
+
+[node name="PipeRight" type="Sprite2D" parent="Over"]
+unique_name_in_owner = true
+texture = ExtResource("19")
+centered = false
+position = Vector2(799, 566)
+scale = Vector2(-1, 1)
+material = SubResource("m1")
+
+[node name="Front" type="Node2D" parent="."]
+unique_name_in_owner = true

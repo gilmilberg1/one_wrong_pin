@@ -1,6 +1,6 @@
 class_name StageBoard
 extends CaveBoard
-## What boards 110 to 115 share: lanterns that flicker, ways that climb and
+## What boards 16 and 110 to 120 share: lanterns that flicker, ways that climb and
 ## fall, a key that somebody can carry, and a chest that it opens.
 
 const KEY_HAND := Vector2(26.0, -58.0)
@@ -49,6 +49,17 @@ func _accompany(who: Miner, glow: Sprite2D, shadow: Sprite2D, lamp: float) -> vo
 		shadow.position.y = who.position.y - 10.0 * who.size / Miner.SIZE
 
 
+## A floor of one height for someone to walk on.
+func _stand(who: Miner, y: float) -> void:
+	_ways[who] = PackedVector2Array([Vector2(-200, y), Vector2(1141, y)])
+
+
+## A chain that runs up from something that moves ends at its wheel.
+func _reel(rope: Sprite2D, top: float) -> void:
+	var from := (rope.get_parent() as Node2D).position.y + rope.position.y
+	rope.region_rect.size.y = maxf((from - top) / absf(rope.scale.y), 0.0)
+
+
 static func _height(way: PackedVector2Array, x: float) -> float:
 	for i in range(1, way.size()):
 		if x <= way[i].x:
@@ -57,11 +68,11 @@ static func _height(way: PackedVector2Array, x: float) -> float:
 
 
 ## He leaves his spot with a hop once the gate is up.
-func _set_off() -> void:
-	_lift_gate()
+func _set_off(id := "gate", who := _miner) -> void:
+	_lift_gate(0.28, id)
 	await wait(0.18)
-	_miner.feel(Miner.Mood.CALM)
-	_miner.hop(1, 30.0)
+	who.feel(Miner.Mood.CALM)
+	who.hop(1, 30.0)
 	await wait(0.42)
 
 
@@ -156,6 +167,28 @@ func _scorch(at: Vector2, back_to: Vector2, who := _miner) -> void:
 	who.feel(Miner.Mood.SAD)
 	who.jolt(0.8)
 	await wait(0.5)
+
+
+## Two at the treasure: a look at each other, then the coins.
+func _celebrate(pair: Array[Miner]) -> void:
+	for who in pair:
+		who.feel(Miner.Mood.CALM)
+	await wait(0.45)
+	Fx.coins(_front, coins_at, 26)
+	glide(self, "_rays_gain", 1.9, 0.25)
+	create_tween().tween_property(self, "_rays_gain", 1.25, 1.2).set_delay(0.5)
+	for i in pair.size():
+		pair[i].feel(Miner.Mood.HAPPY)
+		cue([[i * 0.13, pair[i].hop.bind(3, 56.0)]])
+	await wait(0.7)
+
+
+## Walk and wait for the arrival, also when he is already there.
+func _walk(who: Miner, x: float) -> void:
+	if is_equal_approx(who.position.x, x):
+		return
+	who.walk_to(x)
+	await who.arrived
 
 
 func _startle(delay := 0.05, who := _miner) -> void:

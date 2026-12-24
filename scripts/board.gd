@@ -20,6 +20,8 @@ const LAYOUT_PATH := "res://logic/pins.json"
 @export var pin_scales := {"water": 1.0, "lava": 0.9, "gate": 0.70}
 ## Board height of the stone edge a gate pin slides behind when it is lifted.
 @export var gate_slot_y := 862.0
+## Where the golden words of a win appear.
+@export var award_at := Vector2(470.0, 452.0)
 
 var pins: Array[Pin] = []
 var state := {}

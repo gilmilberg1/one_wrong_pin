@@ -1,4 +1,4 @@
-"""Write the scenes of boards 110 to 115 from short descriptions.
+"""Write the scenes of boards 16 and 110 to 120 from short descriptions.
 python3 tools/scenes.py [board ...]   The board scripts hold all the motion."""
 import os, sys, re, math
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -95,6 +95,119 @@ def cart(s, path, x, y, k):
 
 
 def coins(x, y, k): return (x + 152.7 * k, y - 289.3 * k + 128.2 * k)
+
+
+def points(*xy): return 'PackedVector2Array(' + ', '.join(f'{x:g}, {y:g}' for x, y in xy) + ')'
+
+
+def pool(s, path, room, **props): s.script(path, 'scripts/pool.gd', room=points(*room), **props)
+
+
+def stream(s, path, x, y, w, h, **props): s.script(path, 'scripts/stream.gd', position=(float(x), float(y)), size=(float(w), float(h)), **props)
+
+
+def board_16():
+    s = Scene(16, gate_pins=['hero', 'chest'], pin_scales=dict(water=.62, lava=.62, water_in=.60, lava_in=.60, water_out=.58, lava_out=.58, basin=.60, drain=.60, hero=.60, chest=.60), gate_slot_y=900., ledge_y=1258., treasure_x=664., gate_lift=420., coins_at=coins(728, 1258, .34))
+    s.node('Scenery'); s.pic('Scenery/Hall', 'art/level_16/hall.png', (0, 170), mat=None); s.light([(112, 1040, 150), (829, 1040, 150), (300, 1138, 110), (641, 1138, 110), (470, 596, 130)]); s.pic('Light/BowlGlow', 'art/shared/glow_soft.png', (470, 820), 2.2, 'add', corner=False)
+    s.node('Shaft'); s.pic('Shaft/Lift', 'art/level_16/lift.png', (351, 1322)); s.pic('Shaft/Slab', 'art/level_16/slab.png', (352, 800), mat='cooling_rock:heat_map=art/level_16/slab_heat.png', visible=False)
+    s.node('Pipes'); w = 262 / 259.
+    s.pic('Pipes/WaterTank', 'art/level_108/tank.png', (160, 328), (w, 1.03), 'tank:level=1.0'); s.pic('Pipes/LavaTank', 'art/level_102/lava.png', (519, 356), (262 / 244., 1.0), 'tank:level=1.0|swell=1.2')
+    for n, k, l in (('Water', 1, False), ('Lava', -1, True)):
+        x = lambda q: q if k > 0 else 941 - q; e = dict(lava=True) if l else {}
+        stream(s, f'Pipes/{n}Fall', x(318), 486, 44, 160, **e); stream(s, f'Pipes/{n}Slide', x(303), 700, 24, 92, narrow=1., rotation=-.70 * k, **e); stream(s, f'Pipes/{n}Drop', x(372), 762, 40, 116, **e); stream(s, f'Pipes/{n}Out', x(168), 772, 38, 470, **e)
+    m = lambda p: [(941 - x, y) for x, y in p]; neck = [(282, 484), (398, 484), (398, 643), (282, 643)]; bowl = [(300, 660), (641, 660), (641, 700), (591, 766), (591, 881), (350, 881), (350, 766), (300, 700)]
+    pool(s, 'Pipes/WaterNeck', neck); pool(s, 'Pipes/LavaNeck', m(neck), lava=True, swell=1.2); pool(s, 'Pipes/LavaBowl', bowl, lava=True, swell=1.2); pool(s, 'Pipes/WaterBowl', bowl)
+    stream(s, 'Pipes/WaterSpill', 470, 884, 210, 440, narrow=.86); stream(s, 'Pipes/LavaSpill', 470, 884, 210, 440, narrow=.86, lava=True)
+    s.node('Treasure'); s.treasure(728, 1258, .34); s.pic('Treasure/Cover', 'art/level_102/bridge.png', (718, 1176), (.52, .84), 'cooling_rock:heat_map=art/level_102/bridge_heat.png', visible=False); s.node('Heroes'); s.node('Steam'); s.hero(166, 1258, .43); s.node('Pins')
+    s.node('Over'); s.pic('Over/PipeLeft', 'art/level_16/pipe.png', (142, 566)); s.pic('Over/PipeRight', 'art/level_16/pipe.png', (799, 566), (-1., 1.)); s.node('Front'); s.save()
+
+
+LOG = 'art/level_108/log.png'
+
+
+def dock_parts(s, x0, x1, chain_x, chain_top, seat, fall, roof=1306, end=912):
+    """What boards 117 and 119 share: shutters of the drain, the stone on its chain, the water of the channel."""
+    s.pic('Masonry/ShutterLeft', 'art/level_108/shutter.png', (404, 1425)); s.pic('Masonry/ShutterRight', 'art/level_108/shutter.png', (512, 1425), (-1., 1.)); s.pic('Masonry/Socket', 'art/level_108/socket.png', (chain_x, 1413), (.82, .9), corner=False)
+    s.rope('Masonry/Chain', (chain_x, chain_top), seat - chain_top, .9); s.pic('Masonry/Anchor', 'art/level_14/stone.png', (chain_x, seat), .27, corner=False)
+    s.clip('Drop', -300, -600, end, 1500); s.node('Drop/DropInside/Raft')
+    s.node('Flow'); stream(s, 'Flow/Fall', *fall, 46, 300); s.clip('Hole', 404, 1424, 512, 1506); stream(s, 'Hole/HoleInside/Leak', 458, 1420, 100, 90, narrow=1.)
+    pool(s, 'Flow/Channel', [(x0, 1170), (x1, 1170), (x1, roof), (end, roof), (end, 1424), (x0, 1424)], swell=2.8)
+
+
+def explorers(s, x, xe, y, size, pace=160.): s.hero(x, y, size, pace); s.hero(xe, y, size, pace, 'Explorer', 'explorer', 'ExplorerGlow', 'ExplorerShadow')
+
+
+def line(s, path, width=7., rope=True, **props):
+    """A rope or cable drawn along points by the script."""
+    s.node(path, 'Line2D', width=width, texture=s.res('art/level_113/cord.png'), texture_mode=1, joint_mode=2, texture_repeat=2, **{'default_color': (.82, .74, .66, 1.), **props})
+
+
+def board_117():
+    s = Scene(117, gate_pins=['left', 'right', 'return'], pin_scales=dict(anchor=.60, raft=.60, water=.62, left=.60, right=.60, dock=.58, drain=.60, **{'return': .56}), gate_slot_y=700., ledge_y=1180., treasure_x=404., gate_lift=420., coins_at=coins(434, 1076, .235))
+    s.node('Scenery'); s.pic('Scenery/Hall', 'art/level_117/hall.png', (0, 170), mat=None); s.pic('Scenery/Tank', 'art/level_108/tank.png', (110, 350), (290 / 259., 1.02), 'tank:level=1.0'); s.light([(72, 1058, 120), (870, 1058, 120), (612, 906, 170), (352, 914, 150), (730, 410, 120)])
+    s.node('Masonry'); s.pic('Masonry/PulleyTop', 'art/shared/pulley.png', (768, 268), corner=False)
+    dock_parts(s, 160, 780, 768, 268, 462, (330, 520)); s.node('Cable'); line(s, 'Cable/Loop', 6.); line(s, 'Cable/Tether', 6.)
+    for i, x in enumerate((184, 756)): s.pic(f'Cable/Wheel{i}', 'art/shared/pulley.png', (x, 1160), .72, corner=False)
+    s.pic('Cable/Capstan', 'art/level_112/wheel.png', (470, 1140), .40, corner=False); s.pic('Cable/Clamp', 'art/level_111/collar.png', (236, 1152), .66, corner=False)
+    for i, (x, y) in enumerate(((164, 1180), (374, 1076), (566, 1076), (776, 1180))): s.pic(f'Light/CleatGlow{i}', 'art/shared/glow_soft.png', (x, y - 16), .66, 'add', corner=False); s.pic(f'Cable/Cleat{i}', 'art/level_117/cleat.png', (x, y), offset=(-15, -33))
+    s.rope('Cable/HangLeft', (196, 704), 90, tex='art/shared/rope.png'); s.rope('Cable/HangRight', (276, 704), 90, tex='art/shared/rope.png')
+    s.node('Treasure'); s.treasure(434, 1076, .235); s.node('Heroes'); s.node('Steam'); explorers(s, 88, 853, 1180, .38, 150.); s.node('Pins'); s.node('Front'); s.save()
+
+
+def board_118():
+    s = Scene(118, gate_pins=['north', 'south', 'exit', 'cart', 'catch', 'floor'], pin_scales=dict(north=.56, south=.56, key=.60, rocks=.60, bell=.58, cart=.50, catch=.50, exit=.60, floor=.52), gate_slot_y=230., ledge_y=1326., treasure_x=196., gate_lift=420., coins_at=coins(58, 1326, .30))
+    s.node('Scenery'); s.pic('Scenery/Hall', 'art/level_118/hall.png', (0, 170), mat=None); s.light([(490, 1040, 170), (420, 1200, 130), (128, 622, 150), (676, 618, 130), (842, 832, 150), (214, 1168, 140)]); s.pic('Light/KeyBeam', 'art/shared/key_beam.png', (110, 236), mat='add')
+    s.node('Trap')
+    for i in range(3): s.pic(f'Trap/Plank{i}', 'art/level_115/road.png', (458 + 32 * i, 1341), corner=False, region_enabled=True, region_rect=f'Rect2({32 * i}, 0, 32, 58)')
+    s.rope('Scenery/BellChain', (216, 846), 40, .8); s.pic('Scenery/Bell', 'art/level_109/bell.png', (216, 872), .66, offset=(-75, -6))
+    s.node('Links'); line(s, 'Links/KeyLine', 6.); line(s, 'Links/PlateLine', 6.)
+    for i, (x, y) in enumerate(((104, 1096), (268, 1096), (300, 1066), (790, 1066))): s.pic(f'Links/Turn{i}', 'art/shared/pulley.png', (x, y), .62, corner=False)
+    s.clip('Doorway', 240, 1118, 346, 1330); s.pic('Doorway/DoorwayInside/Door', 'art/level_14/door.png', (276, 1124), (.86, .49))
+    s.pic('Links/Lockbox', 'art/level_118/lockbox.png', (104, 760), .86, offset=(-31, -57)); s.pic('Links/Pedal', 'art/level_114/treadle.png', (676, 742), (.72, 1.), offset=(-62, -4)); s.pic('Links/BrakeRod', 'art/level_106/latch.png', (652, 868), (.8, 3.7), corner=False)
+    s.pic('Links/Plate', 'art/level_114/treadle.png', (790, 962), (.86, 1.), offset=(-62, -4)); s.pic('Links/Hook', 'art/level_106/latch.png', (850, 979), 1.25, offset=(-9, -36), rotation=1.5708)
+    [s.pic(f'Links/LiftTurn{i}', 'art/shared/pulley.png', (x, 384), .62, corner=False) for i, x in enumerate((394, 586))]; s.node('Lift', position=(490, 512)); s.rope('Lift/ChainLeft', (-96, 4), 900, scale=(.9, -.9)); s.rope('Lift/ChainRight', (96, 4), 900, scale=(.9, -.9)); s.pic('Lift/LeafLeft', 'art/level_111/leaf.png', (-105, -14), (.94, 1.)); s.pic('Lift/LeafRight', 'art/level_111/leaf.png', (105, -14), (-.94, 1.))
+    s.pic('Rock', 'art/level_15/boulder_2.png', (790, 454), .58, corner=False); cart(s, 'Cart', 668, 980, .72)
+    s.node('Treasure'); s.treasure(58, 1326, .30); s.pic('Treasure/KeyGlow', 'art/shared/glow_soft.png', (0, 0), .62, 'add'); s.pic('Treasure/Key', 'art/level_14/key.png', (216, 426), .62, corner=False)
+    s.node('Heroes'); s.node('Steam'); explorers(s, 440, 540, 512, .36, 170.); s.node('Pins'); s.node('Front'); s.save()
+
+
+def crusher(s, x, y, top, stone):
+    """The plate of level 5 hung upside down on its rack, the wheel that lets it down and the stone that can jam it."""
+    s.script('Crusher', 'scripts/crusher.gd', position=(x, y)); s.pic('Crusher/Rack', 'art/level_14/rod.png', (13, top - y), ((y - top + 20) / 300., .36), rotation=1.5708); s.pic('Crusher/Plate', 'art/level_14/press.png', (87, 0), .40, rotation=1.5708)
+    s.pic('Crusher/Gear', 'art/level_14/gear.png', (52, -66), .36, corner=False); s.pic('Crusher/Stone', 'art/level_14/stone.png', (62, stone - y), .27, corner=False)
+
+
+def board_119():
+    s = Scene(119, gate_pins=['gate', 'raft', 'chain'], pin_scales=dict(stop=.60, raft=.56, chain=.56, fuse=.56, flood=.60, gate=.60, key=.58, lift=.56, drain=.60), gate_slot_y=600., ledge_y=1180., treasure_x=726., gate_lift=420., coins_at=coins(792, 640, .27))
+    s.node('Scenery'); s.pic('Scenery/Hall', 'art/level_119/hall.png', (0, 170), mat=None); s.pic('Scenery/Tank', 'art/level_108/tank.png', (90, 354), (216 / 259., .96), 'tank:level=1.0'); s.light([(92, 1026, 140), (515, 936, 180), (364, 498, 120), (700, 1036, 120), (840, 552, 110)]); s.pic('Light/FlameGlow', 'art/shared/glow_soft.png', (520, 410), .8, 'add', corner=False); s.pic('Light/KeyBeam', 'art/shared/key_beam.png', (622, 186), mat='add')
+    s.node('Masonry'); s.pic('Masonry/PulleyTop', 'art/shared/pulley.png', (620, 650), corner=False); dock_parts(s, 264, 655, 620, 650, 884, (297, 512)); s.pic('Drop/DropInside/Raft/Strap', 'art/level_108/strap.png', (-80, -100)); s.pic('Flow/Seal', 'art/level_119/seal.png', (266, 566), .86, offset=(-5, -9)); pool(s, 'Flow/Stuck', [(270, 512), (322, 512), (322, 562), (270, 562)])
+    s.node('Clock'); s.pic('Clock/Anvil', 'art/level_113/anvil.png', (524, 418), .8, corner=False); s.node('Clock/Barrels'); s.pic('Clock/Barrels/Barrel', 'art/level_113/barrel.png', (590, 540), .92, corner=False)
+    s.node('Clock/Cord', 'Line2D', width=8., texture=s.res('art/level_113/cord.png'), texture_mode=1, joint_mode=2, texture_repeat=2)
+    s.node('Clock/Drum', position=(426, 420), scale=(.66, .66))
+    for i in range(5): a = math.radians(-36 - 72 * i); s.pic(f'Clock/Drum/Tooth{i}', 'art/level_113/tooth.png', (86 * math.cos(a), 86 * math.sin(a)), offset=(-26, -46), rotation=a + math.pi / 2)
+    s.pic('Clock/Drum/Wheel', 'art/level_113/drum.png', (0, 0), corner=False); burning(s, 'Clock/Flame', (520, 410))
+    crusher(s, 144, 862, 566, 626)
+    [s.pic(f'Masonry/LiftTurn{i}', 'art/shared/pulley.png', (x, 336), .56, corner=False) for i, x in enumerate((673, 781))]; s.node('Lift', position=(727, 1180)); s.rope('Lift/ChainLeft', (-54, 4), 1000, scale=(.8, -.8)); s.rope('Lift/ChainRight', (54, 4), 1000, scale=(.8, -.8)); s.pic('Lift/LeafLeft', 'art/level_111/leaf.png', (-64, -10), (.57, .8)); s.pic('Lift/LeafRight', 'art/level_111/leaf.png', (64, -10), (-.57, .8)); s.pic('Lift/Collar', 'art/level_111/collar.png', (54, -350), .9, corner=False)
+    s.node('Treasure'); s.treasure(792, 640, .27, True); s.pic('Treasure/KeyGlow', 'art/shared/glow_soft.png', (0, 0), .62, 'add'); s.pic('Treasure/Key', 'art/level_14/key.png', (727, 362), .60, corner=False)
+    s.node('Heroes'); s.node('Steam'); s.hero(140, 1180, .42, 165.); s.node('Pins'); s.node('Front'); s.save()
+
+
+def board_120():
+    s = Scene(120, gate_pins=['partner', 'scout', 'bridge'], pin_scales=dict(stop=.58, bait=.58, cage=.58, lava=.56, water=.56, scout=.58, key=.58, partner=.56, winch=.56, bridge=.52, spill=.56), gate_slot_y=820., ledge_y=1200., treasure_x=720., gate_lift=420., coins_at=coins(740, 464, .27), award_at=(470., 700.))
+    s.node('Lair'); s.pic('Lair/PenWall', 'art/level_120/pen.png', (270, 1000), mat=None); s.node('Lair/Stage'); s.node('Scenery')
+    s.pic('Scenery/Hall', 'art/level_120/hall.png', (0, 170), mat=None); s.light([(92, 1048, 130), (302, 962, 140), (587, 884, 150), (830, 1068, 130), (728, 888, 120), (476, 1094, 100)]); s.pic('Light/Dawn', 'art/shared/glow_soft.png', (781, 420), 2.6, 'add', corner=False, modulate=(.34, .20, .10, 1.)); s.pic('Light/ChannelGlow', 'art/shared/glow_soft.png', (587, 580), 1.7, 'add', corner=False)
+    s.pic('Scenery/Door', 'art/level_109/bars.png', (274, 598), .60); [s.pic(f'Scenery/WinchTurn{i}', 'art/shared/pulley.png', (x, 356), .56, corner=False) for i, x in enumerate((703, 859))]
+    s.node('Gap'); s.pic('Gap/Trap', 'art/level_113/bed.png', (517, 1268), (.73, .9)); s.pic('Gap/Crust', 'art/level_102/bridge.png', (513, 1187), (.545, .84), 'cooling_rock:heat_map=art/level_102/bridge_heat.png', visible=False); s.pic('Gap/Plug', 'art/level_102/bridge.png', (512, 520), (.615, .92), 'cooling_rock:heat_map=art/level_102/bridge_heat.png', visible=False)
+    s.pic('Gap/WaterTank', 'art/level_108/tank.png', (512, 350), (150 / 259., .66), 'tank:level=1.0'); s.pic('Gap/LavaTank', 'art/level_102/lava.png', (512, 520), (150 / 244., .80), 'tank:level=1.0|swell=1.2')
+    stream(s, 'Gap/LavaFall', 587, 616, 56, 640, lava=True); stream(s, 'Gap/WaterFall', 587, 446, 44, 750); pool(s, 'Gap/Trough', [(521, 1186), (640, 1186), (640, 1270), (521, 1270)], lava=True, swell=1.2)
+    s.pic('Gap/Pipe', 'art/level_113/vent.png', (781, 1366), (.62, -.56), offset=(-48, 0)); stream(s, 'Gap/Jet', 781, 1230, 60, 230, rotation=math.pi, narrow=1.3)
+    s.node('Road'); s.script('Road/Beast', 'scripts/beast.gd', position=(356, 1212), scale=(.35, .35)); s.pic('Road/Beast/BeastShadow', 'art/shared/glow_soft.png', (-190, -22), (3., .26), None, modulate=(0., 0., 0., .8)); s.pic('Road/Beast/Tail', 'art/level_109/tail.png', (302, -22), offset=(0, -55)); s.script('Road/Beast/Crocodile', 'scripts/crocodile.gd')
+    s.node('Catch', position=(362, 498)); s.rope('Catch/Line', (0, -78), 40, tex='art/shared/rope.png', scale=(.75, 1.)); s.pic('Catch/Fish', 'art/level_109/fish.png', (0, 0), .60, corner=False, rotation=-1.5708)
+    crusher(s, 146, 916, 652, 718)
+    s.node('Winch', position=(781, 1200)); s.rope('Winch/ChainLeft', (-78, 4), 1000, scale=(.8, -.8)); s.rope('Winch/ChainRight', (78, 4), 1000, scale=(.8, -.8)); s.pic('Winch/Car', 'art/level_120/car.png', (-86, -7), (.977, 1.)); s.pic('Winch/Collar', 'art/level_111/collar.png', (78, -300), .8, corner=False)
+    s.pic('Chute', 'art/level_120/chute.png', (867, 756), offset=(-77, -12))
+    s.node('Treasure'); s.treasure(740, 464, .27, True); s.pic('Treasure/KeyGlow', 'art/shared/glow_soft.png', (0, 0), .62, 'add'); s.pic('Treasure/Key', 'art/level_14/key.png', (820, 640), .56, corner=False)
+    s.node('Heroes'); s.node('Steam'); s.hero(196, 1200, .36, 175.); s.hero(88, 1200, .36, 175., 'Explorer', 'explorer', 'ExplorerGlow', 'ExplorerShadow'); s.node('Pins'); s.node('Front'); s.save()
 
 
 def board_111():

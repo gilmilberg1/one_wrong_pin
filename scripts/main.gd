@@ -159,6 +159,7 @@ func _load_board() -> void:
 	board.won.connect(_finished)
 	board.lost.connect(_hud.show_loss)
 	_hud.set_level(position_in_campaign)
+	_hud.set_award(board.award_at)
 	_fit()
 
 
