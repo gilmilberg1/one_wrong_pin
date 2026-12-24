@@ -18,6 +18,12 @@ const LOSS_TEXT := {
 	"one_way_gate_without_key": "LOCKED OUT",
 	"troll": "NOBODY PASSES",
 	"bridge_collapsed": "NO WAY ACROSS",
+	"runaway_cart": "THE CART GOT AWAY",
+	"unweighted_bridge": "TOO LIGHT ON THAT END",
+	"span_dropped": "NOTHING HOLDS IT NOW",
+	"overheated_landing": "HOT LANDING",
+	"landing_flooded": "A POOL OF LAVA",
+	"landing_buried": "BURIED TREASURE",
 }
 
 ## Grid of positions on the pause screen, in art units.

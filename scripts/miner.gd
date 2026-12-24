@@ -8,21 +8,9 @@ signal arrived
 
 enum Mood { SCARED, ALARM, RELIEF, CALM, HAPPY, SAD, SOOTY, SHOUT }
 
-const ART := "res://art/shared/miner/"
 const ACTOR := preload("res://shaders/actor.gdshader")
 ## Board size of one painted pixel on the crocodile board.
 const SIZE := 0.478
-## Texture point that sits on the ground at the node position.
-const FEET := Vector2(158.0, 368.0)
-const HIPS := Vector2(150.0, 280.0)
-const NECK := Vector2(148.0, 178.0)
-const SHOULDER_L := Vector2(98.0, 190.0)
-const ELBOW_L := Vector2(86.0, 240.0)
-const SHOULDER_R := Vector2(246.0, 184.0)
-const BOOT_L := Vector2(98.0, 330.0)
-const BOOT_R := Vector2(212.0, 328.0)
-const STRIDE := 41.0
-
 ## Pose of each mood: crouch and lean of the body, head turn, arms from 0 at the
 ## chest to 1 overhead, brows, lids, gaze, mouth and how much he trembles.
 const POSES := {
@@ -40,6 +28,41 @@ const POSES := {
 @export var size := SIZE
 ## How fast he walks, in board units per second.
 @export var pace := 178.0
+
+## Where the painted parts join, in texture pixels. Someone else with the same
+## skeleton brings other pictures and other numbers. See explorer.gd.
+var folder := "res://art/shared/miner/"
+## Texture point that sits on the ground at the node position.
+var feet := Vector2(158.0, 368.0)
+var hips := Vector2(150.0, 280.0)
+var neck := Vector2(148.0, 178.0)
+var shoulder_l := Vector2(98.0, 190.0)
+var elbow_l := Vector2(86.0, 240.0)
+var shoulder_r := Vector2(246.0, 184.0)
+## Where the raised far arm starts.
+var raised_at := Vector2(226.0, 192.0)
+var boot_l := Vector2(98.0, 330.0)
+var boot_r := Vector2(212.0, 328.0)
+var stride := 41.0
+## How much closer the boots stand while he walks.
+var gait := 26.0
+## The trousers bend between these rows, and part into two legs between these columns.
+var knee_rows := Vector2(276.0, 322.0)
+var leg_columns := Vector2(140.0, 172.0)
+var eye_l_at := Vector2(160.0, 111.0)
+var eye_r_at := Vector2(188.6, 100.4)
+var eye_r_turn := 0.35
+var eye_l_radius := Vector2(10.6, 10.4)
+var eye_r_radius := Vector2(6.6, 6.0)
+var eye_l_look := {"pupil_radius": 4.7}
+var eye_r_look := {"pupil_radius": 3.2, "outline": 1.0}
+var lid_color := Color(0.86, 0.50, 0.36)
+var mouths_at := Vector2(166.0, 124.0)
+var sweat_at := Vector2(140.0, 122.0)
+## The helmet inside its picture, for when it flies off.
+var helmet_rect := Rect2(60, 8, 160, 158)
+## The lamp above the boots.
+var lamp_at := Vector2(172.0, 42.0)
 
 var mood := Mood.SCARED
 ## 0 is a dark lamp, 1 is lit.
@@ -100,50 +123,50 @@ func _ready() -> void:
 	scale = Vector2.ONE * size
 	add_child(_figure)
 	_figure.add_child(_pack)
-	_legs.build(_paint("legs"), 13, 18, FEET, _leg_weight)
+	_legs.build(_paint("legs"), 13, 18, feet, _leg_weight)
 	_figure.add_child(_legs)
 	_figure.add_child(_body)
-	_part(_pack, "pack", HIPS)
-	_raised_r.position = Vector2(226.0, 192.0) - HIPS
+	_part(_pack, "pack", hips)
+	_raised_r.position = raised_at - hips
 	_raised_r.scale = Vector2(-0.94, 0.94)
 	_body.add_child(_raised_r)
-	_raised_fore.position = ELBOW_L - SHOULDER_L
+	_raised_fore.position = elbow_l - shoulder_l
 	_raised_r.add_child(_raised_fore)
-	_part(_raised_fore, "forearm_l", ELBOW_L)
-	_part(_raised_r, "sleeve_l", SHOULDER_L)
-	_part(_body, "torso", HIPS)
-	_head.position = NECK - HIPS
+	_part(_raised_fore, "forearm_l", elbow_l)
+	_part(_raised_r, "sleeve_l", shoulder_l)
+	_part(_body, "torso", hips)
+	_head.position = neck - hips
 	_body.add_child(_head)
-	_part(_head, "head", NECK)
+	_part(_head, "head", neck)
 	for mouth: String in ["fear", "grin", "sad", "oh"]:
-		var sprite := _part(_head, "mouth_" + mouth, NECK)
+		var sprite := _part(_head, "mouth_" + mouth, neck)
 		if mouth != "fear":
-			sprite.position += Vector2(166.0, 124.0)
+			sprite.position += mouths_at
 		sprite.visible = mouth == "fear"
 		_mouths[mouth] = sprite
-	_eye_l.setup(Vector2(10.6, 10.4), {"pupil_radius": 4.7})
-	_eye_l.position = Vector2(160.0, 111.0) - NECK
+	_eye_l.setup(eye_l_radius, eye_l_look)
+	_eye_l.position = eye_l_at - neck
 	_head.add_child(_eye_l)
-	_eye_r.setup(Vector2(6.6, 6.0), {"pupil_radius": 3.2, "outline": 1.0})
-	_eye_r.position = Vector2(188.6, 100.4) - NECK
-	_eye_r.rotation = 0.35
+	_eye_r.setup(eye_r_radius, eye_r_look)
+	_eye_r.position = eye_r_at - neck
+	_eye_r.rotation = eye_r_turn
 	_head.add_child(_eye_r)
-	_brow_l = _part(_head, "brow_l", NECK)
-	_brow_r = _part(_head, "brow_r", NECK)
+	_brow_l = _part(_head, "brow_l", neck)
+	_brow_r = _part(_head, "brow_r", neck)
 	_drop = Sprite2D.new()
 	_drop.texture = _paint("sweat")
 	_drop.scale = Vector2.ONE * 0.9
 	_head.add_child(_drop)
-	_helmet = _part(_head, "helmet", NECK)
-	_arm_r.position = SHOULDER_R - HIPS
+	_helmet = _part(_head, "helmet", neck)
+	_arm_r.position = shoulder_r - hips
 	_body.add_child(_arm_r)
-	_part(_arm_r, "arm_r", SHOULDER_R)
-	_arm_l.position = SHOULDER_L - HIPS
+	_part(_arm_r, "arm_r", shoulder_r)
+	_arm_l.position = shoulder_l - hips
 	_body.add_child(_arm_l)
-	_fore_l.position = ELBOW_L - SHOULDER_L
+	_fore_l.position = elbow_l - shoulder_l
 	_arm_l.add_child(_fore_l)
-	_part(_fore_l, "forearm_l", ELBOW_L)
-	_part(_arm_l, "sleeve_l", SHOULDER_L)
+	_part(_fore_l, "forearm_l", elbow_l)
+	_part(_arm_l, "sleeve_l", shoulder_l)
 	_now = POSES[mood].duplicate()
 	feel(mood)
 	_apply()
@@ -199,13 +222,18 @@ func is_walking() -> bool:
 
 ## Board position of the helmet lamp.
 func lamp_position() -> Vector2:
-	return _head.global_transform * (Vector2(172.0, 42.0) - NECK)
+	return _head.global_transform * (lamp_at - neck)
 
 
-static func _paint(art: String) -> Texture2D:
-	if not _art.has(art):
-		_art[art] = load(ART + art + ".png")
-	return _art[art]
+func helmet_art() -> Texture2D:
+	return _paint("helmet")
+
+
+func _paint(art: String) -> Texture2D:
+	var path := folder + art + ".png"
+	if not _art.has(path):
+		_art[path] = load(path)
+	return _art[path]
 
 
 func _part(parent: Node2D, art: String, pivot: Vector2) -> Sprite2D:
@@ -223,8 +251,8 @@ func _part(parent: Node2D, art: String, pivot: Vector2) -> Sprite2D:
 
 ## Weights of the trousers and boots: left boot, right boot, hips.
 func _leg_weight(p: Vector2) -> Color:
-	var low := smoothstep(276.0, 322.0, p.y)
-	var side := smoothstep(140.0, 172.0, p.x)
+	var low := smoothstep(knee_rows.x, knee_rows.y, p.y)
+	var side := smoothstep(leg_columns.x, leg_columns.y, p.x)
 	return Color(low * (1.0 - side), low * side, 1.0 - low, 0.0)
 
 
@@ -253,7 +281,7 @@ func _step_walk(delta: float) -> void:
 	if moving:
 		var step := pace * delta
 		position.x = move_toward(position.x, _goal, step)
-		_phase += step / size / STRIDE * 0.5 * PI
+		_phase += step / size / stride * 0.5 * PI
 		if is_equal_approx(position.x, _goal):
 			_goal = INF
 			arrived.emit()
@@ -292,21 +320,21 @@ func _apply() -> void:
 	# Boots: half a cycle on the ground moving back, half a cycle swinging ahead.
 	var left := _foot(_phase)
 	var right := _foot(_phase + PI)
-	var narrow := 26.0 * _walk
+	var narrow := gait * _walk
 	var air := minf(0.0, _hop)
-	_legs.pose(0, BOOT_L - FEET, left.z * _walk, Vector2(narrow + left.x * _walk, left.y * _walk))
-	_legs.pose(1, BOOT_R - FEET, right.z * _walk, Vector2(-narrow + right.x * _walk, right.y * _walk))
+	_legs.pose(0, boot_l - feet, left.z * _walk, Vector2(narrow + left.x * _walk, left.y * _walk))
+	_legs.pose(1, boot_r - feet, right.z * _walk, Vector2(-narrow + right.x * _walk, right.y * _walk))
 	var drop: float = _now.drop + breath * 1.3 - _walk * (5.0 + bob * 7.0) + _squash * 34.0
-	var body_at := HIPS - FEET + Vector2(0.0, drop) + tremble
+	var body_at := hips - feet + Vector2(0.0, drop) + tremble
 	_body.position = body_at
 	_body.rotation = _now.lean + _walk * (0.05 + swing * 0.035)
-	_legs.pose(2, HIPS - FEET, _body.rotation * 0.5, Vector2(0.0, drop) + tremble)
+	_legs.pose(2, hips - feet, _body.rotation * 0.5, Vector2(0.0, drop) + tremble)
 	_pack.position = body_at + Vector2(-_walk * 1.5, absf(_pack_angle) * 9.0)
 	_pack.rotation = _body.rotation + _pack_angle
 	_figure.position.y = air
 	_figure.scale = Vector2((1.0 + _squash * 0.16) * _flat(facing), 1.0 - _squash * 0.16)
 	_head.rotation = _now.head - _walk * swing * 0.03 + breath * 0.008 + _squash * 0.10
-	_head.position = NECK - HIPS + Vector2(tremble.x * 0.7 + 6.0 * (1.0 - look), breath * 0.8 + _squash * 7.0)
+	_head.position = neck - hips + Vector2(tremble.x * 0.7 + 6.0 * (1.0 - look), breath * 0.8 + _squash * 7.0)
 	_head.scale = Vector2(_flat(look), 1.0)
 	# Arms: fists at the chest, or thrown up with the forearm pointing at the sky.
 	var arms: float = _now.arms
@@ -337,10 +365,10 @@ static func _flat(side: float) -> float:
 func _foot(phase: float) -> Vector3:
 	var t := fposmod(phase, TAU) / PI
 	if t < 1.0:
-		return Vector3(lerpf(STRIDE, -STRIDE, t), 0.0, 0.0)
+		return Vector3(lerpf(stride, -stride, t), 0.0, 0.0)
 	t -= 1.0
 	var eased := t * t * (3.0 - 2.0 * t)
-	return Vector3(lerpf(-STRIDE, STRIDE, eased), -sin(t * PI) * 21.0, sin(t * TAU) * 0.30)
+	return Vector3(lerpf(-stride, stride, eased), -sin(t * PI) * 21.0, sin(t * TAU) * 0.30)
 
 
 func _face() -> void:
@@ -354,13 +382,13 @@ func _face() -> void:
 		eye.put("bend", _now.bend)
 		eye.put("under", _now.under)
 		eye.swell(1.0 + soot * 0.22)
-		eye.put("lid_color", Color(0.86, 0.50, 0.36).lerp(Color(0.24, 0.21, 0.20), soot))
+		eye.put("lid_color", lid_color.lerp(Color(0.24, 0.21, 0.20), soot))
 	var brow: float = _now.brow
-	_brow_l.position = -NECK + Vector2(0.0, brow * 0.7)
-	_brow_r.position = -NECK + Vector2(0.0, brow * 0.35)
+	_brow_l.position = -neck + Vector2(0.0, brow * 0.7)
+	_brow_r.position = -neck + Vector2(0.0, brow * 0.35)
 	# One drop of sweat slides down the temple while he is afraid.
 	var afraid := smoothstep(0.3, 0.6, _now.shake) * (1.0 - soot)
 	var slide := fposmod(_time * 0.42, 1.0)
-	_drop.position = Vector2(140.0 + slide * 3.0, 122.0 + slide * slide * 26.0) - NECK
+	_drop.position = sweat_at + Vector2(slide * 3.0, slide * slide * 26.0) - neck
 	_drop.modulate.a = afraid * smoothstep(0.0, 0.15, slide) * (1.0 - smoothstep(0.8, 1.0, slide))
 	_drop.scale = Vector2(0.8, 0.8 + slide * 0.25)

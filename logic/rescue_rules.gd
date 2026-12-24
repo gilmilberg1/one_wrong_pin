@@ -12,7 +12,10 @@ const PINS := {
 	15: ["rocks", "bridge", "gate"],
 	16: ["water", "lava", "water_in", "water_out", "lava_in", "lava_out",
 		"basin", "drain", "hero", "chest"],
-	17: ["water", "lava", "left", "right"]
+	17: ["water", "lava", "left", "right"],
+	106: ["brake", "ore", "gate", "axle"],
+	108: ["raft", "anchor", "water", "gate", "drain"],
+	109: ["bait", "cage", "gate", "hatch"]
 }
 
 ## Return a fresh state. A terminal status freezes all future input.
@@ -69,6 +72,39 @@ static func apply_pin(previous: Dictionary, pin: String) -> Dictionary:
 			if "water" not in p:
 				return _loss(s, "overheated_landing")
 			if "left" in p and "right" in p:
+				s.status = "won"
+		106:
+			# The loaded cart levels the bridge, and only the catch can hold it.
+			if "axle" in p:
+				return _loss(s, "span_dropped")
+			if pin == "ore" and "brake" not in p:
+				return _loss(s, "runaway_cart")
+			if pin == "gate":
+				if "ore" not in p:
+					return _loss(s, "unweighted_bridge")
+				s.status = "won"
+		108:
+			# One surge only. It has to find the raft and the boom in place.
+			if "drain" in p:
+				return _loss(s, "drained_lock")
+			if pin == "water":
+				if "raft" not in p:
+					return _loss(s, "wasted_surge")
+				if "anchor" not in p:
+					return _loss(s, "raft_escaped")
+			if pin == "gate":
+				if "water" not in p:
+					return _loss(s, "missed_the_deck")
+				s.status = "won"
+		109:
+			# The fish draws the crocodile in, only the door keeps it there.
+			if "hatch" in p:
+				return _loss(s, "open_hatch")
+			if pin == "cage" and "bait" not in p:
+				return _loss(s, "empty_cage")
+			if pin == "gate":
+				if "cage" not in p:
+					return _loss(s, "distracted_crocodile" if "bait" in p else "free_crocodile")
 				s.status = "won"
 	return s
 

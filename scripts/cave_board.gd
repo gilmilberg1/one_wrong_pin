@@ -5,7 +5,6 @@ extends Board
 ## holds its choreography.
 
 const ACTOR := preload("res://shaders/actor.gdshader")
-const HELMET := preload("res://art/shared/miner/helmet.png")
 
 ## Ground he walks on.
 @export var ledge_y := 1326.0
@@ -31,13 +30,18 @@ func _process(delta: float) -> void:
 	var flicker := 0.94 + 0.06 * sin(_clock * 6.3) * sin(_clock * 3.1)
 	_rays.modulate = Color.WHITE * (_rays_gain * (0.92 + 0.08 * sin(_clock * 1.4)))
 	var lamp := _miner.lamp * flicker if _miner.visible else 0.0
-	_lamp_glow.modulate = Color(0.5, 0.29, 0.12) * lamp
-	var times := _miner.size / Miner.SIZE
-	_lamp_glow.scale = Vector2.ONE * 0.8 * times
-	_lamp_glow.position = _miner.position + Vector2(8.0 * _miner.look * _miner.facing, -156.0) * times - _lamp_glow.texture.get_size() * _lamp_glow.scale * 0.5
-	_miner_shadow.scale = Vector2(0.5, 0.1) * times
-	_miner_shadow.position = Vector2(_miner.position.x, ledge_y) + Vector2(-65.0, -10.0) * times
-	_miner_shadow.visible = _miner.visible
+	_accompany(_miner, _lamp_glow, _miner_shadow, lamp)
+
+
+## Keep the light of a helmet and the shadow under the boots with their owner.
+func _accompany(who: Miner, glow: Sprite2D, shadow: Sprite2D, lamp: float) -> void:
+	glow.modulate = Color(0.5, 0.29, 0.12) * lamp
+	var times := who.size / Miner.SIZE
+	glow.scale = Vector2.ONE * 0.8 * times
+	glow.position = who.position + Vector2(8.0 * who.look * who.facing, -156.0) * times - glow.texture.get_size() * glow.scale * 0.5
+	shadow.scale = Vector2(0.5, 0.1) * times
+	shadow.position = Vector2(who.position.x, ledge_y) + Vector2(-65.0, -10.0) * times
+	shadow.visible = who.visible
 
 
 ## Pull the gate up behind the stone above it.
@@ -66,18 +70,18 @@ func _find_treasure() -> void:
 
 
 ## His helmet flies off, bounces and rocks to a stop with its lamp flickering.
-func _toss_helmet(from: Vector2, to_x: float, height := 60.0) -> void:
+func _toss_helmet(from: Vector2, to_x: float, height := 60.0, who := _miner) -> void:
 	var hat := Sprite2D.new()
-	hat.texture = HELMET
+	hat.texture = who.helmet_art()
 	hat.region_enabled = true
-	hat.region_rect = Rect2(60, 8, 160, 158)
-	hat.scale = Vector2.ONE * _miner.size
+	hat.region_rect = who.helmet_rect
+	hat.scale = Vector2.ONE * who.size
 	hat.position = from
 	var look := ShaderMaterial.new()
 	look.shader = ACTOR
 	hat.material = look
 	_front.add_child(hat)
-	var rest := ledge_y - 50.0 * _miner.size
+	var rest := ledge_y - 50.0 * who.size
 	var tween := create_tween()
 	tween.tween_property(hat, "position:y", from.y - height, 0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tween.tween_property(hat, "position:y", rest, 0.40).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)

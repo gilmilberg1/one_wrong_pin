@@ -186,3 +186,86 @@ def preview(layers, y0=0, y1=H, vista=True, gamma=.8):
         v = load('art/shared/vista.png'); c[176:1441] = v[..., :3] * v[..., 3:] / 255
     for rgb, a in layers: c = c * (1 - a[..., None]) + rgb * a[..., None]
     cv2.imwrite(path, np.clip(255 * (np.clip(c, 0, 255) / 255) ** gamma, 0, 255).astype(np.uint8)[y0:y1])
+
+
+def mix(im, new, m):
+    """Lay new over im with a mask."""
+    return im * (1 - m[..., None]) + new * m[..., None]
+
+
+def mirror(img, axis):
+    """The whole picture flipped around a vertical line."""
+    return img[:, np.clip(np.round(axis * 2 - np.arange(W)), 0, W - 1).astype(int)]
+
+
+def courses(strength=1.05):
+    """Endless painted brick courses taken from the crusher's hall, mean about 1."""
+    p = ref(14)[902:1094, 324:566]; d = p.mean(2) / cv2.GaussianBlur(p.mean(2), (0, 0), 26); d = np.vstack([np.hstack([d, d[:, ::-1]]), np.hstack([d, d[:, ::-1]])[::-1]])
+    ty, tx = np.mgrid[0:H, 0:W]; return (1 + (d[(ty - 902) % d.shape[0], (tx - 324) % d.shape[1]] - 1) * strength)[..., None]
+
+
+def ribbon(path, strip, width, mirror_repeat=True, step=.5):
+    """Bend a painted strip along a path. strip runs left to right, its rows lie
+    across the path. Returns colour, alpha and the distance along the path."""
+    p = np.array(path, float); seg = np.hypot(*np.diff(p, axis=0).T); s = np.r_[0, np.cumsum(seg)]
+    n = int(s[-1] / step) + 1; t = np.linspace(0, s[-1], n)
+    q = np.stack([np.interp(t, s, p[:, 0]), np.interp(t, s, p[:, 1])], 1)
+    k = max(int(6 / step), 1)      # round the corners a little
+    if n > 6 * k:
+        e = np.pad(q, ((k, k), (0, 0)), mode='reflect', reflect_type='odd'); q = np.stack([np.convolve(e[:, i], np.ones(2 * k + 1) / (2 * k + 1), 'valid') for i in (0, 1)], 1)
+    d = np.gradient(q, axis=0); d /= np.maximum(np.hypot(d[:, 0], d[:, 1]), 1e-9)[:, None]
+    from scipy.spatial import cKDTree
+    x0, y0 = np.maximum(q.min(0) - width, 0).astype(int); x1, y1 = np.minimum(q.max(0) + width + 1, [W, H]).astype(int)
+    Y, X = np.mgrid[y0:y1, x0:x1].astype(float); dist, i = cKDTree(q).query(np.stack([X.ravel(), Y.ravel()], 1)); i = i.reshape(X.shape)
+    off = np.stack([X, Y], 2) - q[i]; along = t[i] + (off * d[i]).sum(2); across = d[i][..., 0] * off[..., 1] - d[i][..., 1] * off[..., 0]
+    h, w = strip.shape[:2]; k = h / width; u = along * k
+    if mirror_repeat:
+        u = np.mod(u, 2 * w); u = np.where(u >= w, 2 * w - 1 - u, u)
+    v = (across / width + .5) * h - .5
+    c = cv2.remap(strip.astype(np.float32), np.clip(u, 0, w - 1).astype(np.float32), np.clip(v, 0, h - 1).astype(np.float32), cv2.INTER_AREA if k > 1.5 else cv2.INTER_CUBIC).astype(float)
+    a = np.clip(width / 2 - np.abs(across) + .5, 0, 1) * np.clip(along + .5, 0, 1) * np.clip(s[-1] - along + .5, 0, 1)
+    C, A, S = np.zeros((H, W, strip.shape[2])), np.zeros((H, W)), np.zeros((H, W)); C[y0:y1, x0:x1] = c; A[y0:y1, x0:x1] = a; S[y0:y1, x0:x1] = along / s[-1]
+    return C, A, S
+
+
+def curve(points, n=60):
+    """A smooth path through the given points."""
+    from scipy.interpolate import splprep, splev
+    p = np.array(points, float); t, _ = splprep([p[:, 0], p[:, 1]], s=0, k=min(3, len(p) - 1)); return np.stack(splev(np.linspace(0, 1, n), t), 1)
+
+
+def iron(length=430):
+    """The riveted dark iron plate of the press, lying down: rows across, columns along."""
+    s = ref(14); c = s[840:1319, 200:237].copy(); c[425:] = c[361:415][:54]
+    return np.rot90(c, 1)[:, ::-1][:, :length].copy()
+
+
+def unroll(img, path, width):
+    """The opposite of ribbon: a painted band along a path as a straight strip."""
+    p = curve(path, 400); s = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]; n = int(s[-1]); t = np.arange(n)
+    q = np.stack([np.interp(t, s, p[:, 0]), np.interp(t, s, p[:, 1])], 1); d = np.gradient(q, axis=0); d /= np.hypot(d[:, 0], d[:, 1])[:, None]
+    v = np.arange(width) - (width - 1) / 2.; x = q[None, :, 0] - v[:, None] * d[None, :, 1]; y = q[None, :, 1] + v[:, None] * d[None, :, 0]
+    return cv2.remap(img.astype(np.float32), x.astype(np.float32), y.astype(np.float32), cv2.INTER_CUBIC).astype(float)
+
+
+def chain(length, width=13., seed=2):
+    """A hanging chain in the bronze of the painted ones: one link flat, one on edge."""
+    k = 4; w = int(width + 6); h = int(length); Y, X = np.mgrid[0:h * k, 0:w * k] / float(k); X = X - w / 2.; pitch = width * 1.22; L, r = width * 1.62, width * .17
+    c = np.zeros(Y.shape + (3,)); a = np.zeros(Y.shape); n = fbm(h * k // 4 + 1, w * k // 4 + 1, 5, seed); n = cv2.resize(n, (w * k, h * k))
+    def metal(d, side, along):
+        z = np.sqrt(np.clip(1 - (d / r) ** 2, 0, 1)); light = np.clip(.30 + .62 * z - .45 * side + .10 * n, .06, 1.25); return light[..., None] * np.array([112, 152, 196.]) + np.clip(light - .92, 0, 1)[..., None] * 190
+    for edge in (1, 0):
+        for i in range(-1, int(length / pitch) + 2):
+            if i % 2 != edge: continue
+            y = Y - i * pitch - pitch / 2; half = L / 2 - (width / 2 - r)
+            if edge: q = np.hypot(X, np.maximum(np.abs(y) - (L / 2 - r), 0)); d = q; side = X / r * .6 + y / L * .5
+            else:
+                dy = np.maximum(np.abs(y) - half, 0) * np.sign(y); R = np.hypot(X, dy); d = np.abs(R - (width / 2 - r)); side = (R - (width / 2 - r)) / r * np.where(np.abs(dy) > 0, dy / np.maximum(R, .1), 0) * .6 + X / width * .8
+            m = np.clip((r - d) * k + .5, 0, 1); sh = np.clip((r + 1.3 - d) * k / 2, 0, 1) * .75; c = c * (1 - sh * (1 - m))[..., None]; a = np.maximum(a, sh * .8); c = c * (1 - m[..., None]) + metal(d, side, y) * m[..., None]; a = np.maximum(a, m)
+    s = lambda q: cv2.resize(q, (w, h), interpolation=cv2.INTER_AREA); al = s(a); return np.dstack([s(c * a[..., None]) / np.maximum(al, 1e-3)[..., None], al * 255])
+
+
+def grain(w, h, seed=3, tone=(58, 86, 128)):
+    """Sawn timber lying down, in the colours of the giant's planks."""
+    r = np.random.default_rng(seed); n = cv2.GaussianBlur(r.normal(size=(h, w)), (0, 0), sigmaX=26, sigmaY=.8); n /= n.std(); m = cv2.GaussianBlur(r.normal(size=(h, w)), (0, 0), sigmaX=60, sigmaY=3); m /= m.std()
+    y = np.linspace(0, 1, h)[:, None]; light = 1.18 - .62 * y + .25 * np.exp(-(y / .10) ** 2); return np.clip(np.array(tone, float) * (light * (1 + .15 * n + .10 * m))[..., None], 0, 255)

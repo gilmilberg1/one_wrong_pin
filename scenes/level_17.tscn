@@ -1,0 +1,297 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/level_17.gd" id="1"]
+[ext_resource type="Shader" path="res://shaders/smooth_art.gdshader" id="2"]
+[ext_resource type="Texture2D" path="res://art/level_17/light_map.png" id="3"]
+[ext_resource type="Shader" path="res://shaders/fire_lit_stone.gdshader" id="4"]
+[ext_resource type="Shader" path="res://shaders/painted_fluid.gdshader" id="5"]
+[ext_resource type="Texture2D" path="res://art/level_102/bridge_heat.png" id="6"]
+[ext_resource type="Shader" path="res://shaders/cooling_rock.gdshader" id="7"]
+[ext_resource type="Texture2D" path="res://art/level_17/strip_heat.png" id="8"]
+[ext_resource type="Shader" path="res://shaders/hot_iron.gdshader" id="9"]
+[ext_resource type="Texture2D" path="res://art/level_17/hall.png" id="10"]
+[ext_resource type="Texture2D" path="res://art/shared/glow_soft.png" id="11"]
+[ext_resource type="Texture2D" path="res://art/level_13/glow_chest.png" id="12"]
+[ext_resource type="Texture2D" path="res://art/level_17/water.png" id="13"]
+[ext_resource type="Texture2D" path="res://art/level_102/lava.png" id="14"]
+[ext_resource type="Texture2D" path="res://art/level_102/bridge.png" id="15"]
+[ext_resource type="Script" path="res://scripts/baked_fluid.gd" id="16"]
+[ext_resource type="Texture2D" path="res://art/fluids/two_lamps_water.png" id="17"]
+[ext_resource type="Texture2D" path="res://art/fluids/water_flow.png" id="18"]
+[ext_resource type="Texture2D" path="res://art/shared/ember.png" id="19"]
+[ext_resource type="Texture2D" path="res://art/level_17/strip_glow.png" id="20"]
+[ext_resource type="Texture2D" path="res://art/level_17/frame.png" id="21"]
+[ext_resource type="Texture2D" path="res://art/level_17/strip.png" id="22"]
+[ext_resource type="Texture2D" path="res://art/shared/chest.png" id="23"]
+[ext_resource type="Texture2D" path="res://art/fluids/two_lamps_lava.png" id="24"]
+[ext_resource type="Texture2D" path="res://art/fluids/lava_flow.png" id="25"]
+[ext_resource type="Script" path="res://scripts/miner.gd" id="26"]
+[ext_resource type="Script" path="res://scripts/explorer.gd" id="27"]
+
+[sub_resource type="ShaderMaterial" id="smooth"]
+shader = ExtResource("2")
+
+[sub_resource type="CanvasItemMaterial" id="add"]
+blend_mode = 1
+
+[sub_resource type="ShaderMaterial" id="stone"]
+shader = ExtResource("4")
+shader_parameter/light_map = ExtResource("3")
+
+[sub_resource type="Gradient" id="red"]
+offsets = PackedFloat32Array(0, 1)
+colors = PackedColorArray(1, 0, 0, 1, 1, 0, 0, 1)
+
+[sub_resource type="GradientTexture1D" id="allred"]
+gradient = SubResource("red")
+width = 16
+
+[sub_resource type="ShaderMaterial" id="frame"]
+shader = ExtResource("4")
+shader_parameter/light_map = SubResource("allred")
+
+[sub_resource type="ShaderMaterial" id="waterpool"]
+shader = ExtResource("5")
+shader_parameter/swell = 2.6
+shader_parameter/drift = 2.4
+
+[sub_resource type="ShaderMaterial" id="lavapool"]
+shader = ExtResource("5")
+shader_parameter/swell = 1.2
+shader_parameter/drift = 2.2
+shader_parameter/speed = 0.7
+shader_parameter/pulse = 0.22
+
+[sub_resource type="ShaderMaterial" id="crust"]
+shader = ExtResource("7")
+shader_parameter/heat_map = ExtResource("6")
+
+[sub_resource type="ShaderMaterial" id="iron"]
+shader = ExtResource("9")
+shader_parameter/heat_map = ExtResource("8")
+
+[node name="Level17" type="Node2D"]
+script = ExtResource("1")
+level = 17
+gate_pins = PackedStringArray()
+pin_scales = {"water": 0.68, "lava": 0.68, "left": 0.64, "right": 0.64}
+ledge_y = 1326.0
+coins_at = Vector2(453.85, 1248.13)
+
+[node name="Scenery" type="Node2D" parent="."]
+
+[node name="Hall" type="Sprite2D" parent="Scenery"]
+unique_name_in_owner = true
+texture = ExtResource("10")
+centered = false
+position = Vector2(0, 170)
+material = SubResource("stone")
+
+[node name="Light" type="Node2D" parent="."]
+
+[node name="TankGlow" type="Sprite2D" parent="Light"]
+unique_name_in_owner = true
+texture = ExtResource("11")
+centered = false
+position = Vector2(276, 640)
+scale = Vector2(1.4, 1.25)
+material = SubResource("add")
+modulate = Color(0.46, 0.12, 0.03, 1)
+
+[node name="ChestRays" type="Sprite2D" parent="Light"]
+unique_name_in_owner = true
+texture = ExtResource("12")
+centered = false
+position = Vector2(334.4, 1113.76)
+scale = Vector2(0.7633, 0.7633)
+material = SubResource("add")
+
+[node name="LampGlow" type="Sprite2D" parent="Light"]
+unique_name_in_owner = true
+texture = ExtResource("11")
+centered = false
+position = Vector2(0, 0)
+material = SubResource("add")
+modulate = Color(0.5, 0.29, 0.12, 1)
+
+[node name="ExplorerGlow" type="Sprite2D" parent="Light"]
+unique_name_in_owner = true
+texture = ExtResource("11")
+centered = false
+position = Vector2(0, 0)
+material = SubResource("add")
+modulate = Color(0.5, 0.29, 0.12, 1)
+
+[node name="Fluids" type="Node2D" parent="."]
+
+[node name="Water" type="Sprite2D" parent="Fluids"]
+unique_name_in_owner = true
+texture = ExtResource("13")
+centered = false
+position = Vector2(334, 396)
+material = SubResource("waterpool")
+
+[node name="Lava" type="Sprite2D" parent="Fluids"]
+unique_name_in_owner = true
+texture = ExtResource("14")
+centered = false
+position = Vector2(334, 803)
+material = SubResource("lavapool")
+
+[node name="Flow" type="Node2D" parent="."]
+
+[node name="Crust" type="Sprite2D" parent="Flow"]
+unique_name_in_owner = true
+texture = ExtResource("15")
+centered = false
+position = Vector2(334, 819)
+visible = false
+material = SubResource("crust")
+
+[node name="WaterDrop" type="Node2D" parent="Flow"]
+unique_name_in_owner = true
+position = Vector2(328, 396)
+script = ExtResource("16")
+frames = ExtResource("17")
+surface = ExtResource("18")
+cell = Vector2(64, 114)
+columns = 18
+last_frame = 68
+region = Vector2(256, 456)
+
+[node name="Embers" type="CPUParticles2D" parent="."]
+unique_name_in_owner = true
+position = Vector2(456, 818)
+material = SubResource("add")
+texture = ExtResource("19")
+amount = 12
+lifetime = 2.0
+preprocess = 3.0
+seed = 11
+use_fixed_seed = true
+emission_shape = 3
+emission_rect_extents = Vector2(100, 4)
+direction = Vector2(0.1, -1)
+spread = 20.0
+gravity = Vector2(0, -4)
+initial_velocity_min = 16.0
+initial_velocity_max = 58.0
+scale_amount_min = 0.35
+scale_amount_max = 0.8
+
+[node name="Iron" type="Node2D" parent="."]
+
+[node name="GlowLeft" type="Sprite2D" parent="Iron"]
+unique_name_in_owner = true
+texture = ExtResource("20")
+centered = false
+position = Vector2(200, 880)
+scale = Vector2(4, 4)
+material = SubResource("add")
+
+[node name="GlowRight" type="Sprite2D" parent="Iron"]
+unique_name_in_owner = true
+texture = ExtResource("20")
+centered = false
+position = Vector2(711, 880)
+scale = Vector2(-4, 4)
+material = SubResource("add")
+
+[node name="Steam" type="Node2D" parent="."]
+unique_name_in_owner = true
+
+[node name="Masonry" type="Node2D" parent="."]
+
+[node name="Walls" type="Sprite2D" parent="Masonry"]
+unique_name_in_owner = true
+texture = ExtResource("21")
+centered = false
+position = Vector2(290, 560)
+material = SubResource("frame")
+
+[node name="StripLeft" type="Sprite2D" parent="Masonry"]
+unique_name_in_owner = true
+texture = ExtResource("22")
+centered = false
+position = Vector2(308, 930)
+scale = Vector2(1, 1)
+material = SubResource("iron")
+
+[node name="StripRight" type="Sprite2D" parent="Masonry"]
+unique_name_in_owner = true
+texture = ExtResource("22")
+centered = false
+position = Vector2(603, 930)
+scale = Vector2(-1, 1)
+material = SubResource("iron")
+
+[node name="Treasure" type="Node2D" parent="."]
+
+[node name="ChestShadow" type="Sprite2D" parent="Treasure"]
+texture = ExtResource("11")
+centered = false
+position = Vector2(386.278, 1312.25)
+scale = Vector2(0.564921, 0.0839683)
+modulate = Color(0, 0, 0, 0.75)
+
+[node name="Chest" type="Sprite2D" parent="Treasure"]
+unique_name_in_owner = true
+texture = ExtResource("23")
+centered = false
+position = Vector2(377.5, 1184)
+scale = Vector2(0.5, 0.5)
+material = SubResource("smooth")
+
+[node name="Rubble" type="Node2D" parent="."]
+unique_name_in_owner = true
+
+[node name="Flood" type="Node2D" parent="."]
+
+[node name="LavaDrop" type="Node2D" parent="Flood"]
+unique_name_in_owner = true
+position = Vector2(304, 768)
+script = ExtResource("16")
+frames = ExtResource("24")
+surface = ExtResource("25")
+cell = Vector2(76, 144)
+columns = 18
+last_frame = 89
+region = Vector2(304, 576)
+lava = true
+
+[node name="Heroes" type="Node2D" parent="."]
+
+[node name="MinerShadow" type="Sprite2D" parent="Heroes"]
+unique_name_in_owner = true
+texture = ExtResource("11")
+centered = false
+position = Vector2(190, 630)
+modulate = Color(0, 0, 0, 0.8)
+
+[node name="Miner" type="Node2D" parent="Heroes"]
+unique_name_in_owner = true
+position = Vector2(190, 630)
+script = ExtResource("26")
+size = 0.47
+pace = 178.0
+
+[node name="ExplorerShadow" type="Sprite2D" parent="Heroes"]
+unique_name_in_owner = true
+texture = ExtResource("11")
+centered = false
+position = Vector2(727, 630)
+modulate = Color(0, 0, 0, 0.8)
+
+[node name="Explorer" type="Node2D" parent="Heroes"]
+unique_name_in_owner = true
+position = Vector2(727, 630)
+script = ExtResource("27")
+size = 0.47
+pace = 178.0
+facing = -1.0
+
+[node name="Pins" type="Node2D" parent="."]
+unique_name_in_owner = true
+
+[node name="Front" type="Node2D" parent="."]
+unique_name_in_owner = true
