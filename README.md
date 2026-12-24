@@ -48,8 +48,6 @@ godot --path . --write-movie win.avi --fixed-fps 60 --script tools/record.gd -- 
 
 ## Android build
 
-The newest build is always at https://github.com/gilmilberg1/one_wrong_pin/releases/latest/download/OneWrongPin.apk
-
 The export preset is in `export_presets.cfg`, without any keys. In the Godot editor settings, set the Java and Android SDK paths, and install the 4.8 export templates. Raise `version/code`, pass the signing key through the environment, and export:
 
 ```sh
@@ -57,4 +55,4 @@ export GODOT_ANDROID_KEYSTORE_RELEASE_PATH=... GODOT_ANDROID_KEYSTORE_RELEASE_US
 godot --headless --path . --export-release "Android" build/OneWrongPin.apk
 ```
 
-Sign every version with the same key, or phones refuse to update. Attach the file to a new release under exactly the name `OneWrongPin.apk`, so the link above stays the same. Keystores and builds are ignored by Git.
+Sign every version with the same key, or phones refuse to update. Keystores and builds are ignored by Git.
