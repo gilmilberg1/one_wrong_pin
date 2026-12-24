@@ -1,5 +1,9 @@
 # One Wrong Pin · Agent handoff
 
+## Next implementation • Expeditions
+
+Read [the development brief](docs/campaign/expeditions.md), [the 20 room contracts](docs/campaign/expedition-rooms.md) and [the proposed acceptance cases](docs/campaign/expedition-cases.json). These are specifications for the next iteration. Start with the 6–10 slice, then complete all four expeditions. Preserve old saves and all original rescue outcomes. The status below describes the pre-expedition build.
+
 ## Status
 
 **The whole campaign, levels 1 to 20, is playable in one session**, version 0.18.0. The last playable position is 20, board 120, and it leads to the completion view. The plan is [docs/campaign/README.md](docs/campaign/README.md) with [acceptance.json](docs/campaign/acceptance.json). It supersedes every older level number in this file. All four work orders of the plan are built.
