@@ -45,6 +45,7 @@ shader_parameter/heat_map = ExtResource("8")
 
 [sub_resource type="ShaderMaterial" id="m3"]
 shader = ExtResource("11")
+shader_parameter/level = 1.0
 
 [sub_resource type="ShaderMaterial" id="m4"]
 shader = ExtResource("13")
@@ -178,7 +179,7 @@ material = SubResource("m4")
 unique_name_in_owner = true
 script = ExtResource("14")
 position = Vector2(452, 476)
-size = Vector2(26, 850)
+size = Vector2(26, 166)
 
 [node name="Haul" type="Line2D" parent="."]
 unique_name_in_owner = true

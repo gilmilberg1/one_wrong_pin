@@ -33,6 +33,7 @@ blend_mode = 1
 
 [sub_resource type="ShaderMaterial" id="m1"]
 shader = ExtResource("5")
+shader_parameter/level = 1.0
 
 [sub_resource type="ShaderMaterial" id="m2"]
 shader = ExtResource("7")

@@ -36,9 +36,9 @@ func _process(delta: float) -> void:
 	# The tub lags behind its rollers.
 	var push := (_hanger.position.x - _last_x) / maxf(delta, 0.001)
 	_last_x = _hanger.position.x
-	for i in 2:
-		_swing_speed += ((push * 0.0011 - _swing) * 70.0 - _swing_speed * 3.4) * delta * 0.5
-		_swing += _swing_speed * delta * 0.5
+	var spring := Spring.step(Vector2(_swing, _swing_speed), 70.0, 3.4, delta, 0.0, push * 0.0011)
+	_swing = spring.x
+	_swing_speed = spring.y
 	_load.rotation = clampf(_swing, -0.5, 0.5) - _track.rotation
 	for i in 2:
 		_ropes[i].region_rect.size.y = maxf((_bucket.position.y if not _tipped else _drop()) + 2.0, 4.0)
@@ -267,15 +267,17 @@ func _fling_the_empty_tub() -> void:
 	await _give_up(1.0)
 
 
-## The side tap. The only water there is runs down the wall.
+## The side tap. The only water there is goes to waste.
 func _empty_the_tank() -> void:
 	pin("drain").pull(420.0, 0.26)
 	_startle()
 	create_tween().tween_property(_tank.material, "shader_parameter/level", 0.0, 1.5).set_delay(0.12)
-	(%TapStream as Stream).pour(1.35, 0.34)
-	await wait(0.36)
-	for i in 4:
-		cue([[i * 0.28, func() -> void: Fx.spray(_front, Vector2(452, 1322), Vector2(24, 3), 14, 0.6)]])
+	(%TapStream as Stream).pour(1.35, 0.14)
+	await wait(0.24)
+	# It breaks on the rail and rains down on both sides.
+	for i in 6:
+		cue([[i * 0.22, func() -> void: Fx.spray(_front, Vector2(452, 640), Vector2(20, 3), 14, 0.55)]])
+		cue([[0.5 + i * 0.22, func() -> void: Fx.spray(_front, Vector2(452, 1322), Vector2(70, 3), 7, 0.25)]])
 	await wait(1.3)
 	_miner.feel(Miner.Mood.SHOUT)
 	await wait(0.4)

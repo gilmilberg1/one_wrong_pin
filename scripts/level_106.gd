@@ -71,8 +71,9 @@ func _fill_the_hopper() -> void:
 func _process(delta: float) -> void:
 	super(delta)
 	if not _beam_gone:
-		_tilt_speed += ((_tilt_target - _tilt) * _stiff - _tilt_speed * _damp) * delta
-		_tilt += _tilt_speed * delta
+		var spring := Spring.step(Vector2(_tilt, _tilt_speed), _stiff, _damp, delta, 0.0, _tilt_target)
+		_tilt = spring.x
+		_tilt_speed = spring.y
 		_beam.rotation = _tilt
 	if _rider != INF:
 		_miner.position = PIVOT + Vector2(_rider, DECK).rotated(_tilt)

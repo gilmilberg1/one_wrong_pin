@@ -116,7 +116,7 @@ def board_110():
     s = Scene(110, gate_pins=['gate', 'shield'], pin_scales=dict(switch=.60, cart=.60, rocks=.62, shield=.58, water=.62, gate=.62, bridge=.60), gate_slot_y=640., ledge_y=1040., treasure_x=744., gate_lift=430., coins_at=coins(784, 1150, .34),
               guard_at=(560, 985), alcove_at=(560, 984), guard_size=.44, alcove_size=.30, cart_stop=566., rock_seat=(0., -92.))
     s.node('Scenery'); s.pic('Scenery/Hall', 'art/level_110/hall.png', (0, 170), mat=None); s.light([(120, 902, 150), (806, 782, 170), (400, 780, 150)]); s.node('Treasure'); s.node('Heroes')
-    s.node('Pipes'); s.pic('Pipes/Water', 'art/level_108/tank.png', (96, 379), (220 / 259., .86), 'tank'); s.pic('Pipes/Pipe', 'art/level_110/pipe.png', (352, 508)); s.script('Pipes/Stream', 'scripts/stream.gd', position=(570, 1122), size=(34., 118.))
+    s.node('Pipes'); s.pic('Pipes/Water', 'art/level_108/tank.png', (96, 379), (220 / 259., .86), 'tank:level=1.0'); s.pic('Pipes/Pipe', 'art/level_110/pipe.png', (352, 508)); s.script('Pipes/Stream', 'scripts/stream.gd', position=(570, 1122), size=(34., 118.))
     s.node('Den'); channel(s, 569, 1240, .60)
     s.pic('Pipes/Shield', 'art/level_110/shield.png', (446, 1012))
     s.node('Track'); s.rope('Track/DeckChainLeft', (470, 640), 350, .8, modulate=(.55, .55, .6, 1.)); s.rope('Track/DeckChainRight', (690, 640), 350, .8, modulate=(.55, .55, .6, 1.)); s.pic('Track/Deck', 'art/level_110/deck.png', (435, 972))
@@ -166,7 +166,7 @@ def board_113():
 def board_114():
     s = Scene(114, gate_pins=['gate'], pin_scales=dict(bucket=.58, water=.60, gate=.62, tip=.58, drain=.56, hook=.58), gate_slot_y=640., ledge_y=1326., treasure_x=722., gate_lift=480., coins_at=coins(760, 1326, .29))
     s.node('Scenery'); s.pic('Scenery/Hall', 'art/level_114/hall.png', (0, 170), mat=None); s.light([(104, 1206, 150), (462, 1040, 180), (806, 1090, 170), (560, 366, 140)]); channel(s, 622, 1326, .74, .8)
-    s.node('Pipes'); s.pic('Pipes/Water', 'art/level_108/tank.png', (98, 348), (298 / 259., 1.), 'tank'); s.pic('Pipes/Tap', 'art/level_114/tap.png', (418, 420)); s.script('Pipes/TapStream', 'scripts/stream.gd', position=(452, 476), size=(26., 850.))
+    s.node('Pipes'); s.pic('Pipes/Water', 'art/level_108/tank.png', (98, 348), (298 / 259., 1.), 'tank:level=1.0'); s.pic('Pipes/Tap', 'art/level_114/tap.png', (418, 420)); s.script('Pipes/TapStream', 'scripts/stream.gd', position=(452, 476), size=(26., 166.))
     s.node('Haul', 'Line2D', width=7., texture=s.res('art/level_113/cord.png'), texture_mode=1, joint_mode=2, texture_repeat=2, default_color=(.82, .74, .66, 1.)); s.pic('Treadle', 'art/level_114/treadle.png', (268, 1306), mat='smooth')
     s.node('Track', position=(240, 650)); s.pic('Track/Rail', 'art/level_114/track.png', (-10, -14), (.97, 1.)); s.pic('Track/PulleyLeft', 'art/shared/pulley.png', (31, 50), corner=False); s.pic('Track/PulleyRight', 'art/shared/pulley.png', (566, 50), corner=False)
     s.rope('Track/WeightChain', (516, 74), 70, .9); s.pic('Track/WeightPulley', 'art/shared/pulley.png', (516, 72), .72, corner=False); s.pic('Track/Weight', 'art/level_14/stone.png', (516, 186), .36, corner=False)

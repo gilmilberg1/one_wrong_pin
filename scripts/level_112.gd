@@ -35,10 +35,9 @@ func _process(delta: float) -> void:
 	super(delta)
 	if not _gone:
 		if _spin == 0.0:
-			# Small steps keep the spring calm on a slow phone.
-			for i in 3:
-				_speed += ((_target - _angle) * _stiff - _speed * _damp) * delta / 3.0
-				_angle += _speed * delta / 3.0
+			var spring := Spring.step(Vector2(_angle, _speed), _stiff, _damp, delta, 0.0, _target)
+			_angle = spring.x
+			_speed = spring.y
 		else:
 			_angle += _spin * delta
 		_scale.rotation = _angle

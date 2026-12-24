@@ -31,8 +31,9 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	super(delta)
-	_sag_speed += (-_sag * 260.0 - _sag_speed * 14.0) * delta
-	_sag += _sag_speed * delta
+	var spring := Spring.step(Vector2(_sag, _sag_speed), 260.0, 14.0, delta)
+	_sag = spring.x
+	_sag_speed = spring.y
 	var before := _lift.position.y
 	_lift.position.y = _floor + _sag
 	if not _broken:

@@ -52,8 +52,9 @@ func _process(delta: float) -> void:
 		return
 	# Boards give under weight and spring back.
 	for i in _planks.size():
-		_dip_speed[i] += (-_dip[i] * 420.0 - _dip_speed[i] * 13.0) * delta
-		_dip[i] += _dip_speed[i] * delta
+		var spring := Spring.step(Vector2(_dip[i], _dip_speed[i]), 420.0, 13.0, delta)
+		_dip[i] = spring.x
+		_dip_speed[i] = spring.y
 		_planks[i].position.y = _planks[i].get_meta("home").y + _dip[i]
 
 

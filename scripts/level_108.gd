@@ -83,8 +83,9 @@ func _process(delta: float) -> void:
 	_pool.visible = _level > 0.5
 	_outflow.visible = _pool.visible
 	if _raft_down:
-		_dip_speed += (-_dip * 130.0 - _dip_speed * 7.0) * delta
-		_dip += _dip_speed * delta
+		var spring := Spring.step(Vector2(_dip, _dip_speed), 130.0, 7.0, delta)
+		_dip = spring.x
+		_dip_speed = spring.y
 		var lift := maxf(_level - (FULL - RISE), 0.0)
 		_raft.position = Vector2(_drift, LOG_FLOOR - lift + (swell + _dip) * _afloat)
 		_raft.rotation = (_heel + 0.006 * sin(_clock * 1.3)) * _afloat

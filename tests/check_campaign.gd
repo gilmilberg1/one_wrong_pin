@@ -2,7 +2,8 @@ extends SceneTree
 ## Plays the campaign through the real scenes with real touches.
 ## godot --headless --fixed-fps 60 --path . --script tests/check_campaign.gd
 ## Runs everything. Add "-- progress" for saves and navigation alone, or
-## "-- board:102" for one board, so parts can run side by side.
+## "-- board:102" for one board, so parts can run side by side. "-- every:113"
+## plays every order of pulls that the rules of that board allow.
 
 const Rules = preload("res://logic/rescue_rules.gd")
 const ACCEPTANCE := "res://docs/campaign/acceptance.json"
@@ -33,6 +34,9 @@ func _run() -> void:
 		var id := int(record.board_id)
 		if Campaign.SCENES.has(id) and (parts.is_empty() or "board:%d" % id in parts):
 			await _board(record)
+	for part in parts:
+		if part.begins_with("every:"):
+			await _every(int(part.get_slice(":", 1)))
 	forget()
 	print("Campaign failures = ", errors, " | ", " ".join(parts))
 	quit(1 if errors else 0)
@@ -144,6 +148,48 @@ func _board(record: Dictionary) -> void:
 	await _restart_mid_motion(id, record.wins + record.losses)
 	await _pause(id)
 	await _random_fingers(id)
+	await stop()
+
+
+## Long frames must not make a spring run away. Use it with --fixed-fps 6.
+func _steady(board: Board) -> bool:
+	for who in board.find_children("*", "Miner", true, false):
+		if not who.is_visible_in_tree():
+			continue
+		for part: Node2D in who.find_children("*", "Node2D", true, false) + [who]:
+			var at := part.global_transform
+			if not at.is_finite() or absf(at.origin.x) > 5000.0 or absf(at.origin.y) > 5000.0:
+				return false
+	return true
+
+
+## All runs from the first pull to the end, whatever their order.
+func _every(id: int) -> void:
+	forget()
+	Progress.set_current(Campaign.position_of(id))
+	await start()
+	var open := [[Rules.initial(id), []]]
+	var runs := 0
+	while not open.is_empty():
+		var entry: Array = open.pop_back()
+		var state: Dictionary = entry[0]
+		var path: Array = entry[1]
+		if state.status == "playing":
+			for pin: String in Rules.PINS[id]:
+				if pin not in state.open:
+					open.append([Rules.apply_pin(state, pin), path + [pin]])
+			continue
+		runs += 1
+		outcomes.clear()
+		for pin: String in path:
+			await tap(pin)
+			await settle()
+		await frames(20)
+		check(outcomes.size() == 1 and main.board.state == state, "%d %s ended as %s" % [id, path, outcomes])
+		check((state.status == "won") == (outcomes[0] is int) and (outcomes[0] is int or Hud.LOSS_TEXT.has(outcomes[0])), "%d %s has the wrong ending" % [id, path])
+		check(_steady(main.board), "%d %s throws a body out of the picture" % [id, path])
+		await restart()
+	print("Board ", id, " | runs ", runs)
 	await stop()
 
 

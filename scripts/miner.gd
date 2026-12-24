@@ -267,12 +267,14 @@ func _process(delta: float) -> void:
 		if key != "mouth":
 			_now[key] = lerp(_now[key], target[key], ease_in)
 	# Springs: body squash and the pack that swings late.
-	_squash_speed += (-_squash * 420.0 - _squash_speed * 19.0) * delta
-	_squash += _squash_speed * delta
+	var spring := Spring.step(Vector2(_squash, _squash_speed), 420.0, 19.0, delta)
+	_squash = spring.x
+	_squash_speed = spring.y
 	var lift := (_body.position.y - _last_y) / maxf(delta, 0.001)
 	_last_y = _body.position.y
-	_pack_speed += (-_pack_angle * 190.0 - _pack_speed * 11.0 - clampf(lift, -400.0, 400.0) * 0.045) * delta
-	_pack_angle = clampf(_pack_angle + _pack_speed * delta, -0.16, 0.16)
+	spring = Spring.step(Vector2(_pack_angle, _pack_speed), 190.0, 11.0, delta, -clampf(lift, -400.0, 400.0) * 0.045)
+	_pack_angle = clampf(spring.x, -0.16, 0.16)
+	_pack_speed = spring.y
 	_apply()
 
 

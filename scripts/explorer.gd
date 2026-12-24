@@ -55,8 +55,9 @@ func _process(delta: float) -> void:
 	super(delta)
 	var along := (global_position.x - _last_x) / maxf(delta, 0.001)
 	_last_x = global_position.x
-	_braid_speed += (-_braid_angle * 90.0 - _braid_speed * 6.5 + clampf(along, -300.0, 300.0) * 0.02 * _flat(facing) + _squash_speed * 4.0) * delta
-	_braid_angle = clampf(_braid_angle + _braid_speed * delta, -0.5, 0.5)
+	var braid := Spring.step(Vector2(_braid_angle, _braid_speed), 90.0, 6.5, delta, clampf(along, -300.0, 300.0) * 0.02 * _flat(facing) + _squash_speed * 4.0)
+	_braid_angle = clampf(braid.x, -0.5, 0.5)
+	_braid_speed = braid.y
 	_braid.rotation = _braid_angle - _head.rotation * 0.6 + sin(_time * 2.1) * 0.015
 	_lashes.visible = maxf(_now.lid, _blink) < 0.45
 

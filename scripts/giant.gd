@@ -110,8 +110,9 @@ func _process(delta: float) -> void:
 	var ease_in := 1.0 - exp(-delta * 17.0)
 	for key: String in target:
 		_now[key] = lerp(_now[key], target[key], ease_in)
-	_squash_speed += (-_squash * 330.0 - _squash_speed * 15.0) * delta
-	_squash += _squash_speed * delta
+	var spring := Spring.step(Vector2(_squash, _squash_speed), 330.0, 15.0, delta)
+	_squash = spring.x
+	_squash_speed = spring.y
 	_apply()
 
 
