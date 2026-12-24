@@ -24,6 +24,14 @@ const LOSS_TEXT := {
 	"overheated_landing": "HOT LANDING",
 	"landing_flooded": "A POOL OF LAVA",
 	"landing_buried": "BURIED TREASURE",
+	"wasted_surge": "ONLY ONE WAVE",
+	"raft_escaped": "THERE GOES THE RAFT",
+	"drained_lock": "PULLED THE PLUG",
+	"missed_the_deck": "THE DECK IS NOT UP YET",
+	"empty_cage": "DINNER IS OUTSIDE",
+	"open_hatch": "A HOLE IN THE FLOOR",
+	"free_crocodile": "HE GUARDS THE ROAD",
+	"distracted_crocodile": "ONLY A STARTER",
 }
 
 ## Grid of positions on the pause screen, in art units.

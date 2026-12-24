@@ -14,6 +14,7 @@ const SCENES := {
 	15: "res://scenes/level_15.tscn",
 	17: "res://scenes/level_17.tscn",
 	106: "res://scenes/level_106.tscn",
+	108: "res://scenes/level_108.tscn",
 }
 
 

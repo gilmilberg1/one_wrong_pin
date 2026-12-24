@@ -29,7 +29,14 @@ def two_lamps_lava():
     fluid.run('two_lamps_lava', seed, free, (304, 768, 304, 576), (338, 575, 918, -1, .17), 3., 1700, .45, space=3.7, drag=1.5, up=330)
 
 
+def raft_lock():
+    """Out of the vault, down into the empty lock and away through the tunnel."""
+    free = fluid.filled([(161, 300), (419, 300), (419, 482), (161, 482)], [(239, 470), (365, 470), (365, 540), (239, 540)], [(66, 536), (858, 536), (858, 1178), (66, 1178)], [(264, 1170), (655, 1170), (655, 1424), (264, 1424)], [(640, 1262), (940, 1262), (940, 1424), (640, 1424)])
+    seed = [(161, 342), (419, 342), (419, 468), (161, 468)]
+    fluid.run('raft_lock', seed, free, (160, 320, 752, 1104), (161, 419, 468, -1, .17), 2.6, 2300, .012, space=4.6, up=420, out_x=912, crops={'lock_fall': (160, 320, 264, 860), 'lock_surge': (264, 1180, 648, 244)})
+
+
 if __name__ == '__main__':
     work = tempfile.mkdtemp(); os.makedirs(work + '/bake'); here = os.getcwd()
-    for name in sys.argv[1:] or ['steam_steps_drop', 'two_lamps_water', 'two_lamps_lava']:
-        os.chdir(work); globals()[name](); os.chdir(here); shutil.copy(f'{work}/bake/{name}.png', ROOT + '/art/fluids/')
+    for name in sys.argv[1:] or ['steam_steps_drop', 'two_lamps_water', 'two_lamps_lava', 'raft_lock']:
+        os.chdir(work); globals()[name](); os.chdir(here); [shutil.copy(f'{work}/bake/{f}', ROOT + '/art/fluids/') for f in os.listdir(work + '/bake')]

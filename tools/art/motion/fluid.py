@@ -97,7 +97,8 @@ def splat(p,v,f,n,alive,size,x0,y0,gw,gh,sc,sig,O):
             for x in range(max(int(cx)-R,0),min(int(cx)+R+2,gw)):
                 w=np.exp(-((x-cx)**2+(y-cy)**2)/(2*s*s))*alive[i]
                 O[y,x,0]+=w; O[y,x,1]+=w*v[i,0]; O[y,x,2]+=w*v[i,1]; O[y,x,3]+=w*f[i]
-def run(name,seed_poly,free,region,rod,secs,g,visc,space=4.4,grow=0.,sink=None,settle=.35,drag=0.,up=1e9,kill=None,rng=np.random.default_rng(3)):
+def run(name,seed_poly,free,region,rod,secs,g,visc,space=4.4,grow=0.,sink=None,settle=.35,drag=0.,up=1e9,kill=None,rng=np.random.default_rng(3),out_x=None,crops=None):
+    """out_x: drops beyond this x have left the board. crops: {name: region} cuts the sheet into parts."""
     h=space*2.5; m=filled(seed_poly)&free; D,GX,GY=field(free)
     pts=[]; y=0; r=0
     ys=np.arange(min(q[1] for q in seed_poly),max(q[1] for q in seed_poly),space*.87)
@@ -140,13 +141,20 @@ def run(name,seed_poly,free,region,rod,secs,g,visc,space=4.4,grow=0.,sink=None,s
                 ky,rate,keep=kill; on=(p[:,1]>ky-26)&(alive>0); touch+=on*dt*rate*np.where((p[:,0]<272)|(p[:,0]>638),5.,1.); dead=touch>life
                 if keep: dead&=(np.arange(n)*0.61803%1.)>keep
                 alive=np.where(dead,np.maximum(alive-dt*9,0),alive)
+            if out_x: alive=np.where(p[:,0]>out_x,0.,alive)
             T+=dt
-    F=np.array(frames); A=np.round(F*255).astype(np.uint8)
+    if crops:
+        F=np.array(frames)
+        for part,(cx,cy,cw,ch) in crops.items(): sheet(part,F[:,(cy-y0)//SCALE:(cy-y0+ch)//SCALE,(cx-x0)//SCALE:(cx-x0+cw)//SCALE])
+        return
+    sheet(name,np.array(frames)); print(name,'alive',float(alive.sum())/n)
+def sheet(name,F):
+    fh,fw=F.shape[1:3]; A=np.round(F*255).astype(np.uint8)
     # neighbouring empty pixels inherit velocity so blending never pulls towards zero
     cols=min(18,2048//fw); rows=(len(A)+cols-1)//cols; at=np.zeros((rows*fh,cols*fw,4),np.uint8); at[...,1:3]=128
     for k,f in enumerate(A): r,c=divmod(k,cols); at[r*fh:(r+1)*fh,c*fw:(c+1)*fw]=f
     cv2.imwrite(f'bake/{name}.png',at[...,[2,1,0,3]])
-    print(name,'frames',len(A),'cell',fw,fh,'cols',cols,'atlas',at.shape,'alive',float(alive.sum())/n)
+    print(name,'frames',len(A),'cell',fw,fh,'cols',cols,'atlas',at.shape)
 LAVA=[(286,770),(330,758),(380,748),(430,755),(520,762),(600,765),(656,772),(640,857),(300,857)]
 WATER=[(226,440),(290,434),(380,436),(460,428),(540,436),(620,417),(716,434),(700,602),(226,602)]
 if __name__=='__main__':

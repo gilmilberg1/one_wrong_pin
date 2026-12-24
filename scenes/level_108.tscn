@@ -1,0 +1,292 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/level_108.gd" id="1"]
+[ext_resource type="Shader" path="res://shaders/smooth_art.gdshader" id="2"]
+[ext_resource type="Shader" path="res://shaders/painted_fluid.gdshader" id="3"]
+[ext_resource type="Texture2D" path="res://art/level_108/hall.png" id="4"]
+[ext_resource type="Texture2D" path="res://art/level_14/gear.png" id="5"]
+[ext_resource type="Texture2D" path="res://art/level_108/hanger.png" id="6"]
+[ext_resource type="Texture2D" path="res://art/level_108/socket.png" id="7"]
+[ext_resource type="Texture2D" path="res://art/level_13/glow_chest.png" id="8"]
+[ext_resource type="Texture2D" path="res://art/shared/glow_soft.png" id="9"]
+[ext_resource type="Texture2D" path="res://art/level_108/tank.png" id="10"]
+[ext_resource type="Texture2D" path="res://art/level_108/shutter.png" id="11"]
+[ext_resource type="Texture2D" path="res://art/shared/chain.png" id="12"]
+[ext_resource type="Texture2D" path="res://art/level_14/stone.png" id="13"]
+[ext_resource type="Texture2D" path="res://art/shared/chest.png" id="14"]
+[ext_resource type="Texture2D" path="res://art/level_108/strap.png" id="15"]
+[ext_resource type="Texture2D" path="res://art/level_13/water.png" id="16"]
+[ext_resource type="Script" path="res://scripts/baked_fluid.gd" id="17"]
+[ext_resource type="Texture2D" path="res://art/fluids/lock_fall.png" id="18"]
+[ext_resource type="Texture2D" path="res://art/fluids/water_flow.png" id="19"]
+[ext_resource type="Texture2D" path="res://art/fluids/lock_surge.png" id="20"]
+[ext_resource type="Script" path="res://scripts/miner.gd" id="21"]
+
+[sub_resource type="ShaderMaterial" id="smooth"]
+shader = ExtResource("2")
+
+[sub_resource type="CanvasItemMaterial" id="add"]
+blend_mode = 1
+
+[sub_resource type="ShaderMaterial" id="tank"]
+shader = ExtResource("3")
+shader_parameter/swell = 2.4
+shader_parameter/drift = 2.2
+
+[sub_resource type="ShaderMaterial" id="pool"]
+shader = ExtResource("3")
+shader_parameter/swell = 3.4
+shader_parameter/drift = 3.0
+
+[node name="Level108" type="Node2D"]
+script = ExtResource("1")
+level = 108
+gate_pins = PackedStringArray("gate")
+pin_scales = {"raft": 0.62, "anchor": 0.68, "water": 0.68, "gate": 0.64, "drain": 0.62}
+gate_slot_y = 531.0
+ledge_y = 1184.0
+treasure_x = 676.0
+gate_lift = 700.0
+coins_at = Vector2(778.45, 1107.74)
+
+[node name="Scenery" type="Node2D" parent="."]
+
+[node name="Hall" type="Sprite2D" parent="Scenery"]
+texture = ExtResource("4")
+centered = false
+position = Vector2(0, 170)
+
+[node name="GearLeft" type="Sprite2D" parent="Scenery"]
+unique_name_in_owner = true
+position = Vector2(628, 318)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("5")
+material = SubResource("smooth")
+modulate = Color(0.62, 0.6014, 0.62, 1)
+
+[node name="GearRight" type="Sprite2D" parent="Scenery"]
+unique_name_in_owner = true
+position = Vector2(711, 372)
+scale = Vector2(0.4, 0.4)
+texture = ExtResource("5")
+material = SubResource("smooth")
+modulate = Color(0.46, 0.4462, 0.46, 1)
+
+[node name="Hanger366" type="Sprite2D" parent="Scenery"]
+texture = ExtResource("6")
+centered = false
+position = Vector2(357.5, 531)
+modulate = Color(0.72, 0.74, 0.78, 1)
+
+[node name="Hanger496" type="Sprite2D" parent="Scenery"]
+texture = ExtResource("6")
+centered = false
+position = Vector2(487.5, 531)
+modulate = Color(0.72, 0.74, 0.78, 1)
+
+[node name="Socket" type="Sprite2D" parent="Scenery"]
+texture = ExtResource("7")
+position = Vector2(626, 1413)
+scale = Vector2(0.82, 0.9)
+material = SubResource("smooth")
+
+[node name="Light" type="Node2D" parent="."]
+
+[node name="ChestRays" type="Sprite2D" parent="Light"]
+unique_name_in_owner = true
+texture = ExtResource("8")
+centered = false
+position = Vector2(666.17, 981.44)
+scale = Vector2(0.7175, 0.7175)
+material = SubResource("add")
+
+[node name="LampGlow" type="Sprite2D" parent="Light"]
+unique_name_in_owner = true
+texture = ExtResource("9")
+centered = false
+position = Vector2(0, 0)
+material = SubResource("add")
+modulate = Color(0.5, 0.29, 0.12, 1)
+
+[node name="Tank" type="Sprite2D" parent="Light"]
+unique_name_in_owner = true
+texture = ExtResource("10")
+centered = false
+position = Vector2(161, 330)
+material = SubResource("tank")
+
+[node name="Masonry" type="Node2D" parent="."]
+
+[node name="ShutterLeft" type="Sprite2D" parent="Masonry"]
+unique_name_in_owner = true
+texture = ExtResource("11")
+centered = false
+position = Vector2(404, 1425)
+scale = Vector2(1, 1)
+material = SubResource("smooth")
+
+[node name="ShutterRight" type="Sprite2D" parent="Masonry"]
+unique_name_in_owner = true
+texture = ExtResource("11")
+centered = false
+position = Vector2(512, 1425)
+scale = Vector2(-1, 1)
+material = SubResource("smooth")
+
+[node name="Chain" type="Sprite2D" parent="Masonry"]
+unique_name_in_owner = true
+texture = ExtResource("12")
+centered = false
+position = Vector2(617, 300)
+region_enabled = true
+texture_repeat = 2
+scale = Vector2(1.15, 1.15)
+region_rect = Rect2(0, 0, 19, 100)
+
+[node name="Anchor" type="Sprite2D" parent="Masonry"]
+unique_name_in_owner = true
+texture = ExtResource("13")
+position = Vector2(628, 441)
+scale = Vector2(0.27, 0.27)
+material = SubResource("smooth")
+
+[node name="Treasure" type="Node2D" parent="."]
+
+[node name="ChestShadow" type="Sprite2D" parent="Treasure"]
+texture = ExtResource("9")
+centered = false
+position = Vector2(714.931, 1168.02)
+scale = Vector2(0.531025, 0.0789302)
+modulate = Color(0, 0, 0, 0.75)
+
+[node name="Chest" type="Sprite2D" parent="Treasure"]
+unique_name_in_owner = true
+texture = ExtResource("14")
+centered = false
+position = Vector2(706.68, 1047.46)
+scale = Vector2(0.47, 0.47)
+material = SubResource("smooth")
+
+[node name="Drop" type="Control" parent="."]
+layout_direction = 2
+clip_contents = true
+offset_left = -300.0
+offset_top = -600.0
+offset_right = 911.0
+offset_bottom = 1500.0
+mouse_filter = 2
+
+[node name="Inside" type="Node2D" parent="Drop"]
+unique_name_in_owner = true
+position = Vector2(300, 600)
+
+[node name="Raft" type="Node2D" parent="Drop/Inside"]
+unique_name_in_owner = true
+position = Vector2(430, 732)
+
+[node name="Strap" type="Sprite2D" parent="Drop/Inside/Raft"]
+unique_name_in_owner = true
+texture = ExtResource("15")
+centered = false
+position = Vector2(-80, -100)
+material = SubResource("smooth")
+
+[node name="Spill" type="Sprite2D" parent="Drop/Inside"]
+unique_name_in_owner = true
+texture = ExtResource("16")
+centered = false
+position = Vector2(406, 1424)
+visible = false
+region_enabled = true
+region_rect = Rect2(120, 60, 208, 60)
+scale = Vector2(0.5, 1.6)
+material = SubResource("pool")
+
+[node name="Flow" type="Node2D" parent="."]
+
+[node name="Fall" type="Node2D" parent="Flow"]
+unique_name_in_owner = true
+position = Vector2(160, 320)
+script = ExtResource("17")
+frames = ExtResource("18")
+surface = ExtResource("19")
+cell = Vector2(66, 215)
+columns = 18
+last_frame = 77
+region = Vector2(264, 860)
+
+[node name="Surge" type="Node2D" parent="Flow"]
+unique_name_in_owner = true
+position = Vector2(264, 1180)
+script = ExtResource("17")
+frames = ExtResource("20")
+surface = ExtResource("19")
+cell = Vector2(162, 61)
+columns = 12
+last_frame = 77
+region = Vector2(648, 244)
+
+[node name="Lock" type="Control" parent="."]
+layout_direction = 2
+clip_contents = true
+offset_left = 264.0
+offset_top = 900.0
+offset_right = 655.0
+offset_bottom = 1424.0
+mouse_filter = 2
+
+[node name="Pool" type="Sprite2D" parent="Lock"]
+unique_name_in_owner = true
+texture = ExtResource("16")
+centered = false
+position = Vector2(0, 524)
+region_enabled = true
+region_rect = Rect2(60, 0, 391, 205)
+scale = Vector2(1, 1.2)
+modulate = Color(1, 1, 1, 0.8)
+material = SubResource("pool")
+
+[node name="Tunnel" type="Control" parent="."]
+layout_direction = 2
+clip_contents = true
+offset_left = 655.0
+offset_top = 1273.0
+offset_right = 911.0
+offset_bottom = 1424.0
+mouse_filter = 2
+
+[node name="Outflow" type="Sprite2D" parent="Tunnel"]
+unique_name_in_owner = true
+texture = ExtResource("16")
+centered = false
+position = Vector2(391, 151)
+region_enabled = true
+region_rect = Rect2(60, 0, 391, 205)
+scale = Vector2(-1, 1.2)
+modulate = Color(0.62, 0.7, 0.78, 0.8)
+material = SubResource("pool")
+
+[node name="Steam" type="Node2D" parent="."]
+unique_name_in_owner = true
+
+[node name="Heroes" type="Node2D" parent="."]
+
+[node name="MinerShadow" type="Sprite2D" parent="Heroes"]
+unique_name_in_owner = true
+texture = ExtResource("9")
+centered = false
+position = Vector2(122, 1184)
+modulate = Color(0, 0, 0, 0.8)
+
+[node name="Miner" type="Node2D" parent="Heroes"]
+unique_name_in_owner = true
+position = Vector2(122, 1184)
+script = ExtResource("21")
+size = 0.49
+pace = 170.0
+
+[node name="Pins" type="Node2D" parent="."]
+unique_name_in_owner = true
+
+[node name="Front" type="Node2D" parent="."]
+unique_name_in_owner = true
