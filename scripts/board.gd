@@ -39,6 +39,7 @@ func _ready() -> void:
 	state = Rules.initial(level)
 	var slot := Control.new()
 	slot.name = "GateSlot"
+	slot.layout_direction = Control.LAYOUT_DIRECTION_LTR
 	slot.position = Vector2(0.0, gate_slot_y)
 	slot.size = Vector2(941.0, 1672.0 - gate_slot_y)
 	slot.clip_contents = true
@@ -108,6 +109,14 @@ func pin(pin_id: String) -> Pin:
 ## Give the board a short knock, in art units.
 func knock(strength: float) -> void:
 	_shake = maxf(_shake, strength)
+
+
+## Draw everything this board can ever show, once, behind the closing shade.
+## A phone compiles an effect when it is first drawn, which freezes the picture.
+func warm_up() -> void:
+	for node: Node in find_children("*", "CanvasItem", true, false):
+		(node as CanvasItem).show()
+	Fx.warm_up(self, Vector2(470, 700))
 
 
 ## Show the way from one state to the next. Levels override this coroutine.

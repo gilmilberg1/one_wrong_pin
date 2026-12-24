@@ -31,6 +31,11 @@
 [ext_resource type="Shader" path="res://shaders/fire_lit_stone.gdshader" id="33"]
 [ext_resource type="Shader" path="res://shaders/warm_wall.gdshader" id="34"]
 
+[ext_resource type="Shader" path="res://shaders/smooth_art.gdshader" id="35"]
+
+[sub_resource type="ShaderMaterial" id="smooth"]
+shader = ExtResource("35")
+
 [sub_resource type="CanvasItemMaterial" id="add"]
 blend_mode = 1
 
@@ -171,6 +176,7 @@ modulate = Color(0.55, 0.62, 0.68, 0.3)
 
 [node name="Den" type="Control" parent="Actors"]
 unique_name_in_owner = true
+layout_direction = 2
 clip_contents = true
 offset_left = -200.0
 offset_top = 700.0
@@ -257,6 +263,7 @@ scale = Vector2(0.74, 0.11)
 modulate = Color(0, 0, 0, 0.75)
 
 [node name="Chest" type="Sprite2D" parent="Treasure"]
+material = SubResource("smooth")
 unique_name_in_owner = true
 texture = ExtResource("13")
 centered = false

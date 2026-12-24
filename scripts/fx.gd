@@ -7,6 +7,18 @@ const EMBER := preload("res://art/shared/ember.png")
 const COIN := preload("res://art/shared/coin.png")
 const SOFT := preload("res://art/shared/glow_soft.png")
 
+## Kept for the whole game. A material that is thrown away takes its compiled
+## shader along, and the next burst would stall the phone while it compiles again.
+static var _strips := {}
+static var _glow: CanvasItemMaterial
+
+
+## Show one of each effect, so its shader is compiled before it is needed.
+static func warm_up(parent: Node, at: Vector2) -> void:
+	steam(parent, at, Vector2.ONE, 4, 0.1)
+	sparks(parent, at, Vector2.ONE, 4, 0.1)
+	coins(parent, at, 4)
+
 
 ## Rolling steam or smoke. extents is the half size of the area it rises from.
 static func steam(parent: Node, at: Vector2, extents: Vector2, count: int, seconds: float, tint := Color.WHITE, size := 1.0, rise := 1.0) -> CPUParticles2D:
@@ -109,18 +121,22 @@ static func _base(parent: Node, at: Vector2, count: int, seconds: float) -> CPUP
 
 
 static func _strip(count: int, loop: bool) -> CanvasItemMaterial:
-	var m := CanvasItemMaterial.new()
-	m.particles_animation = true
-	m.particles_anim_h_frames = count
-	m.particles_anim_v_frames = 1
-	m.particles_anim_loop = loop
-	return m
+	var key := count * 2 + int(loop)
+	if not _strips.has(key):
+		var m := CanvasItemMaterial.new()
+		m.particles_animation = true
+		m.particles_anim_h_frames = count
+		m.particles_anim_v_frames = 1
+		m.particles_anim_loop = loop
+		_strips[key] = m
+	return _strips[key]
 
 
 static func _add() -> CanvasItemMaterial:
-	var m := CanvasItemMaterial.new()
-	m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	return m
+	if _glow == null:
+		_glow = CanvasItemMaterial.new()
+		_glow.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	return _glow
 
 
 static func _curve(points: Array) -> Curve:

@@ -47,7 +47,8 @@ func _ready() -> void:
 	_lower.build(LOWER, 36, 20, GROUND, _lower_weight)
 	add_child(_lower)
 	_drool = Line2D.new()
-	_drool.width = 2.4
+	_drool.width = 2.8
+	_drool.antialiased = true
 	_drool.default_color = Color(0.86, 0.95, 1.0, 0.55)
 	_drool.begin_cap_mode = Line2D.LINE_CAP_ROUND
 	_drool.end_cap_mode = Line2D.LINE_CAP_ROUND

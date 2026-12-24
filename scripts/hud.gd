@@ -34,6 +34,7 @@ var _nudge := 0.0
 @onready var _award: Node2D = %Award
 @onready var _score: Label = %Score
 @onready var _curtain: CanvasLayer = %Curtain
+@onready var _details: Label = %Details
 @onready var _paused: Node2D = %Paused
 
 
@@ -91,6 +92,18 @@ func set_paused(on: bool) -> void:
 	_curtain.visible = on
 	_pause.visible = not on
 	_resume.visible = on
+
+
+## Draw the hidden screens once too. See Board.warm_up.
+func warm_up() -> void:
+	for node: CanvasItem in [_retry, _message, _award, _resume]:
+		node.show()
+	_curtain.show()
+
+
+## Small print under the pause button, for test builds.
+func set_details(text: String) -> void:
+	_details.text = text
 
 
 ## Fresh try: everything back to the opening state.

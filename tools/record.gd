@@ -10,6 +10,8 @@ var main: Main
 
 func _initialize() -> void:
 	main = load("res://scenes/main.tscn").instantiate()
+	# The size of the notch on the phone this is tested on, 68 of 1600 pixels.
+	main.test_notch = 89.0
 	root.add_child(main)
 	_run()
 

@@ -48,6 +48,13 @@ func _ready() -> void:
 		_wall.material.set_shader_parameter(where + "_heat", 1.0 if where == "funnel" else 0.0)
 
 
+func warm_up() -> void:
+	super()
+	_blob(Vector2(328, 1181))
+	for fluid: BakedFluid in [_lava_drop, _water_drop, _water_plug]:
+		fluid.play()
+
+
 func _process(delta: float) -> void:
 	super(delta)
 	var flicker := 0.94 + 0.06 * sin(_clock * 6.3) * sin(_clock * 3.1)

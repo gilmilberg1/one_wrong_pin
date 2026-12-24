@@ -63,6 +63,9 @@ var _hops_left := 0
 var _sweat := -1.0
 var _materials: Array[ShaderMaterial] = []
 
+## Painted parts, loaded once and kept between tries.
+static var _art := {}
+
 var _figure := Node2D.new()
 var _body := Node2D.new()
 var _pack := Node2D.new()
@@ -87,7 +90,7 @@ func _ready() -> void:
 	scale = Vector2.ONE * SIZE
 	add_child(_figure)
 	_figure.add_child(_pack)
-	_legs.build(load(ART + "legs.png"), 13, 18, FEET, _leg_weight)
+	_legs.build(_paint("legs"), 13, 18, FEET, _leg_weight)
 	_figure.add_child(_legs)
 	_figure.add_child(_body)
 	_part(_pack, "pack", HIPS)
@@ -118,7 +121,7 @@ func _ready() -> void:
 	_brow_l = _part(_head, "brow_l", NECK)
 	_brow_r = _part(_head, "brow_r", NECK)
 	_drop = Sprite2D.new()
-	_drop.texture = load(ART + "sweat.png")
+	_drop.texture = _paint("sweat")
 	_drop.scale = Vector2.ONE * 0.9
 	_head.add_child(_drop)
 	_part(_head, "helmet", NECK)
@@ -173,9 +176,15 @@ func lamp_position() -> Vector2:
 	return _head.global_transform * (Vector2(172.0, 42.0) - NECK)
 
 
+static func _paint(art: String) -> Texture2D:
+	if not _art.has(art):
+		_art[art] = load(ART + art + ".png")
+	return _art[art]
+
+
 func _part(parent: Node2D, art: String, pivot: Vector2) -> Sprite2D:
 	var sprite := Sprite2D.new()
-	sprite.texture = load(ART + art + ".png")
+	sprite.texture = _paint(art)
 	sprite.centered = false
 	sprite.position = -pivot
 	var look := ShaderMaterial.new()

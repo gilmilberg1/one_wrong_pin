@@ -15,6 +15,8 @@ uniform vec4 tint : source_color = vec4(1.0);
 uniform vec3 light = vec3(0.0);
 uniform float soot = 0.0;
 
+#include "res://shaders/smooth.gdshaderinc"
+
 vec2 bend(vec2 p, vec4 bone, vec2 move, float w) {
 	float angle = bone.z * w;
 	float c = cos(angle);
@@ -33,7 +35,8 @@ void vertex() {
 }
 
 void fragment() {
-	vec4 c = texture(TEXTURE, UV);
+	vec4 c;
+	SMOOTH_TAP(c, UV)
 	float v = dot(c.rgb, vec3(0.30, 0.59, 0.11));
 	c.rgb = c.rgb * tint.rgb + (0.15 + v) * light;
 	c.rgb = mix(c.rgb, vec3(v * 0.46) * vec3(1.0, 0.95, 0.92) + light * 0.12 + vec3(0.05, 0.043, 0.042), soot);

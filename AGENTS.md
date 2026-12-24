@@ -10,7 +10,11 @@
 - **Liquids:** baked by `tools/art/motion/fluid.py` into flipbooks. The phone only plays them, so frame rate cannot change what happens. The fluid and heat-map PNGs need `process/fix_alpha_border=false`, because their channels are data.
 - **Time:** shaders read the global `board_time`, never `TIME`, so a pause freezes them too. Wait with `Board.wait` and `Board.cue`, which end with the board, so a restart leaves nothing behind.
 - **Art:** `tools/art/rebuild.sh` cuts the still layers, then `tools/art/motion/rebuild.sh` makes the moving parts. No cross shapes in any art, the owner's rule.
-- **Ran on desktop Linux, Godot 4.8 stable:** rules suite 0 failures, `tests/check_board.gd` 0 failures, `tests/check_play.gd` 0 failures, videos of the win and each loss at 940 x 2090. **Nothing has run on a phone**, so speed and touch feel on a Redmi 13C are unknown.
+- **First phone run (Redmi 13C, Hebrew):** 0.13.2 lost the gate, the crocodile and every text, because Godot mirrors `Control` nodes in right-to-left languages. 0.13.3 pins the layout to left-to-right in `project.godot` and on every `Control`. Any new `Control` needs `layout_direction = 2`, and `tests/check_board.gd` compares English, Hebrew and Arabic.
+- **Compile before play:** a phone compiles an effect when it is first drawn and freezes meanwhile. `Main._open` draws everything once behind the shade. A new effect must be reachable from `Board.warm_up`, and its material must be kept, not recreated.
+- **Judge the look at 720 x 1600, never from a larger video scaled down.** Test with `--rendering-driver opengl3_es --language he --resolution 720x1600`. Art drawn far below its painted size uses `shaders/smooth.gdshaderinc`.
+- **Speed readout:** the pause screen shows real frame times and the graphics chip. It is there for test builds.
+- **Tests on desktop Linux, Godot 4.8 stable:** rules, `check_board` and `check_play` with 0 failures, the last one in English and Hebrew. 0.13.3 has not been confirmed on a phone yet.
 - **Visual gaps:** the miner exists in one crouched pose facing right, so he never stands straight or turns. The crocodile backs away instead of turning round. Prompts for the missing poses are at the end of ART_PROMPTS.md.
 - **Next:** the owner's notes on level 13, a phone test, then level 14 with the same parts.
 

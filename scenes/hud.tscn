@@ -76,6 +76,10 @@ centered = false
 position = Vector2(-600, 0)
 scale = Vector2(267, 1)
 
+[node name="AboveBar" type="Polygon2D" parent="Header"]
+color = Color(0.027, 0.047, 0.075, 0.95)
+polygon = PackedVector2Array(-600, -400, 1536, -400, 1536, 0, -600, 0)
+
 [node name="RuleLeft" type="Sprite2D" parent="Header"]
 texture = ExtResource("3")
 centered = false
@@ -89,6 +93,7 @@ flip_h = true
 
 [node name="Title" type="Label" parent="Header"]
 unique_name_in_owner = true
+layout_direction = 2
 offset_left = 300.0
 offset_top = 0.0
 offset_right = 641.0
@@ -174,6 +179,7 @@ scale = Vector2(3.5, 0.62)
 
 [node name="Text" type="Label" parent="Footer/Message"]
 unique_name_in_owner = true
+layout_direction = 2
 offset_left = -460.0
 offset_top = -36.0
 offset_right = 460.0
@@ -198,6 +204,7 @@ modulate = Color(0.42, 0.25, 0.06, 1)
 scale = Vector2(2.1, 1.35)
 
 [node name="Word" type="Label" parent="Arch/Award"]
+layout_direction = 2
 offset_left = -260.0
 offset_top = -62.0
 offset_right = 260.0
@@ -210,6 +217,7 @@ vertical_alignment = 1
 
 [node name="Score" type="Label" parent="Arch/Award"]
 unique_name_in_owner = true
+layout_direction = 2
 offset_left = -260.0
 offset_top = 34.0
 offset_right = 260.0
@@ -226,6 +234,7 @@ visible = false
 
 [node name="Dim" type="ColorRect" parent="Curtain"]
 unique_name_in_owner = true
+layout_direction = 2
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -236,6 +245,7 @@ mouse_filter = 2
 unique_name_in_owner = true
 
 [node name="Word" type="Label" parent="Curtain/Paused"]
+layout_direction = 2
 offset_left = -300.0
 offset_top = -210.0
 offset_right = 300.0
@@ -253,3 +263,14 @@ scale = Vector2(1.3, 1.3)
 texture = ExtResource("8")
 position = Vector2(4, 0)
 scale = Vector2(1.7, 1.7)
+
+[node name="Details" type="Label" parent="Curtain/Paused"]
+unique_name_in_owner = true
+layout_direction = 2
+offset_left = -440.0
+offset_top = 130.0
+offset_right = 440.0
+offset_bottom = 260.0
+label_settings = SubResource("score")
+horizontal_alignment = 1
+modulate = Color(1, 1, 1, 0.6)

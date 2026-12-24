@@ -48,6 +48,8 @@ godot --path . --write-movie win.avi --fixed-fps 60 --script tools/record.gd -- 
 
 ## Android build
 
+The current signed build is [download/OneWrongPin.apk](download/OneWrongPin.apk).
+
 The export preset is in `export_presets.cfg`, without any keys. In the Godot editor settings, set the Java and Android SDK paths, and install the 4.8 export templates. Raise `version/code`, pass the signing key through the environment, and export:
 
 ```sh

@@ -13,9 +13,13 @@ const SPARE_ABOVE := 0.60
 ## Board row of the first pixel row of the cave layers.
 const CAVE_TOP := 180.0
 const FAR_TOP := -400.0
+## Row of the ceiling picture where its mist has faded out.
+const CEILING_MIST_END := 317.0
 const LEVELS := {13: preload("res://scenes/level_13.tscn")}
 
 @export var level := 13
+## Pretend a camera notch of this height in viewport units, for desktop tests.
+@export var test_notch := 0.0
 
 var board: Board
 
@@ -24,6 +28,8 @@ var _button := ""
 var _button_finger := -1
 var _board_at := Vector2.ZERO
 var _changing := false
+var _speed := PackedFloat32Array()
+var _last_frame := 0
 
 @onready var _far: Sprite2D = %Far
 @onready var _cave: Sprite2D = %Cave
@@ -42,10 +48,27 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_stage.process_mode = Node.PROCESS_MODE_PAUSABLE
 	get_viewport().size_changed.connect(_fit)
+	_open()
+
+
+## Load, draw every effect once behind the shade, then start with a clean board.
+func _open() -> void:
+	_changing = true
 	_load_board()
+	board.warm_up()
+	_hud.warm_up()
+	for i in 4:
+		await get_tree().process_frame
+	_load_board()
+	_hud.reset()
+	await get_tree().process_frame
+	_changing = false
+	_speed.clear()
+	create_tween().tween_property(_shade, "color:a", 0.0, 0.25)
 
 
 func _process(_delta: float) -> void:
+	_measure()
 	if board != null:
 		board.position = _board_at + board.sway * board.scale
 
@@ -54,6 +77,32 @@ func _notification(what: int) -> void:
 	# A call or a trip to the home screen should never cost the player anything.
 	if what == NOTIFICATION_APPLICATION_PAUSED and board != null and board.state.status == "playing":
 		set_paused(true)
+
+
+## Real time between frames while the game is moving, in milliseconds.
+func _measure() -> void:
+	var now := Time.get_ticks_usec()
+	if _last_frame > 0 and not get_tree().paused and not _changing:
+		_speed.append((now - _last_frame) / 1000.0)
+		if _speed.size() > 3600:
+			_speed = _speed.slice(1800)
+	_last_frame = now
+
+
+## What this phone really does: typical speed, worst frame, screen and chip.
+func _speed_report() -> String:
+	if _speed.is_empty():
+		return ""
+	var sorted := _speed.duplicate()
+	sorted.sort()
+	var late := 0
+	for ms in _speed:
+		late += int(ms > 34.0)
+	var window := DisplayServer.window_get_size()
+	return "%d FPS · SLOWEST %d MS · LATE %d OF %d\n%s · %d X %d · V%s" % [
+		roundi(1000.0 / maxf(sorted[sorted.size() / 2], 0.1)), roundi(sorted[-1]), late, _speed.size(),
+		RenderingServer.get_video_adapter_name(), window.x, window.y,
+		ProjectSettings.get_setting("application/config/version")]
 
 
 ## Throw the old board away and start over. Its tweens and waiting steps are
@@ -75,6 +124,8 @@ func restart() -> void:
 
 func set_paused(on: bool) -> void:
 	_touch.cancel()
+	if on:
+		_hud.set_details(_speed_report())
 	get_tree().paused = on
 	_hud.set_paused(on)
 
@@ -180,8 +231,11 @@ func _fit() -> void:
 	var wide := view.x / ART_SIZE.x
 	_cave.scale = Vector2(wide, fit)
 	_cave.position = Vector2(0.0, top + CAVE_TOP * fit)
-	_ceiling.scale = Vector2(wide, fit)
-	_ceiling.position = Vector2.ZERO
+	# Under a camera notch the opening in the rock stays below the header. The
+	# mist still ends at the same height, so it never covers the far viaduct.
+	var notch := _safe_top(view)
+	_ceiling.scale = Vector2(wide, maxf(fit - notch / CEILING_MIST_END, fit * 0.5))
+	_ceiling.position = Vector2(0.0, notch)
 	_far.scale = Vector2(wide, fit)
 	_far.position = Vector2(0.0, top + FAR_TOP * fit)
 	var lake_top := shore - 11.0 * fit
@@ -201,6 +255,6 @@ func _fit() -> void:
 ## Height of a notch or status bar in viewport units.
 func _safe_top(view: Vector2) -> float:
 	if not OS.has_feature("mobile"):
-		return 0.0
+		return test_notch
 	var window := Vector2(DisplayServer.window_get_size())
 	return DisplayServer.get_display_safe_area().position.y * view.y / maxf(window.y, 1.0)
