@@ -240,6 +240,48 @@ def rails():
     save('art/level_113/rails.png', *rim(c, a))
 
 
+def bucket():
+    """The hanging tub: painted staves, iron hoops and a golden rim with two ears. 128 x 112, the middle of the rim at (64, 16)."""
+    w, h, k = 128, 112, 3; Y, X = np.mgrid[0:h * k, 0:w * k] / float(k); x = X - 64; half = np.interp(Y, [14, 108], [54, 42]); u = np.clip(x / half, -1, 1); low = 98 + 8 * np.sqrt(np.clip(1 - u ** 2, 0, 1)); m = np.clip((half - np.abs(x)) * k + .5, 0, 1) * np.clip((low - Y) * k, 0, 1) * (Y > 14); t = np.arcsin(u) / (np.pi / 2); g = np.rot90(grain(240, 64, 21, (56, 96, 150)), 1); g = cv2.resize(g, (128, h * k), interpolation=cv2.INTER_CUBIC)
+    c = cv2.remap(g.astype(np.float32), ((t * .5 + .5) * 126).astype(np.float32), (Y * k).astype(np.float32), cv2.INTER_LINEAR).astype(float); seam = np.clip(1 - np.abs(np.mod(t * 5 + 10.25, 1) - .5) / .06, 0, 1); lit = .34 + .80 * np.sqrt(np.clip(1 - (u + .22) ** 2 / 1.5, 0, 1)) - .30 * np.clip(u, 0, 1) ** 2; c = c * (lit * (1 - .55 * seam))[..., None] * 1.2; bow = 8 * np.sqrt(np.clip(1 - u ** 2, 0, 1)); s = cv2.resize(iron()[1:8, 40:180], (w * k, h * k), interpolation=cv2.INTER_CUBIC)
+    for y in (38, 82): q = np.clip((6 - np.abs(Y - y - bow)) * k * .6, 0, 1); e = (Y - y - bow) / 6.; c = c * (1 - .35 * np.clip(1 - np.abs(e - 1.3) / .8, 0, 1))[..., None]; c = mix(c, s * (lit * (1.75 - .6 * np.clip(e, -1, 1)))[..., None] + 14 * lit[..., None], q * m)
+    e = (x / 54.) ** 2 + ((Y - 16) / 11.) ** 2; top = np.clip((1 - e) * 16, 0, 1); c = mix(c, np.array([20, 38, 60.]) * (.45 + .9 * np.clip((Y - 8) / 16, 0, 1))[..., None], top); g = ramp(); n = g.shape[0]; lip = np.clip((1.04 - e) * 14, 0, 1) * np.clip((e - .80) * 14, 0, 1); a = np.maximum(m, np.clip((1.04 - e) * 14, 0, 1)); gold = cv2.remap(g.astype(np.float32), np.mod(X * .9, g.shape[1] - 1).astype(np.float32), (np.clip(.25 + (Y - 5) / 26, 0, 1) * (n - 1)).astype(np.float32), cv2.INTER_LINEAR).astype(float); c = mix(c, gold, lip)
+    c, a = rim(c, a, 3); c, a = down(c, a, w, h); ring_bolt(c, a, 9, 18, 7, 1.); ring_bolt(c, a, 119, 18, 7, 1.); save('art/level_114/bucket.png', c, a)
+    w, h = 104, 24; Y, X = np.mgrid[0:h * k, 0:w * k] / float(k); e = ((X - 52) / 48.) ** 2 + ((Y - 12) / 9.) ** 2; a = np.clip((1 - e) * 14, 0, 1); c = np.array([214, 150, 40.]) * (.85 + .07 * np.sin(X * .22 + Y * .9) + .5 * np.clip(1 - np.abs(e - .8) / .2, 0, 1))[..., None] + 40; save('art/level_114/bucket_water.png', *down(np.clip(c, 0, 255), a, w, h))
+
+
+def spout():
+    """The bronze funnel under the tank, 72 x 92."""
+    w, h = 72, 92; c, a, Y, X, k = turned([(0, 30), (8, 31), (12, 27), (34, 15), (40, 18), (46, 18), (50, 14), (76, 14), (79, 19), (90, 19), (92, 17)], w, h, seed=12); v = lum(c)[..., None]; c = (c * .40 + v * np.array([.50, .74, .90]) * .56) * .84; c = c * (1 - .85 * np.clip((Y - 87) / 4, 0, 1) * np.clip(15 - np.abs(X), 0, 1))[..., None]; c, a = rim(c, a, 2); save('art/level_114/spout.png', *down(c, a, w, h))
+
+
+def tap():
+    """The small tap in the side of the tank, its mouth down at (34, 56). 56 x 60."""
+    g = ramp()[:, :230]; v = lum(g)[..., None]; q = (g * .40 + v * np.array([.50, .74, .90]) * .52) * .84; L = Layer(); c, a, _ = ribbon(np.vstack([[(100., 112.), (118, 112)], curve([(120, 112), (130, 114), (135, 122), (136, 130)], 12), [(136, 146.)]]), q, 18); L.put(c * 0 + 8, np.clip(cv2.GaussianBlur(cv2.dilate(a, np.ones((3, 3))), (0, 0), .8), 0, 1) * .9); L.put(c, a); C, A = L.rgb()[92:152, 102:158].copy(), L.a[92:152, 102:158].copy()
+    b = down(rod(9, 28, 3, .8), np.ones((84, 27)), 9, 28)[0]; put(C, A, b, np.ones(b.shape[:2]), 2, 6); b = down(rod(26, 8, 3, .8), np.ones((24, 78)), 26, 8)[0]; put(C, A, b, np.ones(b.shape[:2]), 21, 49); save('art/level_114/tap.png', C, A)
+
+
+def track():
+    """The iron rail the bucket runs along, 640 x 26, with a golden stop at the far end."""
+    w, h = 640, 26; c, a = np.zeros((h, w, 3)), np.zeros((h, w)); b = cv2.resize(bar(634, 13, 1.3), (634, 13), interpolation=cv2.INTER_AREA); put(c, a, b, np.ones(b.shape[:2]), 3, 7); r = cv2.resize(bar(634, 4, 1.9), (634, 4), interpolation=cv2.INTER_AREA); put(c, a, r, np.ones(r.shape[:2]), 3, 4); c, a = rim(c, a)
+    for x in (12, 628): ring_bolt(c, a, x, 13, 9, 1.)
+    save('art/level_114/track.png', c, a)
+
+
+def yoke():
+    """The carriage between the two rollers and the ropes of the tub: a trapezoid of riveted iron, 136 x 78, its axles at row 10, the ropes at row 66."""
+    w, h, k = 136, 78, 3; m = poly([(14, 8), (122, 8), (132, 58), (132, 74), (4, 74), (4, 58)], w, h, k, .8); hole = poly([(46, 24), (90, 24), (97, 52), (39, 52)], w, h, k, .8); s = cv2.GaussianBlur(cv2.resize(tile(iron()[1:8], 136, 78), (w * k, h * k), interpolation=cv2.INTER_CUBIC), (0, 0), 1); Y = np.mgrid[0:h * k, 0:w * k][0] / float(k); f = m * (1 - hole); d = cv2.distanceTransform((f > .5).astype(np.uint8), cv2.DIST_L2, 5) / k; gy = cv2.Sobel(cv2.GaussianBlur(np.minimum(d, 5), (0, 0), 1.5), cv2.CV_64F, 0, 1); c = s * (1.45 - .5 * Y / h + .5 * np.clip(gy * 1.2, -1, 1))[..., None] + 10; c = mix(c, c * 0 + np.array([16, 13, 13.]), hole); c, a = rim(c, m, 3); c, a = down(c, a, w, h)
+    f = turned([(0, 27), (5, 28), (9, 24), (26, 13), (32, 15), (44, 15)], 60, 44, seed=13); fc, fa = down(f[0], f[1], 60, 44); put(c, a, fc * .9, fa, 38, 18)  # the funnel that leads the water through
+    b = cv2.resize(bar(128, 13, 1.5), (128, 13), interpolation=cv2.INTER_AREA); put(c, a, b, np.ones(b.shape[:2]), 4, 60)
+    for x in (13, 123): ring_bolt(c, a, x, 66, 6, 1.)
+    save('art/level_114/yoke.png', c, a)
+
+
+def treadle():
+    """The plate he has to stand on, seen a little from above: boards in a golden frame with one boot print. 124 x 36, boots at row 12."""
+    w, h, k = 124, 36, 3; Y, X = np.mgrid[0:h * k, 0:w * k] / float(k); m = poly([(14, 3), (110, 3), (122, 21), (2, 21)], w, h, k); g = cv2.resize(grain(260, 40, 15, (62, 98, 146)), (w * k, h * k), interpolation=cv2.INTER_CUBIC) * 1.2; seam = np.clip(1 - np.abs(np.mod((X - 62) / (48 + (Y - 3) * .67) * 3.5 + 10, 1) - .5) / .05, 0, 1); c = g * (1 - .6 * seam)[..., None]; q = lambda x, y, rx, ry: np.clip((1 - np.hypot((X - x) / rx, (Y - y) / ry)) * 8, 0, 1); sole = np.maximum.reduce([q(52, 15, 7, 4), q(53, 8.5, 5.5, 2.6), q(74, 15, 7, 4), q(73, 8.5, 5.5, 2.6)]); c = mix(c, np.array([60, 170, 230.]) * np.ones(c.shape), sole * .9); a = m.copy(); r = rod(120, 11, k); c[21 * k:21 * k + r.shape[0], 2 * k:2 * k + r.shape[1]] = r; a[21 * k:32 * k, 2 * k:122 * k] = 1; c, a = rim(c, a, 2); save('art/level_114/treadle.png', *down(c, a, w, h))
+
+
 def cord():
     """Fuse cord lying down, to repeat along a line. 96 x 8."""
     w, h, k = 96, 8, 4; Y, X = np.mgrid[0:h * k, 0:w * k] / float(k); y = (Y - 4) / 3.4; m = np.clip((1 - np.abs(y)) * 6, 0, 1); l = 1.1 - .45 * y - .5 * y ** 2 - .34 * (np.mod(X + Y * 1.2, 6) < 1.6); save('art/level_113/cord.png', *down(np.array([96, 158, 206.]) * np.clip(l, .15, 1.4)[..., None], m, w, h))
@@ -260,7 +302,7 @@ def sheet(files, out, z=2, bg=(60, 50, 48), wide=1900):
     m = max(o.shape[1] for o in out_); cv2.imwrite(out, np.vstack([np.pad(o, ((0, 0), (0, m - o.shape[1]), (0, 0))) for o in out_]))
 
 
-ALL = {f.__name__: f for f in (key_beam, lift, collar, lantern_, deck, plank, tongue, shield, pipe, pads, beam_, scale_wheel, pulley, pan, dial, needle, pawl, flap, sandbag, drum, tooth, anvil, barrel, canopy, bed, vent, rails, cord)}
+ALL = {f.__name__: f for f in (key_beam, lift, collar, lantern_, deck, plank, tongue, shield, pipe, pads, beam_, scale_wheel, pulley, pan, dial, needle, pawl, flap, sandbag, drum, tooth, anvil, barrel, canopy, bed, vent, rails, cord, bucket, spout, tap, track, yoke, treadle)}
 if __name__ == '__main__':
     for n in sys.argv[1:] or ALL: ALL[n]()
 

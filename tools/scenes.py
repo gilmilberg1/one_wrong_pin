@@ -163,5 +163,19 @@ def board_113():
     s.hero(136, 1326, .47); s.node('Pins'); s.node('Front'); s.save()
 
 
+def board_114():
+    s = Scene(114, gate_pins=['gate'], pin_scales=dict(bucket=.58, water=.60, gate=.62, tip=.58, drain=.56, hook=.58), gate_slot_y=640., ledge_y=1326., treasure_x=722., gate_lift=480., coins_at=coins(760, 1326, .29))
+    s.node('Scenery'); s.pic('Scenery/Hall', 'art/level_114/hall.png', (0, 170), mat=None); s.light([(104, 1206, 150), (462, 1040, 180), (806, 1090, 170), (560, 366, 140)]); channel(s, 622, 1326, .74, .8)
+    s.node('Pipes'); s.pic('Pipes/Water', 'art/level_108/tank.png', (98, 348), (298 / 259., 1.), 'tank'); s.pic('Pipes/Tap', 'art/level_114/tap.png', (418, 420)); s.script('Pipes/TapStream', 'scripts/stream.gd', position=(452, 476), size=(26., 850.))
+    s.node('Haul', 'Line2D', width=7., texture=s.res('art/level_113/cord.png'), texture_mode=1, joint_mode=2, texture_repeat=2, default_color=(.82, .74, .66, 1.)); s.pic('Treadle', 'art/level_114/treadle.png', (268, 1306), mat='smooth')
+    s.node('Track', position=(240, 650)); s.pic('Track/Rail', 'art/level_114/track.png', (-10, -14), (.97, 1.)); s.pic('Track/PulleyLeft', 'art/shared/pulley.png', (31, 50), corner=False); s.pic('Track/PulleyRight', 'art/shared/pulley.png', (566, 50), corner=False)
+    s.rope('Track/WeightChain', (516, 74), 70, .9); s.pic('Track/WeightPulley', 'art/shared/pulley.png', (516, 72), .72, corner=False); s.pic('Track/Weight', 'art/level_14/stone.png', (516, 186), .36, corner=False)
+    s.node('Track/Hanger', position=(90, 0)); s.pic('Track/Hanger/Yoke', 'art/level_114/yoke.png', (-68, -24)); [s.pic(f'Track/Hanger/Roller{i}', 'art/shared/pulley.png', (x, -12), .72, corner=False) for i, x in enumerate((-46, 46))]
+    s.node('Track/Hanger/Load', position=(0, 40)); [s.rope(f'Track/Hanger/Load/Rope{i}', (x, 4), 54, tex='art/shared/rope.png') for i, x in enumerate((-55, 55))]
+    s.node('Track/Hanger/Load/Bucket', position=(0, 70)); s.pic('Track/Hanger/Load/Bucket/Tub', 'art/level_114/bucket.png', (-64, -16)); s.pic('Track/Hanger/Load/Bucket/Fill', 'art/level_114/bucket_water.png', (0, 2), corner=False, modulate=(1., 1., 1., 0.))
+    s.node('Fall'); s.script('Fall/Stream', 'scripts/stream.gd', position=(330, 702), size=(34., 100.)); s.script('Fall/Pour', 'scripts/stream.gd', position=(618, 920), size=(46., 404.)); s.pic('Fall/Spout', 'art/level_114/spout.png', (302, 548), .78)
+    s.node('Treasure'); s.treasure(760, 1326, .29); s.node('Heroes'); s.node('Steam'); s.hero(118, 1326, .47); s.node('Pins'); s.node('Front'); s.save()
+
+
 if __name__ == '__main__':
     for b in sys.argv[1:] or [k[6:] for k in list(globals()) if k.startswith('board_')]: globals()['board_' + b]()
