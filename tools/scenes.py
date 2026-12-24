@@ -171,9 +171,12 @@ def board_118():
     s.node('Heroes'); s.node('Steam'); explorers(s, 440, 540, 512, .36, 170.); s.node('Pins'); s.node('Front'); s.save()
 
 
-def crusher(s, x, y, top, stone):
-    """The plate of level 5 hung upside down on its rack, the wheel that lets it down and the stone that can jam it."""
-    s.script('Crusher', 'scripts/crusher.gd', position=(x, y)); s.pic('Crusher/Rack', 'art/level_14/rod.png', (13, top - y), ((y - top + 20) / 300., .36), rotation=1.5708); s.pic('Crusher/Plate', 'art/level_14/press.png', (87, 0), .40, rotation=1.5708)
+def crusher(s, x, y, stone):
+    """The plate of level 5 turned over and hung on two chains, the wheel that lets it down and the stone that can jam it.
+    No rod: a golden bar behind the golden pin would draw a cross."""
+    s.script('Crusher', 'scripts/crusher.gd', position=(x, y)); s.node('Crusher/Rig'); [s.rope(f'Crusher/Rig/Rig{side}', (at, -4), 60, .8) for side, at in (('Left', -56), ('Right', 56))]
+    s.rope('Crusher/Rig/RigTop', (56, -88), 140, .8, rotation=1.5708)
+    s.pic('Crusher/Plate', 'art/level_14/press.png', (87, 0), .40, rotation=1.5708); s.pic('Crusher/RigWheel', 'art/shared/pulley.png', (-56, -66), 1.05, corner=False)
     s.pic('Crusher/Gear', 'art/level_14/gear.png', (52, -66), .36, corner=False); s.pic('Crusher/Stone', 'art/level_14/stone.png', (62, stone - y), .27, corner=False)
 
 
@@ -186,7 +189,7 @@ def board_119():
     s.node('Clock/Drum', position=(426, 420), scale=(.66, .66))
     for i in range(5): a = math.radians(-36 - 72 * i); s.pic(f'Clock/Drum/Tooth{i}', 'art/level_113/tooth.png', (86 * math.cos(a), 86 * math.sin(a)), offset=(-26, -46), rotation=a + math.pi / 2)
     s.pic('Clock/Drum/Wheel', 'art/level_113/drum.png', (0, 0), corner=False); burning(s, 'Clock/Flame', (520, 410))
-    crusher(s, 144, 862, 566, 626)
+    crusher(s, 144, 862, 626)
     [s.pic(f'Masonry/LiftTurn{i}', 'art/shared/pulley.png', (x, 336), .56, corner=False) for i, x in enumerate((673, 781))]; s.node('Lift', position=(727, 1180)); s.rope('Lift/ChainLeft', (-54, 4), 1000, scale=(.8, -.8)); s.rope('Lift/ChainRight', (54, 4), 1000, scale=(.8, -.8)); s.pic('Lift/LeafLeft', 'art/level_111/leaf.png', (-64, -10), (.57, .8)); s.pic('Lift/LeafRight', 'art/level_111/leaf.png', (64, -10), (-.57, .8)); s.pic('Lift/Collar', 'art/level_111/collar.png', (54, -350), .9, corner=False)
     s.node('Treasure'); s.treasure(792, 640, .27, True); s.pic('Treasure/KeyGlow', 'art/shared/glow_soft.png', (0, 0), .62, 'add'); s.pic('Treasure/Key', 'art/level_14/key.png', (727, 362), .60, corner=False)
     s.node('Heroes'); s.node('Steam'); s.hero(140, 1180, .42, 165.); s.node('Pins'); s.node('Front'); s.save()
@@ -203,7 +206,7 @@ def board_120():
     s.pic('Gap/Pipe', 'art/level_113/vent.png', (781, 1366), (.62, -.56), offset=(-48, 0)); stream(s, 'Gap/Jet', 781, 1230, 60, 230, rotation=math.pi, narrow=1.3)
     s.node('Road'); s.script('Road/Beast', 'scripts/beast.gd', position=(356, 1212), scale=(.35, .35)); s.pic('Road/Beast/BeastShadow', 'art/shared/glow_soft.png', (-190, -22), (3., .26), None, modulate=(0., 0., 0., .8)); s.pic('Road/Beast/Tail', 'art/level_109/tail.png', (302, -22), offset=(0, -55)); s.script('Road/Beast/Crocodile', 'scripts/crocodile.gd')
     s.node('Catch', position=(362, 498)); s.rope('Catch/Line', (0, -78), 40, tex='art/shared/rope.png', scale=(.75, 1.)); s.pic('Catch/Fish', 'art/level_109/fish.png', (0, 0), .60, corner=False, rotation=-1.5708)
-    crusher(s, 146, 916, 652, 718)
+    crusher(s, 146, 916, 718)
     s.node('Winch', position=(781, 1200)); s.rope('Winch/ChainLeft', (-78, 4), 1000, scale=(.8, -.8)); s.rope('Winch/ChainRight', (78, 4), 1000, scale=(.8, -.8)); s.pic('Winch/Car', 'art/level_120/car.png', (-86, -7), (.977, 1.)); s.pic('Winch/Collar', 'art/level_111/collar.png', (78, -300), .8, corner=False)
     s.pic('Chute', 'art/level_120/chute.png', (867, 756), offset=(-77, -12))
     s.node('Treasure'); s.treasure(740, 464, .27, True); s.pic('Treasure/KeyGlow', 'art/shared/glow_soft.png', (0, 0), .62, 'add'); s.pic('Treasure/Key', 'art/level_14/key.png', (820, 640), .56, corner=False)

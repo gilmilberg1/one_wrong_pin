@@ -1,24 +1,20 @@
 class_name Crusher
 extends Node2D
-## A spiked plate that hangs over somebody on its rack. The wheel beside it lets
+## A spiked plate that hangs over somebody on two chains. The wheel above it lets
 ## it down, unless the stone falls on the wheel first. Used by boards 119 and 120.
 
 const REST := -128.0
 
-@onready var _rack: Sprite2D = %Rack
+@onready var _chains: Array[Sprite2D] = [%RigLeft, %RigRight]
+@onready var _wheel: Sprite2D = %RigWheel
 @onready var _plate: Sprite2D = %Plate
 @onready var _gear: Sprite2D = %Gear
 @onready var _stone: Sprite2D = %Stone
 
 var jammed := false
 var _down := 0.0
-var _length := 1.0
 var _time := 0.0
 var _shudder := 0.0
-
-
-func _ready() -> void:
-	_length = _rack.scale.x
 
 
 func _process(delta: float) -> void:
@@ -27,8 +23,11 @@ func _process(delta: float) -> void:
 	var idle := 0.0 if jammed or _down > 1.0 else 0.9 * sin(_time * 2.3)
 	var y := _down + idle + sin(_time * 71.0) * _shudder
 	_plate.position.y = y
-	_rack.scale.x = _length + y / 300.0
+	for chain in _chains:
+		chain.position.y = _wheel.position.y
+		chain.region_rect = Rect2(0.0, -y / chain.scale.y, 19.0, (y - _wheel.position.y - 4.0) / chain.scale.y)
 	_gear.rotation = y / 34.0
+	_wheel.rotation = y / 24.0
 
 
 ## The stone drops between wheel and wall. The plate takes one breath and stays.

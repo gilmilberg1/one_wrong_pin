@@ -539,11 +539,11 @@ func _flood_the_winch() -> void:
 	_startle_both()
 	await wait(0.16)
 	var jet: Stream = %Jet
-	jet.reach(210.0)
+	jet.reach(118.0)
 	jet.pour(1.6, 0.16)
 	knock(8.0)
 	for i in 8:
-		cue([[0.1 + i * 0.18, func() -> void: Fx.spray(_front, Vector2(MIDDLE, 1040), Vector2(40, 6), 22, 0.8)]])
+		cue([[0.1 + i * 0.18, func() -> void: Fx.spray(_front, Vector2(MIDDLE, 1120), Vector2(46, 6), 22, 0.8)]])
 	glide(self, "_car", ROAD - 90.0, 0.25, 0.05, Tween.TRANS_QUAD, Tween.EASE_OUT)
 	glide(_winch, "rotation", -0.34, 0.3, 0.05)
 	glide(%ChainRight, "modulate:a", 0.0, 0.15, 0.2)

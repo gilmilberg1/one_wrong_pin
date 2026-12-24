@@ -23,20 +23,19 @@
 [ext_resource type="Texture2D" path="res://art/shared/rope.png" id="21"]
 [ext_resource type="Texture2D" path="res://art/level_109/fish.png" id="22"]
 [ext_resource type="Script" path="res://scripts/crusher.gd" id="23"]
-[ext_resource type="Texture2D" path="res://art/level_14/rod.png" id="24"]
+[ext_resource type="Texture2D" path="res://art/shared/chain.png" id="24"]
 [ext_resource type="Texture2D" path="res://art/level_14/press.png" id="25"]
 [ext_resource type="Texture2D" path="res://art/level_14/gear.png" id="26"]
 [ext_resource type="Texture2D" path="res://art/level_14/stone.png" id="27"]
-[ext_resource type="Texture2D" path="res://art/shared/chain.png" id="28"]
-[ext_resource type="Texture2D" path="res://art/level_120/car.png" id="29"]
-[ext_resource type="Texture2D" path="res://art/level_111/collar.png" id="30"]
-[ext_resource type="Texture2D" path="res://art/level_120/chute.png" id="31"]
-[ext_resource type="Texture2D" path="res://art/level_13/glow_chest.png" id="32"]
-[ext_resource type="Texture2D" path="res://art/level_14/chest_shut.png" id="33"]
-[ext_resource type="Texture2D" path="res://art/level_14/chest_open.png" id="34"]
-[ext_resource type="Texture2D" path="res://art/level_14/key.png" id="35"]
-[ext_resource type="Script" path="res://scripts/miner.gd" id="36"]
-[ext_resource type="Script" path="res://scripts/explorer.gd" id="37"]
+[ext_resource type="Texture2D" path="res://art/level_120/car.png" id="28"]
+[ext_resource type="Texture2D" path="res://art/level_111/collar.png" id="29"]
+[ext_resource type="Texture2D" path="res://art/level_120/chute.png" id="30"]
+[ext_resource type="Texture2D" path="res://art/level_13/glow_chest.png" id="31"]
+[ext_resource type="Texture2D" path="res://art/level_14/chest_shut.png" id="32"]
+[ext_resource type="Texture2D" path="res://art/level_14/chest_open.png" id="33"]
+[ext_resource type="Texture2D" path="res://art/level_14/key.png" id="34"]
+[ext_resource type="Script" path="res://scripts/miner.gd" id="35"]
+[ext_resource type="Script" path="res://scripts/explorer.gd" id="36"]
 
 [sub_resource type="CanvasItemMaterial" id="m0"]
 blend_mode = 1
@@ -320,13 +319,41 @@ unique_name_in_owner = true
 script = ExtResource("23")
 position = Vector2(146, 916)
 
-[node name="Rack" type="Sprite2D" parent="Crusher"]
+[node name="Rig" type="Node2D" parent="Crusher"]
+unique_name_in_owner = true
+
+[node name="RigLeft" type="Sprite2D" parent="Crusher/Rig"]
 unique_name_in_owner = true
 texture = ExtResource("24")
 centered = false
-position = Vector2(13, -264)
-scale = Vector2(0.946667, 0.36)
-material = SubResource("m1")
+position = Vector2(-56, -4)
+region_enabled = true
+texture_repeat = 2
+region_rect = Rect2(0, 0, 19, 60)
+offset = Vector2(-9.5, 0)
+scale = Vector2(0.8, 0.8)
+
+[node name="RigRight" type="Sprite2D" parent="Crusher/Rig"]
+unique_name_in_owner = true
+texture = ExtResource("24")
+centered = false
+position = Vector2(56, -4)
+region_enabled = true
+texture_repeat = 2
+region_rect = Rect2(0, 0, 19, 60)
+offset = Vector2(-9.5, 0)
+scale = Vector2(0.8, 0.8)
+
+[node name="RigTop" type="Sprite2D" parent="Crusher/Rig"]
+unique_name_in_owner = true
+texture = ExtResource("24")
+centered = false
+position = Vector2(56, -88)
+region_enabled = true
+texture_repeat = 2
+region_rect = Rect2(0, 0, 19, 140)
+offset = Vector2(-9.5, 0)
+scale = Vector2(0.8, 0.8)
 rotation = 1.5708
 
 [node name="Plate" type="Sprite2D" parent="Crusher"]
@@ -337,6 +364,13 @@ position = Vector2(87, 0)
 scale = Vector2(0.4, 0.4)
 material = SubResource("m1")
 rotation = 1.5708
+
+[node name="RigWheel" type="Sprite2D" parent="Crusher"]
+unique_name_in_owner = true
+texture = ExtResource("7")
+position = Vector2(-56, -66)
+scale = Vector2(1.05, 1.05)
+material = SubResource("m1")
 
 [node name="Gear" type="Sprite2D" parent="Crusher"]
 unique_name_in_owner = true
@@ -358,7 +392,7 @@ position = Vector2(781, 1200)
 
 [node name="ChainLeft" type="Sprite2D" parent="Winch"]
 unique_name_in_owner = true
-texture = ExtResource("28")
+texture = ExtResource("24")
 centered = false
 position = Vector2(-78, 4)
 region_enabled = true
@@ -369,7 +403,7 @@ scale = Vector2(0.8, -0.8)
 
 [node name="ChainRight" type="Sprite2D" parent="Winch"]
 unique_name_in_owner = true
-texture = ExtResource("28")
+texture = ExtResource("24")
 centered = false
 position = Vector2(78, 4)
 region_enabled = true
@@ -380,7 +414,7 @@ scale = Vector2(0.8, -0.8)
 
 [node name="Car" type="Sprite2D" parent="Winch"]
 unique_name_in_owner = true
-texture = ExtResource("29")
+texture = ExtResource("28")
 centered = false
 position = Vector2(-86, -7)
 scale = Vector2(0.977, 1)
@@ -388,14 +422,14 @@ material = SubResource("m1")
 
 [node name="Collar" type="Sprite2D" parent="Winch"]
 unique_name_in_owner = true
-texture = ExtResource("30")
+texture = ExtResource("29")
 position = Vector2(78, -300)
 scale = Vector2(0.8, 0.8)
 material = SubResource("m1")
 
 [node name="Chute" type="Sprite2D" parent="."]
 unique_name_in_owner = true
-texture = ExtResource("31")
+texture = ExtResource("30")
 centered = false
 position = Vector2(867, 756)
 material = SubResource("m1")
@@ -406,7 +440,7 @@ unique_name_in_owner = true
 
 [node name="ChestRays" type="Sprite2D" parent="Light"]
 unique_name_in_owner = true
-texture = ExtResource("32")
+texture = ExtResource("31")
 centered = false
 position = Vector2(716.726, 347.954)
 scale = Vector2(0.412182, 0.412182)
@@ -422,7 +456,7 @@ modulate = Color(0, 0, 0, 0.75)
 
 [node name="ChestShut" type="Sprite2D" parent="Treasure"]
 unique_name_in_owner = true
-texture = ExtResource("33")
+texture = ExtResource("32")
 centered = false
 position = Vector2(741.08, 379.269)
 scale = Vector2(0.3834, 0.3834)
@@ -430,7 +464,7 @@ material = SubResource("m1")
 
 [node name="Chest" type="Sprite2D" parent="Treasure"]
 unique_name_in_owner = true
-texture = ExtResource("34")
+texture = ExtResource("33")
 centered = false
 position = Vector2(741.08, 379.269)
 scale = Vector2(0.3834, 0.3834)
@@ -447,7 +481,7 @@ material = SubResource("m0")
 
 [node name="Key" type="Sprite2D" parent="Treasure"]
 unique_name_in_owner = true
-texture = ExtResource("35")
+texture = ExtResource("34")
 position = Vector2(820, 640)
 scale = Vector2(0.56, 0.56)
 material = SubResource("m1")
@@ -475,7 +509,7 @@ modulate = Color(0, 0, 0, 0.8)
 
 [node name="Miner" type="Node2D" parent="Heroes"]
 unique_name_in_owner = true
-script = ExtResource("36")
+script = ExtResource("35")
 position = Vector2(196, 1200)
 size = 0.36
 pace = 175
@@ -497,7 +531,7 @@ modulate = Color(0, 0, 0, 0.8)
 
 [node name="Explorer" type="Node2D" parent="Heroes"]
 unique_name_in_owner = true
-script = ExtResource("37")
+script = ExtResource("36")
 position = Vector2(88, 1200)
 size = 0.36
 pace = 175

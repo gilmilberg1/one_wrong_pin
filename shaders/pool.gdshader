@@ -33,10 +33,10 @@ void fragment() {
 		c = mix(c, vec3(1.0, 0.78, 0.26), 0.85 * (1.0 - smoothstep(0.0, 5.0, d)));
 		c += vec3(0.35, 0.12, 0.01) * (1.0 - smoothstep(0.0, 20.0, d));
 	} else {
-		vec2 q = p / 330.0 + 0.012 * vec2(sin(p.y * 0.05 + t), cos(p.x * 0.04 + t * 0.8));
+		vec2 q = p / vec2(520.0, 230.0) + 0.012 * vec2(sin(p.y * 0.05 + t), cos(p.x * 0.04 + t * 0.8));
 		float net = dot(texture(grain, q + vec2(t * 0.012, 0.0)).rgb, vec3(0.2, 0.4, 0.4));
 		c = mix(vec3(0.03, 0.55, 0.72), vec3(0.01, 0.25, 0.42), deep);
-		c += vec3(0.06, 0.52, 0.62) * smoothstep(0.50, 1.0, net) * mix(0.42, 0.26, deep);
+		c += vec3(0.06, 0.52, 0.62) * smoothstep(0.42, 1.0, net) * mix(0.34, 0.16, deep);
 		c = mix(c, vec3(0.62, 0.97, 1.0), 0.92 * (1.0 - smoothstep(0.0, 3.2, d)));
 		float second = p.y - surface - 11.0 - 1.4 * swell * calm * sin(p.x * 0.037 - t * 1.3 + 1.0);
 		c = mix(c, vec3(0.34, 0.90, 0.98), 0.60 * exp(-second * second / 5.0));
