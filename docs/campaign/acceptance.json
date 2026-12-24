@@ -1,0 +1,349 @@
+{
+  "schema": 1,
+  "description": "Ordered pin IDs from a fresh board. Each run stays playing until the last pull. Wins are examples, not an allowlist. Par is the minimum pull count. Empty loss list means a fail-safe tutorial.",
+  "levels": [
+    {
+      "level": 1,
+      "title": "First Light",
+      "board_id": 101,
+      "pins": ["gate"],
+      "par": 1,
+      "wins": [
+        ["gate"]
+      ],
+      "losses": []
+    },
+    {
+      "level": 2,
+      "title": "Steam Steps",
+      "board_id": 102,
+      "pins": ["water", "gate"],
+      "par": 2,
+      "wins": [
+        ["water", "gate"]
+      ],
+      "losses": [
+        ["gate"]
+      ]
+    },
+    {
+      "level": 3,
+      "title": "Crocodile Cistern",
+      "board_id": 13,
+      "pins": ["water", "lava", "gate"],
+      "par": 3,
+      "wins": [
+        ["lava", "water", "gate"]
+      ],
+      "losses": [
+        ["water"],
+        ["gate"],
+        ["lava", "gate"]
+      ]
+    },
+    {
+      "level": 4,
+      "title": "Let Sleeping Giants Lie",
+      "board_id": 15,
+      "pins": ["rocks", "bridge", "gate"],
+      "par": 2,
+      "wins": [
+        ["rocks", "gate"]
+      ],
+      "losses": [
+        ["bridge"],
+        ["gate"],
+        ["rocks", "bridge"]
+      ]
+    },
+    {
+      "level": 5,
+      "title": "One Tooth Left",
+      "board_id": 14,
+      "pins": ["stop", "key", "gate"],
+      "par": 3,
+      "wins": [
+        ["stop", "key", "gate"]
+      ],
+      "losses": [
+        ["key"],
+        ["gate"],
+        ["stop", "gate"]
+      ]
+    },
+    {
+      "level": 6,
+      "title": "The Last Wagon",
+      "board_id": 106,
+      "pins": ["brake", "ore", "gate", "axle"],
+      "par": 3,
+      "wins": [
+        ["brake", "ore", "gate"]
+      ],
+      "losses": [
+        ["ore"],
+        ["gate"],
+        ["brake", "gate"],
+        ["axle"]
+      ]
+    },
+    {
+      "level": 7,
+      "title": "Two Lamps",
+      "board_id": 17,
+      "pins": ["water", "lava", "left", "right"],
+      "par": 3,
+      "wins": [
+        ["water", "left", "right"],
+        ["water", "right", "left"]
+      ],
+      "losses": [
+        ["left"],
+        ["right"],
+        ["lava"],
+        ["water", "lava"]
+      ]
+    },
+    {
+      "level": 8,
+      "title": "The Raft Comes First",
+      "board_id": 108,
+      "pins": ["raft", "anchor", "water", "gate", "drain"],
+      "par": 4,
+      "wins": [
+        ["raft", "anchor", "water", "gate"],
+        ["anchor", "raft", "water", "gate"]
+      ],
+      "losses": [
+        ["water"],
+        ["raft", "water"],
+        ["anchor", "water"],
+        ["drain"],
+        ["raft", "gate"]
+      ]
+    },
+    {
+      "level": 9,
+      "title": "Dinner Bell",
+      "board_id": 109,
+      "pins": ["bait", "cage", "gate", "hatch"],
+      "par": 3,
+      "wins": [
+        ["bait", "cage", "gate"]
+      ],
+      "losses": [
+        ["cage"],
+        ["gate"],
+        ["bait", "gate"],
+        ["hatch"]
+      ]
+    },
+    {
+      "level": 10,
+      "title": "The Fork",
+      "board_id": 110,
+      "pins": ["switch", "cart", "rocks", "shield", "water", "gate", "bridge"],
+      "par": 3,
+      "wins": [
+        ["cart", "rocks", "gate"],
+        ["switch", "shield", "water", "gate"],
+        ["shield", "water", "switch", "gate"]
+      ],
+      "losses": [
+        ["rocks"],
+        ["switch", "water"],
+        ["switch", "gate"],
+        ["bridge"],
+        ["cart", "gate"]
+      ]
+    },
+    {
+      "level": 11,
+      "title": "Stand on the Mark",
+      "board_id": 111,
+      "pins": ["dock", "gate", "key", "latch", "floor"],
+      "par": 4,
+      "wins": [
+        ["dock", "gate", "key", "latch"]
+      ],
+      "losses": [
+        ["gate"],
+        ["key"],
+        ["dock", "latch"],
+        ["dock", "gate", "latch"],
+        ["floor"]
+      ]
+    },
+    {
+      "level": 12,
+      "title": "Equal Weight",
+      "board_id": 112,
+      "pins": ["left", "right", "sand", "bell", "catch", "axle"],
+      "par": 5,
+      "wins": [
+        ["catch", "left", "sand", "right", "bell"],
+        ["catch", "right", "sand", "left", "bell"]
+      ],
+      "losses": [
+        ["left"],
+        ["catch", "sand"],
+        ["catch", "left", "right"],
+        ["catch", "right", "bell"],
+        ["axle"]
+      ]
+    },
+    {
+      "level": 13,
+      "title": "Three Teeth",
+      "board_id": 113,
+      "pins": ["key", "guard", "fuse", "trolley", "gate", "vent"],
+      "par": 5,
+      "wins": [
+        ["key", "guard", "fuse", "trolley", "gate"],
+        ["guard", "key", "fuse", "trolley", "gate"]
+      ],
+      "losses": [
+        ["gate"],
+        ["trolley"],
+        ["vent"],
+        ["fuse", "guard", "key", "trolley"],
+        ["key", "fuse", "guard", "trolley", "gate"]
+      ]
+    },
+    {
+      "level": 14,
+      "title": "The Moving Target",
+      "board_id": 114,
+      "pins": ["bucket", "water", "gate", "tip", "drain", "hook"],
+      "par": 4,
+      "wins": [
+        ["bucket", "water", "gate", "tip"],
+        ["water", "bucket", "gate", "tip"]
+      ],
+      "losses": [
+        ["gate"],
+        ["bucket", "gate"],
+        ["tip"],
+        ["drain"],
+        ["hook"]
+      ]
+    },
+    {
+      "level": 15,
+      "title": "The Bell and the Beast",
+      "board_id": 115,
+      "pins": ["bait", "cage", "cart", "rocks", "gate", "bridge"],
+      "par": 5,
+      "wins": [
+        ["bait", "cage", "cart", "rocks", "gate"],
+        ["cart", "rocks", "bait", "cage", "gate"],
+        ["bait", "cart", "cage", "rocks", "gate"]
+      ],
+      "losses": [
+        ["cage"],
+        ["rocks"],
+        ["gate"],
+        ["bait", "cart", "rocks", "gate"],
+        ["bridge"]
+      ]
+    },
+    {
+      "level": 16,
+      "title": "The Mixing Vault",
+      "board_id": 16,
+      "pins": ["water", "lava", "water_in", "water_out", "lava_in", "lava_out", "basin", "drain", "hero", "chest"],
+      "par": 7,
+      "wins": [
+        ["water", "water_in", "lava", "lava_in", "basin", "chest", "hero"],
+        ["chest", "lava_in", "water_in", "lava", "water", "basin", "hero"]
+      ],
+      "losses": [
+        ["hero"],
+        ["drain"],
+        ["water", "water_out"],
+        ["lava_out", "lava"],
+        ["water", "water_in", "basin"],
+        ["water", "lava", "water_in", "lava_in", "basin", "hero"]
+      ]
+    },
+    {
+      "level": 17,
+      "title": "The Return Trip",
+      "board_id": 117,
+      "pins": ["anchor", "raft", "water", "left", "return", "right", "dock", "drain"],
+      "par": 7,
+      "wins": [
+        ["anchor", "raft", "water", "left", "return", "right", "dock"],
+        ["raft", "anchor", "water", "left", "return", "right", "dock"]
+      ],
+      "losses": [
+        ["water"],
+        ["anchor", "raft", "water", "right"],
+        ["anchor", "raft", "water", "left", "dock"],
+        ["return"],
+        ["drain"]
+      ]
+    },
+    {
+      "level": 18,
+      "title": "Choose Your Crew",
+      "board_id": 118,
+      "pins": ["north", "south", "key", "catch", "cart", "rocks", "bell", "exit", "floor"],
+      "par": 4,
+      "wins": [
+        ["north", "key", "bell", "exit"],
+        ["south", "catch", "cart", "rocks", "bell", "exit"]
+      ],
+      "losses": [
+        ["north", "south"],
+        ["key"],
+        ["south", "cart"],
+        ["north", "bell"],
+        ["south", "catch", "cart", "rocks", "exit"],
+        ["floor"]
+      ]
+    },
+    {
+      "level": 19,
+      "title": "The Flood Clock",
+      "board_id": 119,
+      "pins": ["stop", "raft", "chain", "fuse", "flood", "gate", "key", "lift", "drain"],
+      "par": 8,
+      "wins": [
+        ["stop", "raft", "chain", "fuse", "flood", "gate", "key", "lift"],
+        ["stop", "chain", "raft", "fuse", "flood", "gate", "key", "lift"]
+      ],
+      "losses": [
+        ["raft"],
+        ["stop", "flood"],
+        ["stop", "key"],
+        ["stop", "fuse", "raft", "chain", "flood", "gate", "key"],
+        ["stop", "raft", "chain", "fuse", "flood", "gate", "lift"],
+        ["drain"]
+      ]
+    },
+    {
+      "level": 20,
+      "title": "The Last Crossing",
+      "board_id": 120,
+      "pins": ["stop", "bait", "cage", "lava", "water", "scout", "key", "partner", "winch", "bridge", "spill"],
+      "par": 9,
+      "wins": [
+        ["stop", "bait", "cage", "lava", "water", "scout", "key", "partner", "winch"],
+        ["stop", "lava", "water", "bait", "cage", "scout", "key", "partner", "winch"],
+        ["stop", "bait", "lava", "cage", "water", "scout", "key", "partner", "winch"]
+      ],
+      "losses": [
+        ["bait"],
+        ["stop", "water"],
+        ["stop", "cage"],
+        ["stop", "lava", "water", "scout"],
+        ["stop", "bait", "cage", "lava", "water", "partner"],
+        ["stop", "bait", "cage", "lava", "water", "scout", "partner"],
+        ["stop", "bait", "cage", "lava", "water", "scout", "key", "winch"],
+        ["stop", "spill"],
+        ["stop", "bridge"]
+      ]
+    }
+  ]
+}
