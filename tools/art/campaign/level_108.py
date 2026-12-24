@@ -38,7 +38,7 @@ def tunnel(o):
     o0 = o.copy(); o = mix(o, wall * .62 * dark, room); o = o * (1 - .6 * (np.clip((ROOF + 60 - YY) / 60, 0, 1) * room)[..., None])
     # lintel and sill in the light stone of the vault
     strip = s[611:634, 164:262]
-    for y, k in ((ROOF - 10, 1.), (FLOOR + 11, .82)):      # 912 is where the building ends
+    for y, k in ((ROOF - 10, 1.), (FLOOR + 11, .82)):
         g, a, _ = ribbon([(x1 - 6 if k == 1. else LOCK[0] - 4, y), (912, y)], strip, 24); sh = np.roll(cv2.GaussianBlur(a, (0, 0), 6), 9, 0) * (YY > y); o = o * (1 - .55 * sh[..., None]); f = np.clip(1.1 - (XX - x1) / 420, .5, 1)[..., None]; o = mix(o, g * k * f, a)
     # the light of the cave falls in from the far end
     glow = np.clip((XX - 700) / 210, 0, 1) ** 1.8 * room; o = o + glow[..., None] * wall / wall.mean() * np.array([62, 40, 12.])
@@ -71,17 +71,9 @@ def hall():
 
 def tank():
     """The painted water of the blue vault."""
-    s = ref(16); im = np.roll(s, 0, 0); r = shape([(161, 330), (419, 330), (419, 474), (161, 474)], .6); b, r_ = s[..., 0], s[..., 2]
+    s = ref(16); im = s.copy(); r = shape([(161, 330), (419, 330), (419, 474), (161, 474)], .6); b, r_ = s[..., 0], s[..., 2]
     im[466:474] = im[458:466][::-1]; col = np.array([YY[:, x][(YY[:, x] > 330) & (b[:, x] > 135)].min() if ((YY[:, x] > 330) & (YY[:, x] < 470) & (b[:, x] > 135)).any() else 345 for x in range(W)]); col = cv2.GaussianBlur(col[None].astype(float), (0, 0), 2)[0]
     a = r * np.clip(YY - col[None] + 1.5, 0, 1); box_ = (slice(330, 474), slice(161, 420)); save(D + 'tank.png', im[box_], a[box_])
-
-
-def pool():
-    """The water of the full lock: the crocodile board's tank, stretched to fit."""
-    w = load('art/level_13/water.png'); print('pool source', w.shape); return w
-
-
-ROPE = None
 
 
 def rope(length=240, h=20):
@@ -131,4 +123,4 @@ def iron_parts():
 
 
 if __name__ == '__main__':
-    L = hall(); a = L.a * np.clip((1512 - YY) / 12, 0, 1); save(D + 'hall.png', L.rgb()[170:1515], a[170:1515]); tank(); pool(); log(); strap(); mouth(); iron_parts(); preview([(L.rgb(), a)], 170, 1515, vista=False, gamma=.65)
+    L = hall(); a = L.a * np.clip((1512 - YY) / 12, 0, 1); save(D + 'hall.png', L.rgb()[170:1515], a[170:1515]); tank(); log(); strap(); mouth(); iron_parts(); preview([(L.rgb(), a)], 170, 1515, vista=False, gamma=.65)

@@ -14,7 +14,7 @@ def upper():
     s = ref(16); L = Layer(); im = s.copy(); up = np.roll(s, 96, 0)
     ax = 470.
     # left column behind the ring's collar, corbel under the rod
-    im = mix(im, np.roll(s, 100, 0), box(84, 434, 160, 503, 3)); im = mix(im, np.roll(s, -80, 0) * 0 + np.roll(s, 50, 0), box(414, 448, 452, 488, 2))
+    im = mix(im, np.roll(s, 100, 0), box(84, 434, 160, 503, 3)); im = mix(im, np.roll(s, 50, 0), box(414, 448, 452, 488, 2))
     room = shape([(160, 492), (160, 340), (166, 320), (184, 292), (214, 266), (250, 252), (290, 247), (330, 252), (366, 266), (396, 292), (412, 318), (418, 340), (418, 492)], .8)
     dark = np.roll(back_wall(5), -420, 0); top = np.clip((YY - 240) / 260, 0, 1)[..., None]; im = mix(im, dark * (1.05 - .3 * top), room)
     shade = np.clip(1 - (YY - 246) / 40, 0, 1) * room; im = im * (1 - .5 * shade[..., None])
@@ -52,7 +52,7 @@ def lower(c):
     back = np.roll(c, 60, 0); o = mix(o, back * .9, box(216, 1190, 800, 1262, 3) * np.clip((1262 - YY) / 60, 0, 1))
     o[:, :67] = np.where((YY[:, :67] < 1262)[..., None] & (XX[:, :67] < 67)[..., None], c[:, :67], o[:, :67]); o[:, 858:] = np.where((YY[:, 858:] < 1262)[..., None], c[:, 858:], o[:, 858:])
     # the pillar: the edge of the right ledge and its mirror image
-    px = PIVOT[0]; P1 = cols(X - (px - 70) + 655); P2 = cols((px + 70) - X + 655); P2 = np.where((YY > FLOOR + 44)[..., None], np.roll(P2, -58, 0), P2); P2[1454:] = P2[1396:1454].repeat(4, 0)[:P2.shape[0] - 1454] if False else P2[1454:]; lum = 1 - .22 * np.clip((X - px) / 70, 0, 1)
+    px = PIVOT[0]; P1 = cols(X - (px - 70) + 655); P2 = cols((px + 70) - X + 655); P2 = np.where((YY > FLOOR + 44)[..., None], np.roll(P2, -58, 0), P2); lum = 1 - .22 * np.clip((X - px) / 70, 0, 1)
     pil = np.where((X < px)[None, :, None], P1, P2) * lum[None, :, None]; sh = cv2.GaussianBlur(box(px - 70, FLOOR + 6, px + 70, 1700), (0, 0), 14); o = o * (1 - .55 * sh[..., None]); return mix(o, pil, box(px - 70, FLOOR - 4, px + 70, 1700, .8))
 
 

@@ -39,7 +39,7 @@ sh tools/art/motion/rebuild.sh
 `campaign/` assembles the boards that were added with the campaign. Each script writes straight into `art/`.
 
 ```sh
-cd tools/art/campaign && python3 level_101.py && python3 level_102.py && python3 fluids.py && python3 level_15.py && python3 level_14.py && python3 vista.py
+cd tools/art/campaign && python3 level_101.py && python3 level_102.py && python3 fluids.py && python3 level_15.py && python3 level_14.py && python3 vista.py && python3 explorer.py && python3 level_17.py && python3 level_106.py && python3 level_108.py && python3 level_109.py
 ```
 
 | Script | Result |
@@ -48,6 +48,10 @@ cd tools/art/campaign && python3 level_101.py && python3 level_102.py && python3
 | `vista.py` | The open cave behind low boards with its moonlit gate, and the moonlight. Run it after `level_14.py`, whose hall it borrows |
 | `gallery.py` | Posts, paved floor and water tower shared by levels 1 and 2 |
 | `level_101.py`, `level_102.py` | Masonry, walls, liquids and light maps of one board |
-| `fluids.py` | Falling water of level 2 |
+| `fluids.py` | Falling liquids of levels 2, 7 and 8. Give a name to bake only one |
 | `level_15.py` | Level 4: the empty hall, the giant in parts, boulders and planks |
 | `level_14.py` | Level 5: the empty hall with the key's opening, press, gear, stop stone, door, key and both chests |
+| `level_106.py` | Level 6: the hall with two towers, rail, cart, wheel, ore and seesaw, and the shared chain |
+| `level_17.py`, `explorer.py` | Level 7: the empty hall, water, iron strips and heat maps, and the second explorer in parts |
+| `level_108.py` | Level 8: the lock with its drain and tunnel, logs, rope and iron parts. It borrows the towers of `level_106.py` |
+| `level_109.py` | Level 9: the hall with a recess, bell, bars, fish and the crocodile's tail. It borrows the hall of `level_15.py` |

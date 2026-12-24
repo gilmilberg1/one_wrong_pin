@@ -25,7 +25,6 @@ var _side := -1.0
 var _size := ROAD_SIZE
 var _ringing := 0.0
 var _in_den := false
-var _shut := false
 var _turning: Tween
 
 @onready var _den: Node2D = %Den
@@ -229,7 +228,6 @@ func _drop_the_door() -> void:
 			Fx.sparks(_front, Vector2(640, 1000), Vector2(60, 4), 12, 0.05, 0.6)
 			_release_the_fish()]])
 	await wait(0.46)
-	_shut = true
 	knock(9.0)
 	Fx.dust(_front, Vector2(612, 1162), 16, 0.6)
 	Fx.sparks(_front, Vector2(612, 1158), Vector2(110, 3), 14, 0.08, 0.6)

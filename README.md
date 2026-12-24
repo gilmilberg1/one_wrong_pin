@@ -2,7 +2,7 @@
 
 A portrait puzzle game about a nervous miner, a treasure chest and the consequences of pulling the wrong pin.
 
-**Development kit** · A Godot 4 game in the making. The first five levels of the [20-level campaign](docs/campaign/README.md) are playable. The concept boards below carry their board IDs, not their place in the campaign.
+**Development kit** · A Godot 4 game in the making. The first nine levels of the [20-level campaign](docs/campaign/README.md) are playable. The concept boards below carry their board IDs, not their place in the campaign.
 
 ## Start here
 
