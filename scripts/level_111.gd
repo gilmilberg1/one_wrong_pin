@@ -8,6 +8,7 @@ const LOW := 1240.0
 const DOCKED := 1010.0
 const TOP := 650.0
 const PIT := 1318.0
+const PULLEY := 588.0
 
 ## Height of the lift's floor. The counterweight runs half as far the other way.
 var _floor := LOW
@@ -41,7 +42,7 @@ func _process(delta: float) -> void:
 	_weight.position.y = _weight_home + (LOW - _floor) * 0.5
 	_weight_chain.region_rect = Rect2(0, 0, 19, _weight.position.y - 60.0 - _weight_chain.position.y)
 	for chain: Sprite2D in [%ChainLeft, %ChainRight]:
-		chain.region_rect = Rect2(0, 0, 19, _lift.position.y - 300.0)
+		chain.region_rect = Rect2(0, 0, 19, _lift.position.y - PULLEY)
 	_miner_shadow.visible = _miner.visible and _miner.position.y <= DOCKED + 1.0
 	if _aboard or _miner.position.y < DOCKED - 20.0:
 		_miner_shadow.position.y = _miner.position.y - 10.0

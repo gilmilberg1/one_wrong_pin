@@ -124,11 +124,12 @@ class Hall:
         ao = (.45 + .55 * smooth(d / deep)) * (1 - .5 * cv2.GaussianBlur(up, (0, 0), 4)); s.L.put((col + add) * t * ao[..., None], m); s.rooms = np.maximum(s.rooms, m)
         return m
 
-    def window(s, cx, y0, w, h, haze=.0, bright=1.25):
+    def window(s, cx, y0, w, h, haze=.0, bright=1.05):
         """An opening in the back wall with the moonlit cave behind it."""
-        v = keep('vista', lambda: load('art/shared/vista.png')); c = np.zeros((H, W, 3)); c[176:1441] = v[..., :3]; r = w / 2.; p = np.vstack([[(cx - r, y0 + h)], arch_path(cx - r, cx + r, y0 + r * 1.05, r * 1.05, 40), [(cx + r, y0 + h)]]); m = shape([tuple(q) for q in p], .8)
+        r = w / 2.; p = np.vstack([[(cx - r, y0 + h)], arch_path(cx - r, cx + r, y0 + r * 1.05, r * 1.05, 40), [(cx + r, y0 + h)]]); m = shape([tuple(q) for q in p], .8); q = ref(12)[376:494, 855:939]; q = q[:, ::-1] if int(cx) % 2 else q; k = max(w / 84., h / 118.) * 1.04  # only the fall: the ledge and pillar over it would read as a cross
+        q = cv2.resize(q, None, fx=k, fy=k, interpolation=cv2.INTER_CUBIC); ox = (q.shape[1] - int(w)) // 2; c = np.zeros((H, W, 3)); c[int(y0):int(y0) + int(h) + 1, int(cx - r):int(cx - r) + int(w) + 1] = q[:int(h) + 1, ox:ox + int(w) + 1]
         g = np.array([150, 96, 34.]) * (1.15 - .75 * (YY - y0) / h)[..., None]; c = np.clip(c * bright * (1 - haze) + g * haze, 0, 255); s.L.put(c, m)
-        path = np.vstack([[(cx - r - 5, y0 + h)], arch_path(cx - r - 5, cx + r + 5, y0 + r * 1.05, r * 1.05 + 5, 60), [(cx + r + 5, y0 + h)]]); s.trim(path, 15, .62, cool=.6)
+        path = np.vstack([[(cx - r - 5, y0 + h)], arch_path(cx - r - 5, cx + r + 5, y0 + r * 1.05, r * 1.05 + 5, 60), [(cx + r + 5, y0 + h)]]); s.trim(path, 14, .62, cool=.6); s.slab(cx - r - 16, cx + r + 16, y0 + h + 6, 12)
         s.beam(cx, y0 + h, w, 210)
 
     def beam(s, x, y, w, reach):
@@ -171,14 +172,39 @@ class Hall:
 
     def slab(s, x0, x1, y, front=40, gain=1., under=True, ends=True):
         """A paved ledge: the lit top of the painted floor and its row of blocks. y is where boots stand."""
-        f = keep('floor', floor_clean); k = .92; h0, h1 = 1307, 1386; src = f[h0:h1, 150:880]; q = cv2.resize(src, None, fx=k, fy=k, interpolation=cv2.INTER_AREA); q = np.hstack([q, q[:, ::-1]]); off = int((x0 * 1.7) % 200); n = int(x1 - x0); top = int(round(y - (1326 - h0) * k)); q = q[:, off:off + n]; hh = min(q.shape[0], int(front + (1326 - h0) * k)); c = np.zeros((H, W, 3)); a = np.zeros((H, W)); c[top:top + hh, int(x0):int(x0) + n] = q[:hh]
-        lead = (1326 - h0) * k * .85 if ends else 0; p = [(x0 + lead, top), (x1 - lead, top), (x1, y + 3), (x1, top + hh), (x0, top + hh), (x0, y + 3)]; a = shape(p, .6)
+        f = keep('floor', floor_clean); k = .92; t = f[1319:1339, 300:760]; w0 = int(460 * k); q = np.vstack([cv2.resize(t, (w0, 25), interpolation=cv2.INTER_CUBIC), cv2.resize(f[1339:1386, 300:760], (w0, 43), interpolation=cv2.INTER_AREA)]); q[:3] *= np.array([.55, .75, .9])[:, None, None]; off = int((x0 * 1.7) % 330); n = int(x1 - x0)
+        q = np.hstack([q, q[:, ::-1], q])[:, off:off + n]; top = int(round(y - 14)); hh = min(q.shape[0], int(front + 14)); c = np.zeros((H, W, 3)); c[top:top + hh, int(x0):int(x0) + n] = q[:hh]
+        lead = 13 if ends else 0; p = [(x0 + lead, top), (x1 - lead, top), (x1, y + 6), (x1, top + hh), (x0, top + hh), (x0, y + 6)]; a = shape(p, .6)
         if under: s.L.c *= (1 - .62 * cv2.GaussianBlur(np.roll(a, 20, 0), (0, 0), 10) * (1 - a))[..., None]
         s.L.put(c * gain, a)
 
     def corner(s, x, y, k=1., flip=False):
         """The mossy top corner of the giant's hall. x, y is its outer edge and its foot."""
         s.stamp(cut('corner', [(89, 298), (88, 246), (101, 238), (106, 214), (126, 202), (148, 200), (150, 184), (166, 179), (226, 178), (238, 198), (262, 201), (252, 222), (222, 240), (198, 262), (166, 298)], 15), x, y, k, flip, 1., at=(89, 297), shadow=.4)
+
+    def hood(s, x0, x1, spring, rise, width=30, keystone=0.):
+        """Only the arch of a room, for walls that go on below in their own way."""
+        o = width / 2. + 1; s.trim(arch_path(x0 - o, x1 + o, spring, rise + o), width)
+        if keystone: s.keystone((x0 + x1) / 2., spring - rise - o - 4, keystone)
+
+    def post(s, x, y0, y1, left=True, cap=.9, width=30, feet=0.):
+        """A column from y0 down to y1. left: the room lies on its right."""
+        s.trim(np.array([(x, y1), (x, y0)] if left else [(x, y0), (x, y1)], float), width)
+        if cap: s.cap(x, y0 - 4, cap, not left)
+        if feet: s.foot(x, y1 + 2, feet, not left)
+
+    def stairs(s, x0, y0, x1, y1, n, foot=1322):
+        """Stone steps between two floors. Every step is a small painted slab."""
+        up = y1 < y0; w = (x1 - x0) / n; tops = [y0 + (y1 - y0) * ((i + 1) / n if up else i / n) for i in range(n)]; p = [(x0, foot)]
+        for i, y in enumerate(tops): p += [(x0 + i * w, y - 6), (x0 + (i + 1) * w, y - 6)]
+        s.mass(p + [(x1, foot)])
+        for i in (range(n) if up else range(n - 1, -1, -1)): s.slab(int(x0 + i * w - (0 if up else 9)), int(x0 + (i + 1) * w + (9 if up else 0)), tops[i], front=16, under=False, ends=False)
+
+    def mass(s, pts, gain=.92):
+        """Solid blockwork that stands in front of the wall."""
+        m = shape(pts, .7); s.L.c *= (1 - .6 * cv2.GaussianBlur(np.roll(m, 4, 0), (0, 0), 12) * (1 - m))[..., None]; d = cv2.distanceTransform((m > .5).astype(np.uint8), cv2.DIST_L2, 5); s.L.put(np.roll(s.stone, 23, 1) * (gain * (.55 + .45 * smooth(d / 7)))[..., None], m)
+
+    def lantern(s, x, y, k=.62, r=150, light=.34): s.stamp(lamp_art(), x, y, k, at=(32, 0)); s.lamp(x, y + 62 * k, r, light)
 
     def lamp(s, x, y, r=150, k=1., color=(.32, .62, 1.)):
         """Warm light on whatever is painted here."""
@@ -210,6 +236,17 @@ def look(layers, path, y0=170, y1=1445, z=1.):
     v = load('art/shared/vista.png'); c = np.zeros((H, W, 3)); c[176:1441] = v[..., :3] * v[..., 3:] / 255
     for rgb, a in layers: c = c * (1 - a[..., None]) + rgb * a[..., None]
     cv2.imwrite(path, cv2.resize(np.clip(c, 0, 255).astype(np.uint8)[y0:y1], None, fx=z, fy=z, interpolation=cv2.INTER_AREA))
+
+
+OUTLINE = [(98, 330), (104, 250), (150, 236), (300, 222), (330, 206), (420, 190), (520, 190), (600, 206), (640, 222), (790, 236), (836, 250), (842, 372), (880, 384), (884, 660), (900, 672), (902, 1000), (890, 1010), (892, 1330), (30, 1330), (30, 990), (22, 978), (24, 700), (44, 690), (46, 470), (60, 460), (62, 382), (98, 372)]
+
+
+def arched(x0, x1, spring, rise, bottom):
+    """Outline of a room under an arch."""
+    return [(x0, bottom)] + [tuple(p) for p in arch_path(x0, x1, spring, rise)] + [(x1, bottom)]
+
+
+def union(*polys): return np.maximum.reduce([shape(q, .8) for q in polys])
 
 
 def lamp_art():

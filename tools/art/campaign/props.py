@@ -37,7 +37,7 @@ def rod(w, h, k=3, gain=1.):
 
 def disc(r, k=3, bright=1.):
     """A golden boss seen from the front."""
-    n = int(2 * r + 4); Y, X = np.mgrid[0:n * k, 0:n * k] / float(k) - n / 2.; R = np.hypot(X, Y); z = np.sqrt(np.clip(1 - (R / r) ** 2, 0, 1)); l = np.clip(.35 + .7 * (z * .55 - X / r * .32 - Y / r * .55), .1, 1.3); c = l[..., None] * np.array([40, 140, 220.]) * bright + np.clip(l - .92, 0, 1)[..., None] * np.array([120, 220, 160.]); return down(c, np.clip((r - R) * k + .5, 0, 1), n, n)
+    n = int(2 * r + 4); Y, X = np.mgrid[0:n * k, 0:n * k] / float(k) - n / 2.; R = np.hypot(X, Y); z = np.sqrt(np.clip(1 - (R / r) ** 2, 0, 1)); l = np.clip(.35 + .7 * (z * .55 - X / r * .32 - Y / r * .55), .1, 1.3); shine = np.exp(-(np.hypot(X / r + .34, Y / r + .42) / .26) ** 2); l = l * 1.12; c = l[..., None] * np.array([40, 140, 220.]) * bright + (shine * bright)[..., None] * np.array([110, 170, 120.]) + np.clip(l - .92, 0, 1)[..., None] * np.array([120, 220, 160.]); return down(c, np.clip((r - R) * k + .5, 0, 1), n, n)
 
 
 def put(c, a, pc, pa, x, y):
@@ -65,9 +65,140 @@ def collar():
     w, h, k = 40, 34, 3; c, a, Y, X, k = turned([(0, 7), (5, 8), (6, 15), (12, 17), (22, 17), (28, 15), (29, 8), (34, 7)], w, h, seed=4); c, a = rim(c, a, 2); save('art/level_111/collar.png', *down(c, a, w, h))
 
 
+def planks_strip(w):
+    """The giant's bridge planks at any length: colour and alpha, 58 rows, boots at row 13."""
+    q = load('art/level_15/planks.png'); c, a = q[..., :3], q[..., 3] / 255; k = w / 412.; return cv2.resize(c, (w, 58), interpolation=cv2.INTER_AREA), cv2.resize(a, (w, 58), interpolation=cv2.INTER_AREA)
+
+
+def ring_bolt(c, a, x, y, r=5, bright=.8):
+    dc, da = disc(r, 3, bright); put(c, a, dc, da, int(x - dc.shape[1] / 2), int(y - dc.shape[0] / 2))
+
+
+def deck():
+    """The troll's deck: planks on a riveted girder with a rail for the cart. 312 x 84, boots at row 13."""
+    w, h = 312, 84; c, a = np.zeros((h, w, 3)), np.zeros((h, w)); g = cv2.resize(bar(300, 20, 1.05), (300, 20), interpolation=cv2.INTER_AREA); put(c, a, g, np.ones(g.shape[:2]), 6, 50); pc, pa = planks_strip(312); put(c, a, pc * 1.08, pa, 0, 0); c[50:55] *= np.linspace(.35, 1, 5)[:, None, None]
+    r = cv2.resize(bar(290, 5, 1.5), (286, 4), interpolation=cv2.INTER_AREA); put(c, a, r * .5, np.ones(r.shape[:2]) * .8, 13, 12); put(c, a, r, np.ones(r.shape[:2]), 13, 9)
+    for x in (24, 156, 288): ring_bolt(c, a, x, 60, 6)
+    c, a = rim(c, a); save('art/level_110/deck.png', c, a)
+
+
+def plank():
+    """The one plank both ways begin on, 132 x 58, boots at row 13."""
+    q = load('art/level_15/planks.png')[:, 176:308]; c, a = q[..., :3].copy(), q[..., 3] / 255; m = poly([(8, 2), (124, 2), (131, 38), (131, 56), (1, 56), (1, 38)], 132, 58, 1); a = np.minimum(np.maximum(a, m), m); s = tile(iron(), 132, 37)[6:12]; c[44:50] = cv2.resize(s, (132, 6)) * 1.1; c, a = rim(c * 1.1, a); save('art/level_110/plank.png', c, a)
+
+
+def tongue():
+    """The tongue of the switch, hinged on its left: boards in an iron frame. The hinge is at (12, 20)."""
+    w, h, k = 128, 44, 3; c, a = np.zeros((h * k, w * k, 3)), np.zeros((h * k, w * k)); g = cv2.resize(grain(w * 2, 32, 7, (60, 92, 138)), (w * k, 14 * k), interpolation=cv2.INTER_CUBIC); m = poly([(10, 8), (124, 8), (127, 20), (6, 20)], w, h, k); Y, X = np.mgrid[0:h * k, 0:w * k] / float(k); gg = np.zeros(c.shape); gg[7 * k:21 * k] = g; seam = np.clip(1 - np.abs(np.mod(X + (Y - 8) * .2, 19) - 9.5) / .9, 0, 1); c = mix(c, gg * (1 - .7 * seam)[..., None] * 1.15, m); a = m.copy(); b = bar(122, 11, 1.2); y0 = 20 * k; c[y0:y0 + b.shape[0], 5 * k:5 * k + b.shape[1]] = b; a[y0:y0 + b.shape[0], 5 * k:5 * k + b.shape[1]] = 1; c, a = rim(c, a, 2); c, a = down(c, a, w, h); ring_bolt(c, a, 12, 22, 9, .95); ring_bolt(c, a, 116, 24, 6, .95); save('art/level_110/tongue.png', c, a)
+
+
+def shield():
+    """The steam shield: a tall riveted plate with a rolled golden top. 40 x 128."""
+    w, h, k = 48, 132, 3; c, a = np.zeros((h * k, w * k, 3)), np.zeros((h * k, w * k)); s = np.rot90(tile(iron(), 118, 37), 1); p = cv2.resize(s, (36 * k, 118 * k), interpolation=cv2.INTER_CUBIC) * 1.2; x = np.linspace(-1, 1, 36 * k)[None, :, None]; p = p * (1.05 - .35 * x) ; c[12 * k:130 * k, 6 * k:42 * k] = p; a[12 * k:130 * k, 6 * k:42 * k] = 1
+    for y in (38, 100): b = bar(40, 8, 1.35); c[y * k:y * k + b.shape[0], 4 * k:4 * k + b.shape[1]] = b; a[y * k:y * k + b.shape[0], 4 * k:4 * k + b.shape[1]] = 1; c[(y + 8) * k:(y + 10) * k, 6 * k:42 * k] *= .4
+    r = rod(44, 11, k); c[3 * k:3 * k + r.shape[0], 2 * k:2 * k + r.shape[1]] = r; a[3 * k:3 * k + r.shape[0], 2 * k:2 * k + r.shape[1]] = 1; c[14 * k:17 * k, 6 * k:42 * k] *= .45; c, a = rim(c, a, 2); save('art/level_110/shield.png', *down(c, a, w, h))
+
+
+def pipe():
+    """Bronze water pipe from the tank to the nozzle above the hot lane, on the board's own spot."""
+    g = ramp(); g = g[:, :230]; v = lum(g)[..., None]; s = (g * .40 + v * np.array([.50, .74, .90]) * .52) * .74; L = Layer(); path = [(372, 512), (372, 640), (372, 1032), (384, 1096), (420, 1106), (566, 1106), (592, 1116), (598, 1150)]; c, a, _ = ribbon(np.vstack([path[:3], curve([(372, 1036), (378, 1060), (400, 1074), (424, 1076)], 20), [(480, 1076), (530, 1076)], curve([(538, 1076), (560, 1082), (570, 1100), (570, 1120)], 16)]), s, 21); L.put(c * 0 + 8, np.clip(cv2.GaussianBlur(cv2.dilate(a, np.ones((3, 3))), (0, 0), .8), 0, 1) * .9); L.put(c, a)
+    def band(x, y, w, h, vert):
+        q = down(rod(w, h, 3, .72), np.ones((h * 3, w * 3)), w, h)[0]; q = np.rot90(q, 1) if vert else q; P = np.zeros((H, W, 3)); A = np.zeros((H, W)); hh, ww = q.shape[:2]; P[y - hh // 2:y - hh // 2 + hh, x - ww // 2:x - ww // 2 + ww] = q; A[y - hh // 2:y - hh // 2 + hh, x - ww // 2:x - ww // 2 + ww] = 1; L.put(P * 0 + 6, cv2.GaussianBlur(cv2.dilate(A, np.ones((3, 3))), (0, 0), .7) * .9); L.put(P, A)
+    for y in (524, 690, 870, 1028): band(372, y, 28, 9, False)
+    for x in (430, 520): band(x, 1076, 28, 9, True)
+    band(570, 1120, 32, 11, False); r = (slice(508, 1132), slice(352, 594)); save('art/level_110/pipe.png', L.rgb()[r], L.a[r])
+
+
+def pads():
+    """Padding for the cart: stuffed cloth rolls along its rim, seen from the front. 150 x 46."""
+    w, h, k = 150, 46, 3; Y, X = np.mgrid[0:h * k, 0:w * k] / float(k); c, a = np.zeros((h * k, w * k, 3)), np.zeros((h * k, w * k)); n = fbm(h * k, w * k, 4, 3, 3)
+    for i, x in enumerate((22, 48, 75, 102, 128)):
+        q = ((np.abs(X - x) / 16.5) ** 2.6 + (np.abs(Y - 23 - 1.5 * (i % 2)) / 18.) ** 2.6); m = np.clip((1 - q) * 9, 0, 1); z = np.sqrt(np.clip(1 - q, 0, 1)); l = .30 + .75 * z - .25 * (Y - 18) / 22 - .12 * (X - x) / 16 + .05 * n; tone = np.array([44, 50, 150.]) if i % 2 else np.array([62, 104, 158.]); p = tone * np.clip(l, .12, 1.3)[..., None]; st = np.clip(1 - np.abs(np.abs(X - x) - 9 * np.sqrt(np.clip(1 - ((Y - 23) / 19) ** 2, 0, 1))) / .8, 0, 1) * (np.mod(Y, 4) < 2.4); p = p * (1 - .45 * st)[..., None]; c = mix(c * (1 - .6 * np.clip(cv2.GaussianBlur(m, (0, 0), 4), 0, 1) * (1 - m))[..., None], p, m); a = np.maximum(a, m)
+    c, a = rim(c, a, 3); save('art/shared/pads.png', *down(c, a, w, h))
+
+
+def beam_():
+    """The scale's beam, 520 x 76: gilded iron, thickest in the middle, with an eye at either end. The hub is at (260, 38)."""
+    w, h, k = 520, 76, 3; Y, X = np.mgrid[0:h * k, 0:w * k] / float(k); x = np.abs(X - 260); half = np.interp(x, [0, 40, 235, 250], [20, 17, 8, 7]); m = np.clip((half - np.abs(Y - 38)) * k + .5, 0, 1) * (x < 246); u = (Y - 38) / half; s = cv2.resize(tile(iron()[1:8], 560, 60), (w * k, h * k), interpolation=cv2.INTER_CUBIC); s = cv2.GaussianBlur(s, (0, 0), 1.2); c = s * (1.22 - .30 * u)[..., None]; g = ramp(); n = g.shape[0]; edge = np.clip((np.abs(u) - .62) / .12, 0, 1); gold = cv2.remap(g.astype(np.float32), np.mod(X * 1.1, g.shape[1] - 1).astype(np.float32), (np.clip(np.where(u < 0, (u + 1) / .36, (u - .64) / .36), 0, 1) * (n - 1)).astype(np.float32), cv2.INTER_LINEAR).astype(float); c = mix(c, gold * .92, edge); c = c * (1 - .5 * np.clip(1 - np.abs(np.abs(u) - .60) / .08, 0, 1))[..., None]
+    c, a = rim(c, m, 3); c, a = down(c, a, w, h)
+    for q in (90, 175, 345, 430): ring_bolt(c, a, q, 38, 5, .95)
+    for q in (18, 502): ring_bolt(c, a, q, 38, 13, .95); ring_bolt(c, a, q, 38, 5, .35)
+    save('art/level_112/beam.png', c, a)
+
+
+def cogwheel(name, r, teeth, depth, holes=0, bright=1., seed=3):
+    """A bronze ratchet wheel like the crusher's gears, any size and number of teeth."""
+    s = load('art/level_14/gear.png'); n = int(2 * r + 6); k = 3; Y, X = np.mgrid[0:n * k, 0:n * k] / float(k) - n / 2.; R = np.hypot(X, Y); T = np.arctan2(Y, X); t = np.mod(T / (2 * np.pi) * teeth, 1); saw = np.interp(t, [0, .12, .88, 1], [1, 1, 0, 1]) if depth else 0 * t; lim = r - depth + depth * saw; m = np.clip((lim - R) * k + .5, 0, 1); tex = s[..., :3]; f = lambda v: v.astype(np.float32); q = cv2.remap(f(tex), f(128 + np.cos(T) * (74 + 16 * np.mod(R / 9, 1))), f(128 + np.sin(T) * (74 + 16 * np.mod(R / 9, 1))), cv2.INTER_LINEAR).astype(float); v = lum(cv2.GaussianBlur(q, (0, 0), 1)); noise = 1 + .10 * fbm(n * k, n * k, 7, seed, 3)
+    lit = 1.0 - .55 * (Y / r) * .5 - .25 * (X / r) * .5; base = np.array([46, 104, 158.]) * (lit * noise * bright)[..., None]; e = np.clip(1 - (lim - R) / 3.2, 0, 1); base = base * (1 + .55 * e * np.sign(-Y - X * .4) * np.clip(np.hypot(X, Y) / r, 0, 1))[..., None]
+    for ring, w_, d in ((r - depth - 4, 1.6, .55), (r * .52, 1.6, .5)): g = np.clip(1 - np.abs(R - ring) / w_, 0, 1); base = base * (1 - d * g)[..., None] + (np.clip(1 - np.abs(R - ring - 2.4) / 1.2, 0, 1) * 26 * (Y > 0))[..., None]
+    for i in range(holes): a0 = i * 2 * np.pi / holes + .3; d = np.hypot(X - np.cos(a0) * r * .70, Y - np.sin(a0) * r * .70); o = np.clip((r * .13 - d) * k + .5, 0, 1); base = base * (1 - .82 * o)[..., None]
+    c, a = rim(base, m, 3); c, a = down(c, a, n, n); ring_bolt(c, a, n / 2., n / 2., r * .24, .95); save(name, c, a)
+
+
+def scale_wheel(): cogwheel('art/level_112/wheel.png', 66, 14, 10, 5)
+
+
+def pulley(name='art/shared/pulley.png'):
+    """A small golden wheel for chains and cables."""
+    cogwheel(name, 21, 1, 0, 0, 1.15)
+
+
+def pan():
+    """A wide dish on a golden stem, 190 x 64. Boots stand at row 14, the stem ends at (95, 62)."""
+    w, h, k = 190, 64, 3; Y, X = np.mgrid[0:h * k, 0:w * k] / float(k); x = X - 95; e = (x / 92.) ** 2 + ((Y - 14) / 10.) ** 2; top = np.clip((1 - e) * 24, 0, 1); lowy = 14 + 27 * np.sqrt(np.clip(1 - (x / 92.) ** 2, 0, 1)); bowl = np.clip((lowy - Y) * k * .6, 0, 1) * np.clip((Y - 14) * k + .5, 0, 1) * (np.abs(x) < 92); g = ramp(); n = g.shape[0]; tone = cv2.remap(g.astype(np.float32), np.mod(X * .9, g.shape[1] - 1).astype(np.float32), (np.clip(.12 + (Y - 14) / 30 * .85, 0, 1) * (n - 1)).astype(np.float32), cv2.INTER_LINEAR).astype(float); tone = tone * (1.06 - .35 * np.abs(x / 92) ** 2 - .10 * x / 92)[..., None]
+    st = np.interp(Y, [30, 40, 48, 52, 64], [20, 9, 7, 12, 12]); stem = np.clip((st - np.abs(x)) * k + .5, 0, 1) * (Y > 34); sg = cv2.remap(g.astype(np.float32), np.mod(Y * 2, g.shape[1] - 1).astype(np.float32), ((x / np.maximum(st, 1) * .5 + .5).clip(0, 1) * (n - 1)).astype(np.float32), cv2.INTER_LINEAR).astype(float); c = np.zeros((h * k, w * k, 3)); c = mix(c, sg * .9, stem); a = stem.copy(); c = c * (1 - .5 * np.clip(1 - np.abs(Y - lowy) / 7, 0, 1) * stem)[..., None]; c = mix(c, tone, bowl); a = np.maximum(a, bowl); inner = np.array([26, 66, 108.]) * (.62 + .5 * (Y - 5) / 18 + .22 * np.exp(-((x + 20) / 50) ** 2))[..., None] * (1 + .05 * fbm(h * k, w * k, 8, 4))[..., None]; c = mix(c, inner, top); lip = np.clip(1 - np.abs(e - .93) / .07, 0, 1) * (e < 1.02); c = mix(c, np.array([70, 178, 236.]) * (1 - .25 * np.clip(-(Y - 14) / 10, 0, 1))[..., None], lip * .9); a = np.maximum(a, top); c, a = rim(c, a, 3); save('art/level_112/pan.png', *down(c, a, w, h))
+
+
+def dial():
+    """The gauge behind the pointer: half a disc of dark iron with a golden rim and three marks. The green one is where the gantry fits. 296 x 156, the hub is at (148, 150)."""
+    w, h, k = 296, 156, 3; Y, X = np.mgrid[0:h * k, 0:w * k] / float(k); x, y = X - 148, Y - 150; R = np.hypot(x, y); T = np.degrees(np.arctan2(x, -y)); m = np.clip((143 - R) * k, 0, 1) * np.clip((5 - y) * k, 0, 1); s = cv2.GaussianBlur(cv2.resize(tile(iron()[1:8], 120, 60), (w * k, h * k), interpolation=cv2.INTER_CUBIC), (0, 0), 1.5); c = s * (.70 + .22 * R / 143 - .10 * y / 143)[..., None] * (1 + .05 * fbm(h * k, w * k, 16, 5, 3))[..., None]; a = m.copy(); g = ramp(); n = g.shape[0]
+    z = np.clip((6 - np.abs(R - 137)) * k, 0, 1) * m; c = c * (1 - .5 * np.clip(1 - np.abs(R - 128) / 5, 0, 1))[..., None]; c = mix(c, cv2.remap(g.astype(np.float32), np.mod(T * 5 + 900, g.shape[1] - 1).astype(np.float32), (((143 - R) / 12.).clip(0, 1) * (n - 1)).astype(np.float32), cv2.INTER_LINEAR).astype(float), z)
+    for t in (-69, -52, -34, 34, 52, 69, -8.6, 8.6): d = np.hypot(R * np.sin(np.radians(T - t)), (R - 118) * .4); c = mix(c, np.array([44, 120, 176.]) * np.ones(c.shape), np.clip((2.6 - d) * k, 0, 1))
+    for t, col in ((-17.2, (110, 214, 84)), (0, (60, 170, 232)), (17.2, (60, 170, 232))):
+        u, v = X - 148 - 112 * np.sin(np.radians(t)), Y - 150 + 112 * np.cos(np.radians(t)); d = np.hypot(u, v); c = c * (1 - .7 * np.clip(15 - d, 0, 1) * np.clip(d - 11, 0, 1))[..., None]; q = np.clip((12 - d) * k, 0, 1); c = mix(c, np.array(col, float) * np.clip(1.10 - d / 12 * .35 - u / 12 * .2 - v / 12 * .25, .4, 1.5)[..., None] + 255 * np.exp(-(np.hypot(u + 3.8, v + 4.4) / 2.8) ** 2)[..., None] * .7, q)
+    c, a = rim(c, a, 3); save('art/level_112/dial.png', *down(c, a, w, h))
+
+
+def needle():
+    """The golden pointer, standing up. 28 x 112, its foot at (14, 108)."""
+    w, h = 28, 112; c, a, Y, X, k = turned([(0, .4), (4, 1.4), (24, 9), (28, 9.5), (42, 4), (50, 4), (56, 7), (62, 7), (68, 4.5), (100, 7), (112, 9)], w, h, seed=8); c, a = rim(c * 1.05, a, 2); save('art/level_112/needle.png', *down(c, a, w, h))
+
+
+def pawl():
+    """The loose catch of the scale's wheel: a heavy iron tooth with a golden pivot. 74 x 60, pivot at (58, 18)."""
+    w, h, k = 74, 60, 3; m = poly([(4, 40), (2, 30), (20, 24), (44, 8), (60, 3), (71, 10), (72, 24), (64, 33), (46, 34), (26, 48), (14, 50)], w, h, k, .8); s = cv2.GaussianBlur(cv2.resize(tile(iron(), 100, 37), (w * k, h * k), interpolation=cv2.INTER_CUBIC), (0, 0), 1); d = cv2.distanceTransform((m > .5).astype(np.uint8), cv2.DIST_L2, 5) / k; gy = cv2.Sobel(cv2.GaussianBlur(np.minimum(d, 5), (0, 0), 1.5), cv2.CV_64F, 0, 1); c = s * (1.25 + .5 * np.clip(gy * 1.2, -1, 1))[..., None] + 12; c, a = rim(c, m, 3); c, a = down(c, a, w, h); ring_bolt(c, a, 58, 18, 10, 1.); save('art/level_112/pawl.png', c, a)
+
+
+def flap():
+    """The gantry's drawbridge: an iron plate with a golden lip, hinged on its left at (8, 12). 74 x 30."""
+    w, h = 78, 30; c, a = np.zeros((h, w, 3)), np.zeros((h, w)); m = poly([(10, 2), (70, 2), (75, 14), (6, 14)], w, h, 1); t = cv2.GaussianBlur(tile(iron()[1:8], w, h), (0, 0), .8) * 1.4; c = mix(c, t, m); a = m.copy(); b = cv2.resize(bar(70, 11, 1.25), (70, 11), interpolation=cv2.INTER_AREA); put(c, a, b, np.ones(b.shape[:2]), 5, 14); c, a = rim(c, a); ring_bolt(c, a, 9, 18, 7, 1.); r = down(rod(9, 13, 3), np.ones((39, 27)), 9, 13)[0]; put(c, a, r, np.ones(r.shape[:2]), 68, 12); save('art/level_112/flap.png', c, a)
+
+
+def sandbag():
+    """A stuffed sack with a rope round its neck, 132 x 128."""
+    w, h, k = 132, 128, 3; Y, X = np.mgrid[0:h * k, 0:w * k] / float(k); x = X - 66; n = fbm(h * k, w * k, 7, 6, 4); half = np.interp(Y, [2, 10, 20, 27, 34, 50, 78, 104, 118, 125], [27, 24, 13, 10, 18, 44, 58, 57, 44, 10]); half = cv2.GaussianBlur(half, (0, 0), 4) + 1.6 * np.sin(Y / 9.) * np.sin(Y / 23. + (x > 0) * 2); m = np.clip((half - np.abs(x)) * k * .8 + .5, 0, 1) * (Y > 2.5) * (Y < 125); u = x / np.maximum(half, 1); z = np.sqrt(np.clip(1 - u ** 2, 0, 1)); weave = 1 + .06 * np.sin(X * 4.2) * np.sin(Y * 4.2); l = .22 + .74 * z - .22 * u - .0042 * (Y - 60) + .035 * n; fold = np.zeros(X.shape)
+    for q, s_ in ((-.62, 1.4), (-.28, 1.0), (.10, 1.1), (.44, .9), (.72, 1.3)): fold += np.exp(-((u - q * np.clip(.5 + (Y - 28) / 60, .5, 1.1)) / .05) ** 2) * np.clip(1 - (Y - 28) / (36 * s_), 0, 1) * (Y > 26) + np.exp(-((u - q) / .09) ** 2) * (Y < 24) * .8
+    c = np.array([74, 116, 164.]) * (np.clip(l, .1, 1.3) * weave * (1 - .42 * np.clip(fold, 0, 1)))[..., None]
+    for y in (25, 30): d = Y - y - 2.4 * np.sqrt(np.clip(1 - (x / 14.) ** 2, 0, 1)); r = np.clip((2.8 - np.abs(d)) * k, 0, 1) * (np.abs(x) < 14); c = mix(c, np.array([70, 128, 170.]) * (1.1 - np.abs(d) / 4 + .18 * np.sin(X * 2.4 + Y * 2))[..., None], r); m = np.maximum(m, r)
+    seam = np.clip(1 - np.abs(x - 6 - 5 * np.sin(Y / 30)) / .8, 0, 1) * (Y > 44) * (Y < 112) * (np.mod(Y, 6) < 3.6); c = c * (1 - .5 * seam)[..., None]; c, a = rim(c, m, 3); save('art/level_112/sandbag.png', *down(c, a, w, h))
+
+
 def lantern_(): lantern()
 
 
-ALL = {f.__name__: f for f in (key_beam, lift, collar, lantern_)}
+def sheet(files, out, z=2, bg=(60, 50, 48), wide=1900):
+    """Several pictures side by side on the colour of the wall, for a look."""
+    rows, row, x = [], [], 0
+    for f in files:
+        i = load('art/' + f); i = i[..., :3] * i[..., 3:] / 255 + np.array(bg, float) * (1 - i[..., 3:] / 255) if i.shape[2] == 4 else i + np.array(bg, float); i = cv2.resize(np.clip(i, 0, 255).astype(np.uint8), None, fx=z, fy=z, interpolation=cv2.INTER_CUBIC)
+        if x + i.shape[1] > wide: rows.append(row); row, x = [], 0
+        row.append(i); x += i.shape[1] + 10
+    rows.append(row); out_ = []
+    for r in rows: h = max(i.shape[0] for i in r); q = np.hstack([np.pad(i, ((0, h - i.shape[0] + 8), (0, 10), (0, 0))) for i in r]); out_.append(np.pad(q, ((0, 0), (0, max(0, wide + 60 - q.shape[1])), (0, 0))))
+    m = max(o.shape[1] for o in out_); cv2.imwrite(out, np.vstack([np.pad(o, ((0, 0), (0, m - o.shape[1]), (0, 0))) for o in out_]))
+
+
+ALL = {f.__name__: f for f in (key_beam, lift, collar, lantern_, deck, plank, tongue, shield, pipe, pads, beam_, scale_wheel, pulley, pan, dial, needle, pawl, flap, sandbag)}
 if __name__ == '__main__':
     for n in sys.argv[1:] or ALL: ALL[n]()
+

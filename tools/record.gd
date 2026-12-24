@@ -17,7 +17,7 @@ func _initialize() -> void:
 		if token.begins_with("board:"):
 			main.start_board = int(token.get_slice(":", 1))
 	# The size of the notch on the phone this is tested on, 68 of 1600 pixels.
-	main.test_notch = 89.0
+	main.test_notch = 89.0 * root.get_visible_rect().size.x / 941.0
 	root.add_child(main)
 	_run()
 

@@ -21,6 +21,11 @@ func _ready() -> void:
 	super()
 	if _shut != null:
 		_rays_gain = 0.0
+	# Shared scene materials must not leak from one try into the next.
+	for id: String in ["Lava", "Crust", "Water"]:
+		var item: CanvasItem = get_node_or_null("%" + id)
+		if item != null:
+			item.material = item.material.duplicate()
 
 
 func _process(delta: float) -> void:
@@ -109,6 +114,48 @@ func _give_up(seconds := 0.75, who := _miner) -> void:
 	who.feel(Miner.Mood.SAD)
 	who.jolt(0.8)
 	await wait(seconds)
+
+
+## A hot channel in the floor turns to stone under water. It uses the nodes
+## Lava, Crust, Embers and ChannelGlow, as in level 2.
+func _cool_the_channel(at: Vector2, seconds := 1.4) -> void:
+	var rock: ShaderMaterial = %Crust.material
+	rock.set_shader_parameter("cool", 0.0)
+	rock.set_shader_parameter("glow", 1.0)
+	%Crust.show()
+	%Embers.emitting = false
+	knock(4.0)
+	Fx.steam(_steam, at + Vector2(0, -8), Vector2(62, 8), 22, 1.3, Color.WHITE, 1.0, 1.1)
+	Fx.steam(_steam, at, Vector2(70, 6), 8, 2.2, Color(0.80, 0.88, 0.95), 0.65, 0.7)
+	glide(rock, "shader_parameter/cool", 1.0, seconds, 0.1)
+	glide(rock, "shader_parameter/glow", 0.28, 1.4, 0.9)
+	create_tween().tween_property(rock, "shader_parameter/glow", 0.04, 5.0).set_delay(2.4)
+	glide(%ChannelGlow, "modulate", Color(0.05, 0.015, 0.005), 1.3, 0.3)
+	cue([[seconds + 0.2, %Lava.hide]])
+
+
+## One step on the glow, and he is back in the air with smoking soles.
+func _scorch(at: Vector2, back_to: Vector2, who := _miner) -> void:
+	knock(4.0)
+	Fx.sparks(_front, at, Vector2(24, 5), 22, 0.12, 0.8)
+	Fx.steam(_front, at, Vector2(28, 5), 9, 0.12, Color(0.24, 0.20, 0.19), 0.6, 0.7)
+	who.feel(Miner.Mood.SHOUT)
+	who.boot_soot = 1.0
+	glide(who, "heat", 0.9, 0.08)
+	var smoke := Fx.steam(_front, Vector2.ZERO, Vector2(22, 4), 12, 30.0, Color(0.46, 0.43, 0.42), 0.36, 0.45)
+	smoke.lifetime = 1.3
+	smoke.reparent(who, false)
+	smoke.scale = Vector2.ONE / who.size
+	smoke.position = Vector2(0, -14)
+	_throw(who, back_to, 0.52, 110.0)
+	await wait(0.52)
+	glide(who, "heat", 0.25, 0.4)
+	Fx.dust(_front, back_to, 7, 0.42)
+	who.hop(4, 24.0)
+	await wait(1.1)
+	who.feel(Miner.Mood.SAD)
+	who.jolt(0.8)
+	await wait(0.5)
 
 
 func _startle(delay := 0.05, who := _miner) -> void:
