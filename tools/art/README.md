@@ -39,7 +39,7 @@ sh tools/art/motion/rebuild.sh
 `campaign/` assembles the boards that were added with the campaign. Each script writes straight into `art/`.
 
 ```sh
-cd tools/art/campaign && python3 level_101.py && python3 level_102.py && python3 fluids.py && python3 level_15.py && python3 level_14.py && python3 vista.py && python3 explorer.py && python3 level_17.py && python3 level_106.py && python3 level_108.py && python3 level_109.py
+cd tools/art/campaign && python3 level_101.py && python3 level_102.py && python3 fluids.py && python3 level_15.py && python3 level_14.py && python3 vista.py && python3 explorer.py && python3 level_17.py && python3 level_106.py && python3 level_108.py && python3 level_109.py && python3 props.py && python3 level_110.py && python3 level_111.py && python3 level_112.py && python3 level_113.py && python3 level_114.py && python3 level_115.py && python3 relight.py
 ```
 
 | Script | Result |

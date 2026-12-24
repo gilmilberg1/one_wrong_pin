@@ -118,7 +118,7 @@ def board_110():
     s.node('Scenery'); s.pic('Scenery/Hall', 'art/level_110/hall.png', (0, 170), mat=None); s.light([(120, 902, 150), (806, 782, 170), (400, 780, 150)]); s.node('Treasure'); s.node('Heroes')
     s.node('Pipes'); s.pic('Pipes/Water', 'art/level_108/tank.png', (96, 379), (220 / 259., .86), 'tank:level=1.0'); s.pic('Pipes/Pipe', 'art/level_110/pipe.png', (352, 508)); s.script('Pipes/Stream', 'scripts/stream.gd', position=(570, 1122), size=(34., 118.))
     s.node('Den'); channel(s, 569, 1240, .60)
-    s.pic('Pipes/Shield', 'art/level_110/shield.png', (446, 1012))
+    s.pic('Pipes/Shield', 'art/level_110/shield.png', (446, 1060))
     s.node('Track'); s.rope('Track/DeckChainLeft', (470, 640), 350, .8, modulate=(.55, .55, .6, 1.)); s.rope('Track/DeckChainRight', (690, 640), 350, .8, modulate=(.55, .55, .6, 1.)); s.pic('Track/Deck', 'art/level_110/deck.png', (435, 972))
     s.rope('Track/Chain', (350, 716), 284, .9, rotation=-.292); s.node('Track/Plank', position=(280, 1040)); s.pic('Track/Plank/Boards', 'art/level_110/plank.png', (-66, -13)); half = dict(region_enabled=True, visible=False)
     s.pic('Track/HalfLeft', 'art/level_110/plank.png', (247, 1056), corner=False, region_rect='Rect2(0, 0, 66, 58)', **half); s.pic('Track/HalfRight', 'art/level_110/plank.png', (313, 1056), corner=False, region_rect='Rect2(66, 0, 66, 58)', **half)

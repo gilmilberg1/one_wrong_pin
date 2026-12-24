@@ -191,7 +191,7 @@ scale_amount_max = 0.8
 unique_name_in_owner = true
 texture = ExtResource("15")
 centered = false
-position = Vector2(446, 1012)
+position = Vector2(446, 1060)
 material = SubResource("m2")
 
 [node name="Track" type="Node2D" parent="."]

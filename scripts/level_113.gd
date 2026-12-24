@@ -337,6 +337,7 @@ func _walk_to_the_chest() -> void:
 	_miner.walk_to(treasure_x)
 	await _miner.arrived
 	await _unlock_chest()
+	glide(_drum, "modulate", Color(0.22, 0.22, 0.28), 0.7, 0.9)
 	await _find_treasure()
 	# The last of the cord goes out in his joy.
 	_rain.emitting = false

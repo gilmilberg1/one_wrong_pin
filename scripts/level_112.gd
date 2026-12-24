@@ -196,6 +196,8 @@ func _walk_off() -> void:
 		who.feel(Miner.Mood.HAPPY)
 		who.hop(3, 50.0 if who == _miner else 60.0)
 	Fx.coins(_front, coins_at, 24)
+	# The bell steps back so that the golden words can be read.
+	glide(_bell, "modulate", Color(0.16, 0.19, 0.27), 0.7, 0.2)
 	glide(self, "_rays_gain", 1.9, 0.25)
 	create_tween().tween_property(self, "_rays_gain", 1.25, 1.2).set_delay(0.5)
 	await wait(0.65)

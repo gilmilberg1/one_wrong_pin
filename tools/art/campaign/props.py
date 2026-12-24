@@ -93,10 +93,10 @@ def tongue():
 
 
 def shield():
-    """The steam shield: a tall riveted plate with a rolled golden top. 40 x 128."""
+    """The steam shield: a riveted plate with a rolled golden top. 48 x 84."""
     w, h, k = 48, 132, 3; c, a = np.zeros((h * k, w * k, 3)), np.zeros((h * k, w * k)); s = np.rot90(tile(iron(), 118, 37), 1); p = cv2.resize(s, (36 * k, 118 * k), interpolation=cv2.INTER_CUBIC) * 1.2; x = np.linspace(-1, 1, 36 * k)[None, :, None]; p = p * (1.05 - .35 * x) ; c[12 * k:130 * k, 6 * k:42 * k] = p; a[12 * k:130 * k, 6 * k:42 * k] = 1
     for y in (38, 100): b = bar(40, 8, 1.35); c[y * k:y * k + b.shape[0], 4 * k:4 * k + b.shape[1]] = b; a[y * k:y * k + b.shape[0], 4 * k:4 * k + b.shape[1]] = 1; c[(y + 8) * k:(y + 10) * k, 6 * k:42 * k] *= .4
-    r = rod(44, 11, k); c[3 * k:3 * k + r.shape[0], 2 * k:2 * k + r.shape[1]] = r; a[3 * k:3 * k + r.shape[0], 2 * k:2 * k + r.shape[1]] = 1; c[14 * k:17 * k, 6 * k:42 * k] *= .45; c, a = rim(c, a, 2); save('art/level_110/shield.png', *down(c, a, w, h))
+    r = rod(44, 11, k); c[3 * k:3 * k + r.shape[0], 2 * k:2 * k + r.shape[1]] = r; a[3 * k:3 * k + r.shape[0], 2 * k:2 * k + r.shape[1]] = 1; c[14 * k:17 * k, 6 * k:42 * k] *= .45; cut_ = np.r_[0:60 * k, 108 * k:h * k]; c, a = rim(c[cut_], a[cut_], 2); save('art/level_110/shield.png', *down(c, a, w, h - 48))  # short enough to hang below the pipe, not across it
 
 
 def pipe():
