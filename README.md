@@ -2,7 +2,7 @@
 
 A portrait puzzle game about a nervous miner, a treasure chest and the consequences of pulling the wrong pin.
 
-**Development kit** · A Godot 4 game in the making. The first fifteen levels of the [20-level campaign](docs/campaign/README.md) are playable. The concept boards below carry their board IDs, not their place in the campaign.
+**Development kit** · A Godot 4 game in the making. All twenty levels of the [campaign](docs/campaign/README.md) are playable. The concept boards below carry their board IDs, not their place in the campaign.
 
 ## Start here
 
@@ -26,7 +26,7 @@ godot --headless --path . --script logic/check_rules.gd
 
 The expected minimum pull counts for boards 13 through 17 are **3, 3, 2, 7, 3**. A successful run prints `Failures = 0` and exits with code 0.
 
-[Rules and hint search](logic/rescue_rules.gd) · [Test suite](logic/check_rules.gd) · [23 ring centers](logic/pins.json)
+[Rules and hint search](logic/rescue_rules.gd) · [Test suite](logic/check_rules.gd) · [ring centers](logic/pins.json)
 
 Check every playable board, then play them with scripted fingers: every ending, saves, the way from level to level, drags, pause, hints and restarts in the middle of a motion.
 

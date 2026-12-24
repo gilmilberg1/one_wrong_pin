@@ -20,13 +20,16 @@ func _initialize() -> void:
 	for token in OS.get_cmdline_user_args():
 		if token.begins_with("board:"):
 			main.start_board = int(token.get_slice(":", 1))
-	# The size of the notch on the phone this is tested on, 68 of 1600 pixels.
-	main.test_notch = 89.0 * root.get_visible_rect().size.x / 941.0
 	root.add_child(main)
 	_run()
 
 
 func _run() -> void:
+	await process_frame
+	# The notch of the phone this is tested on, 68 of 1600 pixels, on a tall screen.
+	var view := root.get_visible_rect().size
+	main.test_notch = view.y * 68.0 / 1600.0 if view.y > view.x * 2.0 else 0.0
+	main._fit()
 	await _wait(1.6)
 	for token in OS.get_cmdline_user_args():
 		var parts := token.split(":")

@@ -39,7 +39,7 @@ sh tools/art/motion/rebuild.sh
 `campaign/` assembles the boards that were added with the campaign. Each script writes straight into `art/`.
 
 ```sh
-cd tools/art/campaign && python3 level_101.py && python3 level_102.py && python3 fluids.py && python3 level_15.py && python3 level_14.py && python3 vista.py && python3 explorer.py && python3 level_17.py && python3 level_106.py && python3 level_108.py && python3 level_109.py && python3 props.py && python3 level_110.py && python3 level_111.py && python3 level_112.py && python3 level_113.py && python3 level_114.py && python3 level_115.py && python3 relight.py
+cd tools/art/campaign && python3 level_101.py && python3 level_102.py && python3 fluids.py && python3 level_15.py && python3 level_14.py && python3 vista.py && python3 explorer.py && python3 level_17.py && python3 level_106.py && python3 level_108.py && python3 level_109.py && python3 props.py && python3 level_110.py && python3 level_111.py && python3 level_112.py && python3 level_113.py && python3 level_114.py && python3 level_115.py && python3 relight.py && python3 level_16.py && python3 level_117.py && python3 level_118.py && python3 level_119.py && python3 level_120.py && python3 finale.py
 ```
 
 | Script | Result |
@@ -55,3 +55,7 @@ cd tools/art/campaign && python3 level_101.py && python3 level_102.py && python3
 | `level_17.py`, `explorer.py` | Level 7: the empty hall, water, iron strips and heat maps, and the second explorer in parts |
 | `level_108.py` | Level 8: the lock with its drain and tunnel, logs, rope and iron parts. It borrows the towers of `level_106.py` |
 | `level_109.py` | Level 9: the hall with a recess, bell, bars, fish and the crocodile's tail. It borrows the hall of `level_15.py` |
+| `mason.py`, `props.py` | The building kit for boards without a painting, and their moving pieces |
+| `level_110.py` to `level_115.py`, `relight.py` | Levels 10 to 15, and the lit halls of levels 6, 8 and 9 |
+| `level_16.py`, `level_117.py` to `level_120.py`, `dock.py` | Levels 16 to 20. `dock.py` is the dry dock of levels 17 and 19. `pins_look.py` draws the pins on a finished hall to judge a layout |
+| `finale.py` | The gate into the morning on the completion view |
