@@ -12,10 +12,12 @@ const LAYERS := {
 	15: ["Scenery/Hall", "Scenery/Doorway", "Drop/Inside/Giant", "Drop/Inside/Bridge", "Drop/Inside/Boulder1", "Drop/Inside/Boulder2", "Drop/Inside/Boulder3"],
 	17: ["Fluids/Water", "Fluids/Lava", "Flow/Crust", "Flow/WaterDrop", "Flood/LavaDrop", "Masonry/StripLeft", "Masonry/StripRight", "Heroes/Explorer"],
 	106: ["Track/Rail", "Track/Cart/Body", "Track/Cart/WheelFront", "Drop/Inside/Beam/Planks", "Masonry/Catch", "Masonry/Chain"],
+	108: ["Drop/Inside/Raft/Strap", "Light/Tank", "Masonry/Chain", "Masonry/Anchor", "Masonry/ShutterLeft", "Lock/Pool", "Tunnel/Outflow"],
+	109: ["Scenery/Den/DenWall", "Scenery/Den/Door", "Scenery/Den/Catch/Fish", "Scenery/Bell", "Drop/Inside/Beast/Crocodile", "Drop/Inside/Beast/Tail"],
 	14: ["Machine/Press/Plate", "Machine/Rod", "Machine/GearTop", "Machine/GearMiddle", "Machine/GearLow", "Machine/Stone", "Doorway/Door", "Treasure/ChestShut", "Treasure/Key"],
 }
 
-const WALLS := {14: "Scenery/Hall", 106: "Scenery/Hall"}
+const WALLS := {14: "Scenery/Hall", 106: "Scenery/Hall", 108: "Scenery/Hall", 109: "Scenery/Hall"}
 
 var errors := 0
 

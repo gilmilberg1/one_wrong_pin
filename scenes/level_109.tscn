@@ -1,0 +1,208 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/level_109.gd" id="1"]
+[ext_resource type="Shader" path="res://shaders/smooth_art.gdshader" id="2"]
+[ext_resource type="Texture2D" path="res://art/level_109/den.png" id="3"]
+[ext_resource type="Texture2D" path="res://art/shared/rope.png" id="4"]
+[ext_resource type="Texture2D" path="res://art/level_109/fish.png" id="5"]
+[ext_resource type="Texture2D" path="res://art/level_109/bars.png" id="6"]
+[ext_resource type="Texture2D" path="res://art/level_109/hall.png" id="7"]
+[ext_resource type="Texture2D" path="res://art/shared/chain.png" id="8"]
+[ext_resource type="Texture2D" path="res://art/level_109/bell.png" id="9"]
+[ext_resource type="Texture2D" path="res://art/level_13/glow_chest.png" id="10"]
+[ext_resource type="Texture2D" path="res://art/shared/glow_soft.png" id="11"]
+[ext_resource type="Texture2D" path="res://art/level_109/tail.png" id="12"]
+[ext_resource type="Script" path="res://scripts/crocodile.gd" id="13"]
+[ext_resource type="Texture2D" path="res://art/shared/chest.png" id="14"]
+[ext_resource type="Script" path="res://scripts/miner.gd" id="15"]
+
+[sub_resource type="ShaderMaterial" id="smooth"]
+shader = ExtResource("2")
+
+[sub_resource type="CanvasItemMaterial" id="add"]
+blend_mode = 1
+
+[node name="Level109" type="Node2D"]
+script = ExtResource("1")
+level = 109
+gate_pins = PackedStringArray("gate")
+pin_scales = {"bait": 0.62, "cage": 0.62, "gate": 0.62, "hatch": 0.62}
+gate_slot_y = 640.0
+ledge_y = 1169.0
+treasure_x = 704.0
+gate_lift = 560.0
+coins_at = Vector2(800.65, 1102.96)
+
+[node name="Scenery" type="Node2D" parent="."]
+
+[node name="Den" type="Node2D" parent="Scenery"]
+unique_name_in_owner = true
+
+[node name="DenWall" type="Sprite2D" parent="Scenery/Den"]
+texture = ExtResource("3")
+centered = false
+position = Vector2(466, 790)
+
+[node name="Catch" type="Node2D" parent="Scenery/Den"]
+unique_name_in_owner = true
+position = Vector2(648, 1004)
+
+[node name="Line" type="Sprite2D" parent="Scenery/Den/Catch"]
+unique_name_in_owner = true
+texture = ExtResource("4")
+centered = false
+position = Vector2(-3, 0)
+region_enabled = true
+texture_repeat = 2
+region_rect = Rect2(0, 0, 8, 34)
+scale = Vector2(0.75, 0.75)
+
+[node name="Fish" type="Sprite2D" parent="Scenery/Den/Catch"]
+unique_name_in_owner = true
+position = Vector2(0, 74)
+rotation = -1.5708
+scale = Vector2(0.74, 0.74)
+texture = ExtResource("5")
+material = SubResource("smooth")
+
+[node name="Stage" type="Node2D" parent="Scenery/Den"]
+unique_name_in_owner = true
+
+[node name="Door" type="Sprite2D" parent="Scenery/Den"]
+unique_name_in_owner = true
+texture = ExtResource("6")
+centered = false
+position = Vector2(470, 520)
+material = SubResource("smooth")
+
+[node name="Hall" type="Sprite2D" parent="Scenery"]
+texture = ExtResource("7")
+centered = false
+position = Vector2(0, 170)
+
+[node name="BellChain" type="Sprite2D" parent="Scenery"]
+texture = ExtResource("8")
+centered = false
+position = Vector2(448.5, 386)
+region_enabled = true
+texture_repeat = 2
+region_rect = Rect2(0, 0, 19, 52)
+
+[node name="Bell" type="Sprite2D" parent="Scenery"]
+unique_name_in_owner = true
+texture = ExtResource("9")
+centered = false
+position = Vector2(458, 434)
+offset = Vector2(-75, -6)
+scale = Vector2(0.92, 0.92)
+material = SubResource("smooth")
+
+[node name="BellRope" type="Sprite2D" parent="Scenery"]
+unique_name_in_owner = true
+texture = ExtResource("4")
+centered = false
+position = Vector2(441, 576)
+region_enabled = true
+texture_repeat = 2
+region_rect = Rect2(0, 0, 8, 384)
+scale = Vector2(0.9, 1)
+
+[node name="Light" type="Node2D" parent="."]
+
+[node name="ChestRays" type="Sprite2D" parent="Light"]
+unique_name_in_owner = true
+texture = ExtResource("10")
+centered = false
+position = Vector2(702.7, 992.78)
+scale = Vector2(0.6259, 0.6259)
+material = SubResource("add")
+
+[node name="LampGlow" type="Sprite2D" parent="Light"]
+unique_name_in_owner = true
+texture = ExtResource("11")
+centered = false
+position = Vector2(0, 0)
+material = SubResource("add")
+modulate = Color(0.5, 0.29, 0.12, 1)
+
+[node name="Drop" type="Control" parent="."]
+layout_direction = 2
+clip_contents = true
+offset_left = -300.0
+offset_top = -600.0
+offset_right = 1241.0
+offset_bottom = 1498.0
+mouse_filter = 2
+
+[node name="Inside" type="Node2D" parent="Drop"]
+unique_name_in_owner = true
+position = Vector2(300, 600)
+
+[node name="Planks" type="Node2D" parent="Drop/Inside"]
+unique_name_in_owner = true
+
+[node name="Beast" type="Node2D" parent="Drop/Inside"]
+unique_name_in_owner = true
+position = Vector2(334, 1184)
+scale = Vector2(0.56, 0.56)
+
+[node name="BeastShadow" type="Sprite2D" parent="Drop/Inside/Beast"]
+texture = ExtResource("11")
+centered = false
+position = Vector2(-190, -22)
+scale = Vector2(3, 0.26)
+modulate = Color(0, 0, 0, 0.8)
+
+[node name="Tail" type="Sprite2D" parent="Drop/Inside/Beast"]
+unique_name_in_owner = true
+texture = ExtResource("12")
+centered = false
+position = Vector2(302, -22)
+offset = Vector2(0, -55)
+material = SubResource("smooth")
+
+[node name="Crocodile" type="Node2D" parent="Drop/Inside/Beast"]
+unique_name_in_owner = true
+script = ExtResource("13")
+
+[node name="Treasure" type="Node2D" parent="."]
+
+[node name="ChestShadow" type="Sprite2D" parent="Treasure"]
+texture = ExtResource("11")
+centered = false
+position = Vector2(745.238, 1155.55)
+scale = Vector2(0.463235, 0.068854)
+modulate = Color(0, 0, 0, 0.75)
+
+[node name="Chest" type="Sprite2D" parent="Treasure"]
+unique_name_in_owner = true
+texture = ExtResource("14")
+centered = false
+position = Vector2(738.04, 1050.38)
+scale = Vector2(0.41, 0.41)
+material = SubResource("smooth")
+
+[node name="Steam" type="Node2D" parent="."]
+unique_name_in_owner = true
+
+[node name="Heroes" type="Node2D" parent="."]
+
+[node name="MinerShadow" type="Sprite2D" parent="Heroes"]
+unique_name_in_owner = true
+texture = ExtResource("11")
+centered = false
+position = Vector2(112, 1169)
+modulate = Color(0, 0, 0, 0.8)
+
+[node name="Miner" type="Node2D" parent="Heroes"]
+unique_name_in_owner = true
+position = Vector2(112, 1169)
+script = ExtResource("15")
+size = 0.47
+pace = 170.0
+
+[node name="Pins" type="Node2D" parent="."]
+unique_name_in_owner = true
+
+[node name="Front" type="Node2D" parent="."]
+unique_name_in_owner = true

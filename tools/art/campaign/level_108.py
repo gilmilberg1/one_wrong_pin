@@ -118,6 +118,11 @@ def strap():
     g, a, _ = ribbon(hexa, st, 6); L.put(g * .2, cv2.GaussianBlur(cv2.dilate(a, np.ones((3, 3))), (0, 0), 1.2) * .6); L.put(g, a); b = (slice(100, 256), slice(120, 280)); save(D + 'strap.png', L.rgb()[b], L.a[b])
 
 
+def mouth():
+    """The outer stones once more, to stand in front of the water that leaves the tunnel."""
+    c, _ = body(); n = cv2.GaussianBlur(np.random.default_rng(6).normal(size=(H, 1)), (0, 0), 5).repeat(W, 1) * 60; out = np.clip((XX - 850 + n * .4) / 60, 0, 1); a = out * out * (3 - 2 * out) * box(660, ROOF + 2, W + 9, FLOOR); save(D + 'mouth.png', c[ROOF:FLOOR, 846:916], a[ROOF:FLOOR, 846:916])
+
+
 def iron_parts():
     """Shutter of the drain and the socket for the hanging stone."""
     g = iron(); q = cv2.resize(g[:, 40:200], (55, 12), interpolation=cv2.INTER_AREA) * 1.45; a = shape([(0, 1), (54, 1), (54, 10), (52, 11), (1, 11), (0, 10)], .4, (12, 55)); q[0:2] = q[0:2] * .5 + 60; save(D + 'shutter.png', q, a)
@@ -126,4 +131,4 @@ def iron_parts():
 
 
 if __name__ == '__main__':
-    L = hall(); a = L.a * np.clip((1512 - YY) / 12, 0, 1); save(D + 'hall.png', L.rgb()[170:1515], a[170:1515]); tank(); pool(); log(); strap(); iron_parts(); preview([(L.rgb(), a)], 170, 1515, vista=False, gamma=.65)
+    L = hall(); a = L.a * np.clip((1512 - YY) / 12, 0, 1); save(D + 'hall.png', L.rgb()[170:1515], a[170:1515]); tank(); pool(); log(); strap(); mouth(); iron_parts(); preview([(L.rgb(), a)], 170, 1515, vista=False, gamma=.65)
