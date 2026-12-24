@@ -89,6 +89,7 @@ var _raised_fore := Node2D.new()
 var _brow_l: Sprite2D
 var _brow_r: Sprite2D
 var _drop: Sprite2D
+var _helmet: Sprite2D
 var _legs := SkinnedSprite.new()
 var _eye_l := CartoonEye.new()
 var _eye_r := CartoonEye.new()
@@ -133,7 +134,7 @@ func _ready() -> void:
 	_drop.texture = _paint("sweat")
 	_drop.scale = Vector2.ONE * 0.9
 	_head.add_child(_drop)
-	_part(_head, "helmet", NECK)
+	_helmet = _part(_head, "helmet", NECK)
 	_arm_r.position = SHOULDER_R - HIPS
 	_body.add_child(_arm_r)
 	_part(_arm_r, "arm_r", SHOULDER_R)
@@ -168,6 +169,12 @@ func look_back(on: bool) -> void:
 ## Turn around on the spot.
 func turn(to_right: bool) -> void:
 	create_tween().tween_property(self, "facing", 1.0 if to_right else -1.0, 0.13).set_trans(Tween.TRANS_SINE)
+
+
+## Take the helmet off or put it on. The lamp goes with it.
+func wear_helmet(on: bool) -> void:
+	_helmet.visible = on
+	lamp = 1.0 if on else 0.0
 
 
 ## Stop on the spot.

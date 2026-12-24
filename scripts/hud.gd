@@ -14,6 +14,8 @@ const LOSS_TEXT := {
 	"solid_plug_above_crocodile": "THE LAVA JAMMED",
 	"crocodile": "STILL HUNGRY",
 	"hot_trench": "TOO HOT TO CROSS",
+	"troll": "NOBODY PASSES",
+	"bridge_collapsed": "NO WAY ACROSS",
 }
 
 ## Grid of positions on the pause screen, in art units.

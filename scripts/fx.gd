@@ -18,6 +18,7 @@ static func warm_up(parent: Node, at: Vector2) -> void:
 	steam(parent, at, Vector2.ONE, 4, 0.1)
 	sparks(parent, at, Vector2.ONE, 4, 0.1)
 	coins(parent, at, 4)
+	spray(parent, at, Vector2.ONE, 4)
 
 
 ## Rolling steam or smoke. extents is the half size of the area it rises from.
@@ -66,6 +67,22 @@ static func sparks(parent: Node, at: Vector2, extents: Vector2, count: int, seco
 	p.scale_amount_min = 0.5
 	p.scale_amount_max = 1.25
 	p.color_ramp = _ramp([[0.0, Color.WHITE], [0.6, Color(1.0, 0.8, 0.6, 1.0)], [1.0, Color(1.0, 0.4, 0.2, 0.0)]])
+	return p
+
+
+## Drops thrown up where something heavy goes under.
+static func spray(parent: Node, at: Vector2, extents: Vector2, count: int, speed := 1.0) -> CPUParticles2D:
+	var p := sparks(parent, at, extents, count, 0.06, speed)
+	p.texture = SOFT
+	p.lifetime = 0.8
+	p.spread = 34.0
+	p.gravity = Vector2(0.0, 1250.0)
+	p.initial_velocity_min = 220.0 * speed
+	p.initial_velocity_max = 620.0 * speed
+	var small := 13.0 / SOFT.get_width()
+	p.scale_amount_min = 0.45 * small
+	p.scale_amount_max = 1.5 * small
+	p.color_ramp = _ramp([[0.0, Color(0.85, 0.97, 1.0)], [0.7, Color(0.55, 0.85, 1.0)], [1.0, Color(0.3, 0.6, 0.9, 0.0)]])
 	return p
 
 
