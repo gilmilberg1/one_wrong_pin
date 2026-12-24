@@ -267,7 +267,7 @@ func _toss_helmet(from: Vector2) -> void:
 	_front.add_child(hat)
 	var rest := LEDGE_Y - 24.0
 	var tween := create_tween()
-	tween.tween_property(hat, "position:y", from.y - 92.0, 0.30).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(hat, "position:y", from.y - 48.0, 0.26).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tween.tween_property(hat, "position:y", rest, 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tween.tween_callback(func() -> void: Fx.dust(_front, Vector2(hat.position.x, LEDGE_Y), 5, 0.32))
 	tween.tween_property(hat, "position:y", rest - 26.0, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
