@@ -282,6 +282,11 @@ def treadle():
     w, h, k = 124, 36, 3; Y, X = np.mgrid[0:h * k, 0:w * k] / float(k); m = poly([(14, 3), (110, 3), (122, 21), (2, 21)], w, h, k); g = cv2.resize(grain(260, 40, 15, (62, 98, 146)), (w * k, h * k), interpolation=cv2.INTER_CUBIC) * 1.2; seam = np.clip(1 - np.abs(np.mod((X - 62) / (48 + (Y - 3) * .67) * 3.5 + 10, 1) - .5) / .05, 0, 1); c = g * (1 - .6 * seam)[..., None]; q = lambda x, y, rx, ry: np.clip((1 - np.hypot((X - x) / rx, (Y - y) / ry)) * 8, 0, 1); sole = np.maximum.reduce([q(52, 15, 7, 4), q(53, 8.5, 5.5, 2.6), q(74, 15, 7, 4), q(73, 8.5, 5.5, 2.6)]); c = mix(c, np.array([60, 170, 230.]) * np.ones(c.shape), sole * .9); a = m.copy(); r = rod(120, 11, k); c[21 * k:21 * k + r.shape[0], 2 * k:2 * k + r.shape[1]] = r; a[21 * k:32 * k, 2 * k:122 * k] = 1; c, a = rim(c, a, 2); save('art/level_114/treadle.png', *down(c, a, w, h))
 
 
+def road():
+    """The short wooden stretch of the road, 96 x 58, boots at row 13. The script takes it apart plank by plank."""
+    q = load('art/level_15/planks.png')[:, 158:254]; c, a = q[..., :3] * 1.1, q[..., 3] / 255; save('art/level_115/road.png', *rim(c, a))
+
+
 def cord():
     """Fuse cord lying down, to repeat along a line. 96 x 8."""
     w, h, k = 96, 8, 4; Y, X = np.mgrid[0:h * k, 0:w * k] / float(k); y = (Y - 4) / 3.4; m = np.clip((1 - np.abs(y)) * 6, 0, 1); l = 1.1 - .45 * y - .5 * y ** 2 - .34 * (np.mod(X + Y * 1.2, 6) < 1.6); save('art/level_113/cord.png', *down(np.array([96, 158, 206.]) * np.clip(l, .15, 1.4)[..., None], m, w, h))
@@ -302,7 +307,7 @@ def sheet(files, out, z=2, bg=(60, 50, 48), wide=1900):
     m = max(o.shape[1] for o in out_); cv2.imwrite(out, np.vstack([np.pad(o, ((0, 0), (0, m - o.shape[1]), (0, 0))) for o in out_]))
 
 
-ALL = {f.__name__: f for f in (key_beam, lift, collar, lantern_, deck, plank, tongue, shield, pipe, pads, beam_, scale_wheel, pulley, pan, dial, needle, pawl, flap, sandbag, drum, tooth, anvil, barrel, canopy, bed, vent, rails, cord, bucket, spout, tap, track, yoke, treadle)}
+ALL = {f.__name__: f for f in (key_beam, lift, collar, lantern_, deck, plank, tongue, shield, pipe, pads, beam_, scale_wheel, pulley, pan, dial, needle, pawl, flap, sandbag, drum, tooth, anvil, barrel, canopy, bed, vent, rails, cord, bucket, spout, tap, track, yoke, treadle, road)}
 if __name__ == '__main__':
     for n in sys.argv[1:] or ALL: ALL[n]()
 

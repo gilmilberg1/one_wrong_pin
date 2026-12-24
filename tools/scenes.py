@@ -177,5 +177,19 @@ def board_114():
     s.node('Treasure'); s.treasure(760, 1326, .29); s.node('Heroes'); s.node('Steam'); s.hero(118, 1326, .47); s.node('Pins'); s.node('Front'); s.save()
 
 
+def board_115():
+    s = Scene(115, gate_pins=['gate', 'cart', 'bridge'], pin_scales=dict(bait=.56, cage=.58, cart=.50, rocks=.60, gate=.60, bridge=.50), gate_slot_y=900., ledge_y=1150., treasure_x=752., gate_lift=420., coins_at=coins(790, 1150, .27),
+              guard_at=(626, 1150), alcove_at=(626, 1148), guard_size=.41, alcove_size=.29, cart_stop=632., rock_seat=(0., -92.))
+    s.node('Lair'); s.pic('Lair/PenWall', 'art/level_115/pen.png', (226, 924), mat=None); s.node('Lair/Stage'); s.pic('Lair/Door', 'art/level_109/bars.png', (217, 650), .80); s.node('Scenery')
+    s.pic('Scenery/Hall', 'art/level_115/hall.png', (0, 170), mat=None); s.light([(102, 1032, 130), (252, 776, 150), (808, 940, 180), (560, 892, 120)])
+    s.rope('Scenery/BellChain', (334, 262), 92); s.pic('Scenery/Bell', 'art/level_109/bell.png', (334, 348), .84, offset=(-75, -6)); s.rope('Scenery/BellRope', (334, 482), 300, tex='art/shared/rope.png')
+    s.node('Den'); s.node('Bridge')
+    for i in range(3): s.pic(f'Bridge/Plank{i}', 'art/level_115/road.png', (450 + 16 + 32 * i, 1166), corner=False, region_enabled=True, region_rect=f'Rect2({32 * i}, 0, 32, 58)')
+    s.node('Road'); s.node('Road/Beast', position=(322, 1162), scale=(.40, .40)); s.pic('Road/Beast/BeastShadow', 'art/shared/glow_soft.png', (-190, -22), (3., .26), None, modulate=(0., 0., 0., .8)); s.pic('Road/Beast/Tail', 'art/level_109/tail.png', (302, -22), offset=(0, -55)); s.script('Road/Beast/Crocodile', 'scripts/crocodile.gd')
+    s.node('Catch', position=(338, 868)); s.rope('Catch/Line', (0, -78), 40, tex='art/shared/rope.png', scale=(.75, 1.)); s.pic('Catch/Fish', 'art/level_109/fish.png', (0, 0), .66, corner=False, rotation=-1.5708)
+    s.script('Giant', 'scripts/giant.gd', position=(626, 1150)); s.pic('Rock', 'art/level_15/boulder_2.png', (626, 520), .62, corner=False); s.node('Treasure'); s.treasure(790, 1150, .27); cart(s, 'Cart', 742, 1150, .76)
+    s.node('Heroes'); s.node('Steam'); s.hero(118, 1150, .42, 160.); s.node('Pins'); s.node('Front'); s.save()
+
+
 if __name__ == '__main__':
     for b in sys.argv[1:] or [k[6:] for k in list(globals()) if k.startswith('board_')]: globals()['board_' + b]()
