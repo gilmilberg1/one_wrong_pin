@@ -136,6 +136,7 @@ var _stars: Array[Sprite2D] = []
 var _lines: Array[Node2D] = []
 var _debit := Ui.label("", 32, Ui.GOLD, HORIZONTAL_ALIGNMENT_CENTER, 900.0)
 var _telling: Tween
+var _shade := Ui.picture(preload("res://art/shared/glow_soft.png"))
 
 @onready var _header: Node2D = %Header
 @onready var _footer: Node2D = %Footer
@@ -174,6 +175,10 @@ func _ready() -> void:
 	_footer.add_child(_fox)
 	Ui.place(_debit, Vector2(0, 46))
 	_message.add_child(_debit)
+	# The words of a win may lie on gears, chains and bricks. A soft night behind them.
+	_shade.modulate = Color(0.012, 0.022, 0.04, 0.86)
+	_award.add_child(_shade)
+	_award.move_child(_shade, 0)
 	for i in 3:
 		var star := Ui.picture(NO_STAR, Vector2((i - 1) * 84.0, -112.0 - (14.0 if i == 1 else 0.0)), 1.3)
 		star.name = "Star%d" % (i + 1)
@@ -272,8 +277,8 @@ func warm_up() -> void:
 
 
 ## Small print on the pause screen.
-func set_details(text: String) -> void:
-	menu.set_details(text)
+func set_details(text: String, speed := "") -> void:
+	menu.set_details(text, speed)
 
 
 ## Fresh try: everything back to the opening state.
@@ -364,13 +369,21 @@ func show_win(pulls: int, best: int, receipt: Dictionary, trip: Expedition, clos
 	if Copy.FOX.has(receipt.fox):
 		_line(Copy.FOX[receipt.fox], Ui.CREAM, PAW, 0.66)
 	if not receipt.relic:
-		_line("THE AMBER STAYED BEHIND", Ui.DIM, RELIC, 0.62, Color(0.10, 0.12, 0.17))
+		_line("THE AMBER STAYED BEHIND", Ui.CREAM, RELIC, 0.62, Color(0.34, 0.38, 0.48))
 	if trip.mode() == "scored" and kept > receipt.stars:
-		_line("YOUR BEST HERE IS %d STARS" % kept, Ui.DIM)
+		_line("YOUR BEST HERE IS %d STARS" % kept, Ui.CREAM)
+	_put_shade(-190.0 if _stars[0].visible else -90.0, 90.0 + _lines.size() * LINE_STEP)
 	if trip.mode() == "scored":
 		purse.change(receipt.pouch, trip)
 	_turn_over()
 	_pop(_award, 0.55)
+
+
+## Darken the board from top to bottom of the award, fading out all round.
+func _put_shade(top: float, bottom: float) -> void:
+	var box := _shade.texture.get_size()
+	_shade.position = Vector2(0.0, (top + bottom) * 0.5)
+	_shade.scale = Vector2(1180.0, (bottom - top) * 1.55) / box
 
 
 ## Fly something from the board into the pouch. at is a point on the screen.

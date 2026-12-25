@@ -10,8 +10,8 @@ Read [the development brief](docs/campaign/expeditions.md), [the 20 room contrac
 | --- | --- |
 | A, reversible pull and tap settings | Built. See the gesture notes below |
 | B, run, pouch, hints, stars, saves, HUD | Built. See the notes on trips below |
-| C, rooms 6 to 10 with the fox | In work |
-| D, the other fifteen rooms, four discoveries, mural | Open |
+| C, rooms 6 to 10 with the fox | Built. See the notes on extras below |
+| D, the other fifteen rooms, four discoveries, mural | In work. `check_board.gd` reports the missing rings until it is done |
 | E, regression, package, handoff | Open. The public APK stays 0.18.0 until this is done |
 
 - **Gestures:** `scripts/pin_input.gd` is the whole state machine, in dp, without drawing. Nothing is pulled before the finger leaves. `Main._show_gesture` passes its tension to `Board.preview`. The engine gives no time stamps for touches, so `tick` counts at most 50 ms per frame and a quick tap on a stuttering phone stays a tap.
@@ -28,6 +28,11 @@ Read [the development brief](docs/campaign/expeditions.md), [the 20 room contrac
 - **After the app was closed** `Main._catch_up` plays the saved pulls again behind the shade, fast and silent, then shows the settled result. No pull is counted there, because the board has no `judge` yet.
 - **New screens:** `scripts/purse.gd` (gold, risk, way to the vault), `scripts/pause_menu.gd` (trips, stars, finishes, settings), `scripts/sheet.gd` (every question that has a price). `scripts/ui.gd` holds the shared pieces, all pinned to left-to-right.
 - **New rings:** `logic/expedition_pins.json` holds their places, `scripts/extras/board_ID.gd` their props and motion. `Extras.owns` takes a pull over from the board script, `Extras.follow` rides along with it. `scripts/relic.gd` is the amber.
+- **An extras script** gets its layers with `_layer("Node")`, right behind a node of the board, puts painted pieces there with `_pic` and `_cord`, and moves them on the board's own clock with the helpers of `CaveBoard`. It never edits the board script. A shared resource (the tank of room 10) is a pull that `owns` takes over.
+- **The fox** is `scripts/fox.gd`, a puppet of painted parts with three poses. `scripts/extras/fox_room.gd` holds what rooms 8 to 10 share: `_jump_on`, `_dismount`, `_go_home`. It is never hurt: on a loss it leaps to dry ground or hides. The blue lantern on the miner's pack (`Miner.keepsake`) shows that the family is together.
+- **Their art** comes from `tools/art/campaign/fox.py` and `catchers.py`. Run `godot --headless --path . --import` after either.
+- **Every new way is played** by `tests/check_routes.gd`: the examples of the brief, then from every position the rules can reach every ring once, with and without the fox, on the real scenes. It also checks that amber and fox look like what the rules say. `-- 110 part:1:2` splits it.
+- **To look at a new way** use `tools/record.gd` with `with:riding` and `shot:PATH`.
 - **Readings of the brief where it leaves room:** the fox in the shelter of room 10 counts as safe for the third star. In room 20 `haul` needs the cable, so it is gone after a spent `parcel`. A room that is open but was never finished can be played on from the picker, so nobody has to win an older room again. The game keeps its English words, as before.
 - **Tests:** `tests/check_expedition_rules.gd` (all cases of the brief, all 124 old runs, every position against the old rules), `tests/check_expedition.gd` (accounting, banking, saves), `tests/check_exp_session.gd` (the same on the real screens with touches, killed after every pull).
 

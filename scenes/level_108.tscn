@@ -264,7 +264,7 @@ position = Vector2(391, 151)
 region_enabled = true
 region_rect = Rect2(60, 0, 391, 205)
 scale = Vector2(-1, 1.2)
-modulate = Color(0.62, 0.7, 0.78, 0.8)
+modulate = Color(1, 1, 1, 0.8)
 material = SubResource("pool")
 
 [node name="Mouth" type="Sprite2D" parent="Tunnel"]

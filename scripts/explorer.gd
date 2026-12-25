@@ -70,3 +70,8 @@ func _paint(art: String) -> Texture2D:
 		folder = "res://art/shared/explorer/"
 		return drop
 	return super(art)
+
+
+## The lantern is the miner's.
+func show_keepsake(_on: bool) -> void:
+	pass

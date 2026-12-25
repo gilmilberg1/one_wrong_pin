@@ -12,7 +12,10 @@ const SCRIPTS := "res://scripts/extras/board_%d.gd"
 const RING := 0.62
 
 var board: Board
+## The amber that counts. A room may show a second one on another way.
 var relic: Relic
+
+static var _polish: ShaderMaterial
 
 
 ## The extras of a board. Boards without any get an empty set.
@@ -66,3 +69,96 @@ func loads(_pin_id: String) -> Array:
 ## Add the props and the relic. The board's own nodes are ready.
 func _build() -> void:
 	pass
+
+
+## --- Pieces for the boards -----------------------------------------------------
+
+## A new layer of the board right behind one of its own nodes.
+func _layer(before: String) -> Node2D:
+	var layer := Node2D.new()
+	layer.name = "Extra" + before.replace("/", "")
+	var node := board.get_node(before)
+	node.get_parent().add_child(layer)
+	node.get_parent().move_child(layer, node.get_index())
+	return layer
+
+
+## A painted piece. pivot is the point of the picture that sits at the position.
+func _pic(parent: Node, art: String, at: Vector2, size := 1.0, pivot := Vector2.INF, tone := 0.88) -> Sprite2D:
+	var item := Sprite2D.new()
+	item.texture = load("res://art/extras/%s.png" % art if not art.begins_with("res:") else art)
+	item.position = at
+	item.scale = Vector2.ONE * size
+	item.modulate = Color(tone, tone, tone)
+	if pivot != Vector2.INF:
+		item.centered = false
+		item.offset = -pivot
+	item.material = _smooth()
+	parent.add_child(item)
+	return item
+
+
+static func _smooth() -> ShaderMaterial:
+	if _polish == null:
+		_polish = ShaderMaterial.new()
+		_polish.shader = preload("res://shaders/smooth_art.gdshader")
+	return _polish
+
+
+func _cord(parent: Node, from: Vector2, to: Vector2, chain := false, wide := 1.0) -> Cord:
+	var item := Cord.new(chain, wide)
+	parent.add_child(item)
+	item.ends(from, to)
+	return item
+
+
+## The amber on a bracket at the wall, or hanging free.
+func _amber(parent: Node, at: Vector2, on_claw := true, size := 0.8) -> Relic:
+	if on_claw:
+		_pic(parent, "claw", at + Vector2(0, 21.0 * size), size * 0.9, Vector2(28, 14))
+	var stone := Relic.new(size)
+	stone.position = at
+	parent.add_child(stone)
+	if relic == null:
+		relic = stone
+	return stone
+
+
+## Pull a new ring out of the board while everybody looks up.
+func _unpin(pin_id: String, distance := 300.0) -> void:
+	board.pin(pin_id).pull(distance, 0.24)
+	for who in board.find_children("*", "Miner", true, false):
+		board.cue([[0.05, (who as Miner).jolt.bind(0.3)]])
+
+
+## Drop with a bounce.
+func _fall(what: Node2D, to: Vector2, seconds := 0.36, bounce := 5.0) -> void:
+	var tween := board.create_tween()
+	tween.tween_property(what, "position", to, seconds).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.tween_property(what, "position:y", to.y - bounce, 0.07).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(what, "position:y", to.y, 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+
+
+## Throw along an arc inside one parent.
+func _toss(what: Node2D, to: Vector2, seconds := 0.4, height := 40.0, turn := 0.0) -> void:
+	(board as CaveBoard)._throw(what, to, seconds, height, turn)
+
+
+## Swing around the pivot and settle.
+func _sway(what: Node2D, angle: float, seconds := 1.2) -> void:
+	var rest := what.rotation
+	board.create_tween().tween_property(what, "rotation", rest + angle, 0.12).set_trans(Tween.TRANS_SINE)
+	board.create_tween().tween_property(what, "rotation", rest, seconds).set_delay(0.12).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+
+
+## A small sparkle where something was caught.
+func _glad(at: Vector2) -> void:
+	Fx.sparks(board.get_node("%Front"), at, Vector2(8, 6), 9, 0.06, 0.45)
+
+
+## Wait until something on the board becomes true, but never forever.
+func _until(ready: Callable, longest := 6.0) -> void:
+	var left := longest
+	while left > 0.0 and not ready.call():
+		await board.wait(0.03)
+		left -= 0.03

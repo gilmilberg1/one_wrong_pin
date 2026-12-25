@@ -192,6 +192,7 @@ func apply_finishes() -> void:
 	Miner.trimmed = trip.wears("pack")
 	Miner.steel = trip.wears("helmet")
 	Pin.moonstone = trip.wears("moonstone")
+	Miner.keepsake = trip.data.reunion
 	if board != null:
 		for who in board.find_children("*", "Miner", true, false):
 			(who as Miner).dress()
@@ -252,7 +253,7 @@ func _small_print() -> String:
 	if best > 0:
 		line = "LEVEL %d · BEST %d %s · " % [position_in_campaign, best, "PULL" if best == 1 else "PULLS"] + line
 	if trip.data.before.has(str(id)) and trip.stars(id) == 1:
-		line += "\nFINISHED BEFORE THE TRIPS, OLDER STARS ARE NOT KNOWN"
+		line += "\nFINISHED BEFORE TRIPS · OLDER STARS UNKNOWN"
 	return line + "\n" + _speed_report()
 
 
@@ -325,7 +326,7 @@ func set_paused(on: bool) -> void:
 	_let_go()
 	if on:
 		_hud.menu.refresh(trip, position_in_campaign)
-		_hud.set_details(_small_print())
+		_hud.set_details(_small_print(), _speed_report().get_slice(" ·", 0))
 	get_tree().paused = on
 	_hud.set_paused(on)
 
@@ -597,6 +598,8 @@ func _use(button: String) -> void:
 			Progress.set_option(id, not Progress.option(id))
 			apply_options()
 			_hud.menu.refresh(trip, position_in_campaign)
+		"details":
+			_hud.menu.show_details(not _hud.menu.get_node("Details").lit)
 		"finish":
 			trip.wear(id, not trip.wears(id))
 			apply_finishes()

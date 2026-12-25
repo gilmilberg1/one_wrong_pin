@@ -41,9 +41,12 @@ var _finishes := {}
 var _toggles := {}
 var _resume := Node2D.new()
 var _back := Ui.Pill.new("", Vector2(400.0, 88.0), 29)
-var _vault := Ui.label("", 34, Ui.GOLD, HORIZONTAL_ALIGNMENT_LEFT, 460.0)
-var _next := Ui.label("", 26, Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 460.0)
-var _details := Ui.label("", 26, Ui.DIM, HORIZONTAL_ALIGNMENT_CENTER, 900.0)
+var _vault := Ui.label("", 36, Ui.GOLD, HORIZONTAL_ALIGNMENT_LEFT, 460.0)
+var _next := Ui.label("", 30, Ui.CREAM, HORIZONTAL_ALIGNMENT_RIGHT, 460.0)
+var _details := Ui.label("", 31, Ui.CREAM, HORIZONTAL_ALIGNMENT_CENTER, 900.0)
+## Turns the vault over to the small print and back. It always shows the speed.
+var _more := Ui.Pill.new("", Vector2(420.0, 84.0), 29)
+var _speed := ""
 
 
 func _ready() -> void:
@@ -71,16 +74,19 @@ func _ready() -> void:
 		pill.position = Vector2((i - 0.5) * 444.0, VAULT_ROW + 232.0)
 		add_child(pill)
 		_toggles[TOGGLES[i][0]] = pill
-	_details.size.y = 150.0
-	_details.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	_details.position = Vector2(-450.0, VAULT_ROW + 288.0)
+	_details.size.y = 250.0
+	_details.position = Vector2(-450.0, VAULT_ROW - 66.0)
 	add_child(_details)
+	_more.name = "Details"
+	_more.position = Vector2(0.0, VAULT_ROW + 330.0)
+	add_child(_more)
+	show_details(false)
 
 
 func _build_row(trip: int) -> void:
 	var y := FIRST_ROW + trip * ROW
 	var title := _say(Expedition.TRIP_NAMES[trip], 30, Ui.CREAM, HORIZONTAL_ALIGNMENT_LEFT, Vector2(-438, y))
-	var haul := _say("", 26, Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT, Vector2(438, y))
+	var haul := _say("", 30, Ui.CREAM, HORIZONTAL_ALIGNMENT_RIGHT, Vector2(438, y))
 	var fresh := Ui.Pill.new("NEW TRIP", Vector2(178.0, 84.0), 27)
 	fresh.name = "Trip%d" % (trip + 1)
 	fresh.position = Vector2(350.0, y + 82.0)
@@ -119,7 +125,7 @@ func _build_finish(i: int) -> void:
 	var art: Array = FINISH_ART[id]
 	if ResourceLoader.exists(art[0]):
 		item.add_child(Ui.picture(load(art[0]), Vector2.ZERO, art[1]))
-	var words := Ui.label("", 25, Ui.DIM, HORIZONTAL_ALIGNMENT_CENTER, 170.0)
+	var words := Ui.label("", 30, Ui.CREAM, HORIZONTAL_ALIGNMENT_CENTER, 170.0)
 	words.name = "Words"
 	Ui.place(words, Vector2(0, 72))
 	item.add_child(words)
@@ -181,9 +187,22 @@ func rest_size(position_shown: int) -> float:
 	return 1.12 if position_shown == _shown else 1.0
 
 
-## Small print: best run, controls and, in test builds, the speed of the phone.
-func set_details(text: String) -> void:
+## Small print: the best run here and what this phone does. speed is a short one.
+func set_details(text: String, speed := "") -> void:
 	_details.text = text
+	_speed = speed
+	show_details(false)
+
+
+## The small print stands where the vault was, large enough to read on a phone.
+func show_details(on: bool) -> void:
+	_details.visible = on
+	_more.lit = on
+	_more.words.text = "BACK TO THE VAULT" if on else "DETAILS" + ("  ·  " + _speed if _speed != "" else "")
+	for item: CanvasItem in [_vault, _next]:
+		item.visible = not on
+	for id: String in _finishes:
+		_finishes[id].visible = not on
 
 
 ## Name of the button under a point, or an empty string. reach is the smallest
@@ -202,7 +221,9 @@ func button_at(point: Vector2, reach: float) -> String:
 	for i in _rows.size():
 		if _rows[i].fresh.holds(at, room):
 			return "trip:%d" % i if Progress.is_open(i * Expedition.ROOMS + 1) else ""
-	for id: String in _finishes:
+	if _more.holds(at, room):
+		return "details"
+	for id: String in _finishes if not _details.visible else {}:
 		if at.distance_to(_finishes[id].position) < maxf(60.0, room):
 			return "finish:" + id if _trip != null and _trip.is_unlocked(id) else ""
 	for option: String in _toggles:
@@ -219,6 +240,8 @@ func target(button: String) -> Node2D:
 			return _resume
 		"back":
 			return _back
+		"details":
+			return _more
 		"level":
 			return picks[int(id) - 1]
 		"trip":

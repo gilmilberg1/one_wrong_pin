@@ -1,1 +1,11 @@
-{"reference_size": [941, 1672], "format": "As in pins.json. The rings that the expeditions add.", "levels": {}}
+{
+  "reference_size": [941, 1672],
+  "format": "As in pins.json. The rings that the expeditions add.",
+  "levels": {
+    "106": {"bag": [62, 690, 196, 690]},
+    "17": {"chute": [676, 906, 590, 906]},
+    "108": {"sling": [545, 786, 545, 900]},
+    "109": {"basket": [876, 746, 788, 746]},
+    "110": {"wash": [405, 430, 326, 430], "mill": [405, 302, 326, 302]}
+  }
+}

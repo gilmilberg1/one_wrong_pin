@@ -103,6 +103,8 @@ static var _art := {}
 ## Finishes of the vault: leather trim on the backpack, a steel helmet.
 static var trimmed := false
 static var steel := false
+## The blue lantern of the fox family hangs on the pack once the cub is home.
+static var keepsake := false
 
 var _figure := Node2D.new()
 var _body := Node2D.new()
@@ -119,6 +121,8 @@ var _brow_l: Sprite2D
 var _brow_r: Sprite2D
 var _drop: Sprite2D
 var _helmet: Sprite2D
+var _pack_art: Sprite2D
+var _lantern: Sprite2D
 var _legs := SkinnedSprite.new()
 var _eye_l := CartoonEye.new()
 var _eye_r := CartoonEye.new()
@@ -132,7 +136,7 @@ func _ready() -> void:
 	_legs.build(_paint("legs"), 13, 18, feet, _leg_weight)
 	_figure.add_child(_legs)
 	_figure.add_child(_body)
-	_part(_pack, "pack", hips)
+	_pack_art = _part(_pack, "pack", hips)
 	_raised_r.position = raised_at - hips
 	_raised_r.scale = Vector2(-0.94, 0.94)
 	_body.add_child(_raised_r)
@@ -173,6 +177,7 @@ func _ready() -> void:
 	_arm_l.add_child(_fore_l)
 	_part(_fore_l, "forearm_l", elbow_l)
 	_part(_arm_l, "sleeve_l", shoulder_l)
+	show_keepsake(keepsake)
 	_now = POSES[mood].duplicate()
 	feel(mood)
 	_apply()
@@ -237,8 +242,22 @@ func helmet_art() -> Texture2D:
 
 ## Put the finishes on or off without waiting for the next room.
 func dress() -> void:
-	(_pack.get_child(0) as Sprite2D).texture = _paint("pack")
+	_pack_art.texture = _paint("pack")
+	show_keepsake(keepsake)
 	_helmet.texture = _paint("helmet")
+
+
+## Hang the family's lantern on the pack, or take it off.
+func show_keepsake(on: bool) -> void:
+	if _lantern == null and on:
+		_lantern = Sprite2D.new()
+		_lantern.texture = load("res://art/fox/lantern_blue.png")
+		_lantern.scale = Vector2.ONE * 0.62
+		_lantern.position = Vector2(30.0, 262.0) - hips
+		_lantern.offset = Vector2(0.0, 44.0)
+		_pack.add_child(_lantern)
+	if _lantern != null:
+		_lantern.visible = on
 
 
 func _paint(art: String) -> Texture2D:
