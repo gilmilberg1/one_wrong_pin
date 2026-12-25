@@ -7,7 +7,7 @@ extends SceneTree
 ## along, a pin ID taps its ring, drag:ID drags it, hint, pause, restart, next,
 ## tap:NODE presses any button by its path under the game node, sheet:ID answers a
 ## question, wait:SECONDS, shot:PATH, hold:ID:DP and drop, fast:FACTOR, option:NAME,
-## gold:N fills the pouch, vault:N the vault. "done" anywhere starts from a save with
+## gold:N fills the pouch, vault:N the vault, finds:N, finale opens the last view. "done" anywhere starts from a save with
 ## a best run on every board.
 
 var main: Main
@@ -63,6 +63,12 @@ func _run() -> void:
 					main.trip.data.hauls = [mini(int(parts[1]), 150), clampi(int(parts[1]) - 150, 0, 150), clampi(int(parts[1]) - 300, 0, 150), clampi(int(parts[1]) - 450, 0, 150)]
 				main.apply_finishes()
 				main._hud.set_trip(main.trip, main.position_in_campaign)
+			"finds":
+				# finds:3 has found the first three hidden diamonds.
+				for id: int in Expedition.FINDS.slice(0, int(parts[1])):
+					main.trip.data.finds[str(id)] = true
+			"finale":
+				await main.show_finale()
 			"drag":
 				var pin := main.board.pin(parts[1])
 				await _drag(_screen(pin.home()), _screen(pin.home() + pin.pull_direction() * 90.0))

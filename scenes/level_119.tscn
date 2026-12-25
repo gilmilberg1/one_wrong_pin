@@ -430,14 +430,14 @@ material = SubResource("m2")
 [node name="LiftTurn0" type="Sprite2D" parent="Masonry"]
 unique_name_in_owner = true
 texture = ExtResource("7")
-position = Vector2(673, 336)
+position = Vector2(673, 482)
 scale = Vector2(0.56, 0.56)
 material = SubResource("m2")
 
 [node name="LiftTurn1" type="Sprite2D" parent="Masonry"]
 unique_name_in_owner = true
 texture = ExtResource("7")
-position = Vector2(781, 336)
+position = Vector2(781, 482)
 scale = Vector2(0.56, 0.56)
 material = SubResource("m2")
 

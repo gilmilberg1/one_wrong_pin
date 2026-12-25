@@ -139,6 +139,64 @@ def tile_blue():
     w = h = 24; X, Y, k = field(w, h); d = np.hypot(X - 12, Y - 12); m = np.clip((9 - d) * k, 0, 1); ship('tile_blue', tint(.55 - (Y - 12) / 22 + .5 * np.exp(-(((X - 9) / 2.4) ** 2 + ((Y - 8) / 1.8) ** 2)), (70, 30, 8), (232, 160, 50), (255, 246, 196)), m, w, h, 2)
 
 
-ALL = {f.__name__: f for f in (claw, bag, hook, trough, wheel, sling, basket, parcel, awning, straw, burrow, burrow_blue, shelf, rosette, bridge, tile_blue)}
+ROPE = ((24, 44, 72), (84, 142, 192), (186, 226, 248))
+WOOD = ((14, 26, 46), (46, 84, 136), (112, 162, 212))
+
+
+def net():
+    """A small net between two brass rings, 132 x 72. Tied on at (10, 12) and (122, 12), its lowest point at row 62.
+    The meshes are scales, so no two threads ever cross."""
+    w, h = 132, 72; c, a = canvas(w, h); X, Y, k = field(w, h); x = X - 66; low = lambda q: 14 + 46 * np.sqrt(np.clip(1 - (q / 56.) ** 2, 0, 1)); inside = np.clip((low(x) - Y) * k * .5, 0, 1) * (Y > 14); c, a = lay(c, a, tint(np.full(X.shape, .22), *ROPE), inside * .16)
+    for r in range(5):
+        y0 = 15 + r * 10.; half = 56 * np.sqrt(max(0, 1 - ((y0 - 14) / 46.) ** 2))
+        for i in range(-6, 7):
+            q = (i + (r % 2) * .5) * 13
+            if abs(q) > half - 2: continue
+            m, l = bent([(66 + q - 6.5 + 13 * t, min(y0 + 11 * np.sqrt(max(0, 1 - (2 * t - 1) ** 2)), low(q - 6.5 + 13 * t))) for t in np.linspace(0, 1, 11)], 1.15, w, h); c, a = lay(c, a, tint(l, *ROPE), m)
+    m, l = bent([(66 + q, low(q)) for q in np.linspace(-56, 56, 48)], 2.4, w, h); c, a = lay(c, a, tint(l + .08 * np.sin(X * .9), *ROPE), m); m, l = bent([(66 + q, 13 + 5 * (1 - (q / 56.) ** 2)) for q in np.linspace(-56, 56, 24)], 2.6, w, h); c, a = lay(c, a, tint(l, *BRASS), m)
+    for q in (10, 122): m = np.clip((2.6 - np.abs(np.hypot(X - q, Y - 12) - 6)) * k, 0, 1); c, a = lay(c, a, tint(.72 - .06 * (Y - 12), *BRASS), m)
+    ship('net', c, a, w, h)
+
+
+def pan():
+    """An iron pan on a long arm, 172 x 48. Hinged at (162, 14), the bowl's middle at (48, 16)."""
+    w, h = 172, 48; c, a = canvas(w, h); X, Y, k = field(w, h); m, l = bent([(162, 14), (120, 12), (88, 14)], [4.2, 3.4, 4.4], w, h); c, a = lay(c, a, tint(l, *IRON), m); x = X - 48; bowl = np.clip((1 - (x / 42.) ** 2 - ((Y - 13) / 27.) ** 2) * 14, 0, 1) * (Y > 13); c, a = lay(c, a, tint(.62 - (Y - 13) / 52 - x / 130 + .22 * np.exp(-((x + 16) / 9) ** 2 - ((Y - 22) / 7) ** 2), *IRON), bowl)
+    mouth = np.clip((1 - (x / 42.) ** 2 - ((Y - 13) / 8.) ** 2) * 14, 0, 1); c, a = lay(c, a, tint(.12 + (Y - 6) / 60, *IRON), mouth); m, l = bent(arc_pts(48, 13, 42, 8, 0, 360, 48), 2.4, w, h); c, a = lay(c, a, tint(l, *BRASS), m); m = np.clip((8 - np.hypot(X - 162, Y - 14)) * k, 0, 1); c, a = lay(c, a, tint(.74 - .05 * (Y - 14) - .04 * (X - 162), *BRASS), m); ship('pan', c, a, w, h)
+
+
+def tray():
+    """A shallow brass tray, 122 x 32, hinged at (10, 14). Its bottom is at row 18."""
+    w, h = 122, 32; c, a = canvas(w, h); X, Y, k = field(w, h); m = poly([(6, 8), (116, 8), (106, 24), (16, 24)], w, h, k, .8); c, a = lay(c, a, tint(.60 - .04 * (Y - 14) + .16 * np.exp(-((Y - 11) / 1.5) ** 2) + .03 * fbm(h * k, w * k, 9, 4, 3), *BRASS), m); top = poly([(5, 4), (117, 4), (114, 11), (8, 11)], w, h, k, .5); c, a = lay(c, a, tint(.84 - .06 * (Y - 5), *BRASS), top); inner = poly([(14, 6), (110, 6), (107, 9), (17, 9)], w, h, k, .3); c = mix(c, np.array([18, 38, 60.]) * np.ones(c.shape), inner * .85)
+    m = np.clip((7.5 - np.hypot(X - 10, Y - 15)) * k, 0, 1); c, a = lay(c, a, tint(.72 - .05 * (Y - 15) - .04 * (X - 10), *BRASS), m); ship('tray', c, a, w, h)
+
+
+def locker():
+    """An iron-bound timber box with a brass eye on its lid, 92 x 84. It stands on row 80, the eye is at (46, 8)."""
+    w, h = 92, 84; c, a = canvas(w, h); X, Y, k = field(w, h); g = cv2.resize(grain(320, 200, 12, (44, 80, 128)), (w * k, h * k), interpolation=cv2.INTER_CUBIC); body = poly([(8, 24), (84, 24), (82, 80), (10, 80)], w, h, k, 1.); c, a = lay(c, a, g * (1.12 - (Y - 24) / 120 - (X - 46) / 260 - .45 * np.exp(-((np.mod(Y - 24, 18.6)) / 1.2) ** 2))[..., None], body); lid = poly([(10, 14), (82, 14), (87, 28), (5, 28)], w, h, k, 1.); c, a = lay(c, a, g[::-1] * (1.45 - (Y - 14) / 30)[..., None], lid)
+    for q in (20, 72): m = np.clip((4.4 - np.abs(X - q)) * k, 0, 1) * (Y > 13) * (Y < 80); c, a = lay(c, a, tint(.60 - .05 * (X - q) - (Y - 40) / 260, *IRON), m)
+    m, l = bent([(5, 28), (87, 28)], 2.6, w, h); c, a = lay(c, a, tint(l, *BRASS), m); lock = np.clip((9 - np.maximum(np.abs(X - 46), np.abs(Y - 40) * .9)) * k * .6, 0, 1); c, a = lay(c, a, tint(.74 - .045 * (Y - 40) - .02 * (X - 46), *BRASS), lock); hole = np.clip((2.6 - np.hypot(X - 46, Y - 38)) * k, 0, 1) + np.clip((1.3 - np.abs(X - 46)) * k, 0, 1) * (Y > 38) * (Y < 45); c = c * (1 - .9 * np.clip(hole, 0, 1))[..., None]
+    m = np.clip((2.4 - np.abs(np.hypot(X - 46, Y - 9) - 6)) * k, 0, 1); c, a = lay(c, a, tint(.72 - .06 * (Y - 9), *BRASS), m); ship('locker', c, a, w, h)
+
+
+def gutter():
+    """An open timber gutter, 212 x 46. Water runs in at the left, out at the right, along row 12."""
+    w, h = 212, 46; c, a = canvas(w, h); X, Y, k = field(w, h); g = cv2.resize(grain(820, 160, 14, (48, 86, 136)), (w * k, h * k), interpolation=cv2.INTER_CUBIC); back = poly([(8, 6), (206, 6), (204, 14), (10, 14)], w, h, k, .5); c, a = lay(c, a, g[::-1] * .55, back); m = poly([(4, 11), (208, 11), (202, 34), (12, 34)], w, h, k, .8); c, a = lay(c, a, g * (1.18 - (Y - 12) / 40 - .4 * np.exp(-((Y - 23) / 1.) ** 2) + .3 * np.exp(-((Y - 12.5) / 1.2) ** 2))[..., None], m)
+    for q in (28, 106, 184): m = np.clip((4. - np.abs(X - q)) * k, 0, 1) * (Y > 9) * (Y < 37); c, a = lay(c, a, tint(.62 - .06 * (X - q) - (Y - 22) / 90, *IRON), m); m = np.clip((2. - np.hypot(X - q, Y - 28)) * k, 0, 1); c = mix(c, tint(.9 - .1 * (Y - 28), *BRASS), m)
+    ship('gutter', c, a, w, h)
+
+
+def carved(name, strokes_):
+    """A round stone with a sign cut into it, 60 x 60. The cuts hold a little blue light."""
+    w = h = 60; k = 4; X, Y, _ = field(w, h); x, y = X - 30, Y - 30; R = np.hypot(x, y); m = np.clip((27 - R) * k, 0, 1); st = cv2.resize(ref(17)[1123:1198, 54:136], (w * k, h * k), interpolation=cv2.INTER_CUBIC); groove = np.exp(-((R - 23.5) / 1.1) ** 2); c = st * ((1.05 - y / 80 - x / 150) * (1 - .5 * groove) * (1 + .3 * np.exp(-((R - 25.6) / 1.) ** 2)))[..., None] * 1.25; cut = np.zeros(X.shape)
+    for pts in strokes_: cut = np.maximum(cut, bent(pts, 2.4, w, h)[0])
+    lip = np.clip(cv2.GaussianBlur(np.roll(cut, (5, 3), (0, 1)), (0, 0), 3) - cut, 0, 1); c = c * (1 + .7 * lip)[..., None]; c = mix(c, tint(.42 + .3 * np.clip(-y / 20, -.6, .6), (44, 24, 10), (176, 112, 40), (250, 226, 160)), cut); ship(name, c, m, w, h)
+
+
+def sign_fork(): carved('sign_fork', [[(22, 15), (22, 28)] + arc_pts(30, 28, 8, 8, 180, 0, 14) + [(38, 15)], [(30, 37), (30, 46)]])
+def sign_bell(): carved('sign_bell', [[(19, 38), (22, 32), (23, 24)] + arc_pts(30, 23, 7, 8, 180, 360, 14) + [(38, 32), (41, 38)], [(18, 39), (42, 39)], [(29, 45), (31, 45)]])
+def sign_cable(): carved('sign_cable', [[(30 + (2 + 14 * t) * np.cos(t * 11.5), 30 + (2 + 14 * t) * np.sin(t * 11.5)) for t in np.linspace(0, 1, 60)]])
+
+
+ALL = {f.__name__: f for f in (claw, bag, hook, trough, wheel, sling, basket, parcel, awning, straw, burrow, burrow_blue, shelf, rosette, bridge, tile_blue, net, pan, tray, locker, gutter, sign_fork, sign_bell, sign_cable)}
 if __name__ == '__main__':
     for n in sys.argv[1:] or ALL: ALL[n]()

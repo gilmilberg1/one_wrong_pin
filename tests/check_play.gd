@@ -132,7 +132,7 @@ func _restart_mid_fall() -> void:
 			await frames(12)
 			var board := main.board
 			check(board.state == Rules.initial(13) and not board.busy and board.pulls == 0, "Restart is not clean after %s" % [path])
-			check(board.pins.size() == 3 and not board.pin("lava").pulled, "Pins did not come back")
+			check(board.pins.size() == Rules.pins(13).size() and not board.pin("lava").pulled, "Pins did not come back")
 			check(outcomes.is_empty() or path == ["lava", "water", "gate"], "An old try reported after restart")
 	await frames(300)
 	check(main.board.state == Rules.initial(13), "Something from an old try arrived late")

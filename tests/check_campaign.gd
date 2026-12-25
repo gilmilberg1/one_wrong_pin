@@ -408,7 +408,7 @@ func _restart_mid_motion(id: int, paths: Array) -> void:
 			await frames(10)
 			check(main.board.state == Rules.initial(id) and main.board.pulls == 0 and not main.board.busy, "Restart of %d is not clean after %s" % [id, path])
 			for pin in main.board.pins:
-				check(not pin.pulled and pin.visible, "%s did not come back" % pin.pin_id)
+				check(not pin.pulled and pin.visible == Rules.available(main.board.state, pin.pin_id), "%s did not come back" % pin.pin_id)
 	outcomes.clear()
 	await frames(260)
 	check(outcomes.is_empty() and main.board.state == Rules.initial(id), "Something from an old try arrived late on %d" % id)

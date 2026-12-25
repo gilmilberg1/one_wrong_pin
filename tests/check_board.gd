@@ -65,6 +65,11 @@ func _board(id: int, position: int) -> void:
 	var together := _together(id)
 	for pin in board.pins:
 		check(pin.pin_id in Rules.pins(id), "Unknown pin " + pin.pin_id)
+		check(pin.active == Rules.available(board.state, pin.pin_id), "%s opens at the wrong time" % pin.pin_id)
+	for pin in board.pins:
+		# With every ring that can ever be there together with this one.
+		for other in board.pins:
+			other.active = together.has(pin.pin_id + " " + other.pin_id)
 		check(PinInput.pin_at(board.pins, pin.home(), UNITS_PER_DP) == pin, "Hollow centre misses " + pin.pin_id)
 		var edge := pin.home() + Vector2(0, pin.ring_radius - 1.0)
 		check(PinInput.pin_at(board.pins, edge, UNITS_PER_DP) == pin, "Ring edge misses " + pin.pin_id)

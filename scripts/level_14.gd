@@ -212,7 +212,7 @@ func _locked_out() -> void:
 func _caught(pin_id: String) -> void:
 	if pin_id == "gate":
 		_lift_gate()
-	else:
+	elif pin_id == "key":
 		pin("key").pull(560.0, 0.30)
 		_throw(_key, KEY_RAMP, 0.34, 0.0, 0.62, 0.16)
 		glide(_key, "position", KEY_EDGE + Vector2(22, -14), 0.5, 0.5, Tween.TRANS_QUAD, Tween.EASE_OUT)

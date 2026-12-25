@@ -204,7 +204,7 @@ material = SubResource("m1")
 [node name="Turn3" type="Sprite2D" parent="Links"]
 unique_name_in_owner = true
 texture = ExtResource("10")
-position = Vector2(790, 1066)
+position = Vector2(790, 1176)
 scale = Vector2(0.62, 0.62)
 material = SubResource("m1")
 

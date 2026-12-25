@@ -30,6 +30,7 @@ func _run() -> void:
 	await _storage()
 	await _picker_costs()
 	await _finishes()
+	await _mural()
 	_forget()
 	print("Session failures = ", errors)
 	quit(1 if errors else 0)
@@ -251,6 +252,27 @@ func _finishes() -> void:
 
 
 # --- helpers
+
+## One window of the last arch for every hidden diamond, and the way out after four.
+func _mural() -> void:
+	# The last time the view closes in the middle of the way out.
+	for turn: Array in [[0, 200], [3, 700], [4, 1100], [4, 260]]:
+		var found: int = turn[0]
+		await begin(1, 25)
+		main.trip.data.finds = {}
+		for id: int in Expedition.FINDS.slice(0, found):
+			main.trip.data.finds[str(id)] = true
+		main.show_finale()
+		await frames(60)
+		var view: Finale = main._finale
+		check(view.panes.size() == 4, "The mural has no four windows")
+		for i in 4:
+			check(view.panes[i].visible == (i < found), "Window %d of %d is wrong" % [i, found])
+		await frames(turn[1])
+		check(view.get_node("%Scout").visible == (turn[1] < 1000), "The way out of the cave is wrong with %d windows" % found)
+		main._close_finale()
+		await frames(30)
+
 
 func begin(seat: int, pouch: int) -> void:
 	_forget()

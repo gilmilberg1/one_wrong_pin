@@ -210,9 +210,7 @@ func follow(_previous: Dictionary, next: Dictionary, pin_id: String) -> void:
 	var low: bool = "switch" in next.open or "mill" in next.open
 	await _until(func() -> bool: return miner.position.x > (704.0 if low else 690.0), 9.0)
 	if low:
-		var hand := relic.get_parent() as Node2D
-		board.create_tween().tween_property(relic, "position", hand.to_local(miner.global_position) + Vector2(20, -70), 0.26)
-		_glad(LOWER)
+		_take(relic, miner)
 	if next.diamond:
 		_gem.reparent(board.get_node("%Front"))
 		_toss(_gem, Vector2(board.treasure_x + 34.0, 1040), 0.8, 60.0)

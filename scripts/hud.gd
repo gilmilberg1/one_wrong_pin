@@ -134,6 +134,7 @@ var _time := 0.0
 var _nudge := 0.0
 var _stars: Array[Sprite2D] = []
 var _lines: Array[Node2D] = []
+var _award_foot := 0.0
 var _debit := Ui.label("", 32, Ui.GOLD, HORIZONTAL_ALIGNMENT_CENTER, 900.0)
 var _telling: Tween
 var _shade := Ui.picture(preload("res://art/shared/glow_soft.png"))
@@ -217,6 +218,11 @@ func fit(view: Vector2, art_scale: float, safe_top: float, board_at: Vector2) ->
 	var top := safe_top + 112.0 * art_scale
 	menu.scale = Vector2.ONE * art_scale
 	menu.position = Vector2(view.x * 0.5, top + maxf(0.0, view.y - top - PauseMenu.HEIGHT * art_scale) * 0.4)
+
+
+## How far the words of a win reach down, on the board.
+func award_foot() -> float:
+	return _award.position.y + _award_foot
 
 
 ## Put the golden words of a win where this board has room for them.
@@ -363,7 +369,7 @@ func show_win(pulls: int, best: int, receipt: Dictionary, trip: Expedition, clos
 			_stars[i].scale = Vector2.ZERO
 			create_tween().tween_property(_stars[i], "scale", Vector2.ONE * 1.3, 0.36).set_delay(0.30 + i * 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if not receipt.bank.is_empty():
-		_line("THIS TRIP %d  ·  BEST %d  ·  VAULT +%d" % [receipt.bank.haul, receipt.bank.best, receipt.bank.credit], Ui.GOLD)
+		_line("TRIP %d  ·  BEST %d  ·  VAULT +%d" % [receipt.bank.haul, receipt.bank.best, receipt.bank.credit], Ui.GOLD)
 	if receipt.find:
 		_line("A HIDDEN DIAMOND", Color(0.62, 0.88, 1.0), DIAMOND, 0.72)
 	if Copy.FOX.has(receipt.fox):
@@ -372,7 +378,8 @@ func show_win(pulls: int, best: int, receipt: Dictionary, trip: Expedition, clos
 		_line("THE AMBER STAYED BEHIND", Ui.CREAM, RELIC, 0.62, Color(0.34, 0.38, 0.48))
 	if trip.mode() == "scored" and kept > receipt.stars:
 		_line("YOUR BEST HERE IS %d STARS" % kept, Ui.CREAM)
-	_put_shade(-190.0 if _stars[0].visible else -90.0, 90.0 + _lines.size() * LINE_STEP)
+	_award_foot = 90.0 + _lines.size() * LINE_STEP
+	_put_shade(-190.0 if _stars[0].visible else -90.0, _award_foot)
 	if trip.mode() == "scored":
 		purse.change(receipt.pouch, trip)
 	_turn_over()

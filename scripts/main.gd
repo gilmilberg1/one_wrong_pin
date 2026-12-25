@@ -365,6 +365,10 @@ func _show_outcome(settled: bool) -> void:
 			closing = "NEXT: " + Expedition.TRIP_NAMES[trip.data.run.trip + 1]
 		ResourceLoader.load_threaded_request(Campaign.SCENES[Campaign.board_at(here.seat + 1)])
 	_hud.show_win(here.pulls.size(), Progress.best(board.level), receipt, trip, closing, _fox_waits())
+	# A rod that nobody needs any more steps back behind the words.
+	for pin in board.pins:
+		if not pin.pulled and absf(pin.pull_direction().x) > 0.5 and absf(pin.home().y - _hud.award_foot() + 60.0) < 80.0:
+			create_tween().tween_property(pin, "modulate:a", 0.25, 0.4).set_delay(0.4)
 	if not settled and trip.mode() == "scored":
 		if receipt.relic and board.extras.relic != null:
 			_hud.collect(Hud.RELIC, board.extras.relic.global_position)

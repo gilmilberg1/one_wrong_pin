@@ -56,8 +56,8 @@ func _tie_the_bundle() -> void:
 func _process(delta: float) -> void:
 	super(delta)
 	_lift.position.y = _car
-	_reel(%ChainLeft, 336.0)
-	_reel(%ChainRight, 336.0)
+	_reel(%ChainLeft, 482.0)
+	_reel(%ChainRight, 482.0)
 	for wheel: Sprite2D in [%LiftTurn0, %LiftTurn1]:
 		wheel.rotation = _car / 13.0
 	if _rides:

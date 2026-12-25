@@ -139,9 +139,24 @@ func _fall(what: Node2D, to: Vector2, seconds := 0.36, bounce := 5.0) -> void:
 	tween.tween_property(what, "position:y", to.y, 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 
 
-## Throw along an arc inside one parent.
+## Throw along an arc inside one parent. height is the peak above the start.
 func _toss(what: Node2D, to: Vector2, seconds := 0.4, height := 40.0, turn := 0.0) -> void:
-	(board as CaveBoard)._throw(what, to, seconds, height, turn)
+	var from := what.position
+	var angle := what.rotation
+	board.create_tween().tween_method(func(t: float) -> void:
+		what.position = from.lerp(to, t) - Vector2(0.0, CaveBoard._arc(t, height, to.y - from.y))
+		what.rotation = angle + turn * t, 0.0, 1.0, seconds)
+
+
+## Pick something up in passing. It stays in the hand of whoever walks by.
+func _take(stone: Node2D, who: Miner, seconds := 0.26) -> void:
+	var from := stone.global_position
+	var tween := board.create_tween()
+	tween.tween_method(func(t: float) -> void:
+		stone.global_position = from.lerp(who.to_global(Vector2(30, -150)), t) - Vector2(0.0, sin(t * PI) * 26.0), 0.0, 1.0, seconds)
+	await tween.finished
+	stone.reparent(who)
+	_glad(who.position + Vector2(20, -70))
 
 
 ## Swing around the pivot and settle.
@@ -153,7 +168,7 @@ func _sway(what: Node2D, angle: float, seconds := 1.2) -> void:
 
 ## A small sparkle where something was caught.
 func _glad(at: Vector2) -> void:
-	Fx.sparks(board.get_node("%Front"), at, Vector2(8, 6), 9, 0.06, 0.45)
+	Fx.sparks(board.get_node("Front"), at, Vector2(8, 6), 9, 0.06, 0.45)
 
 
 ## Wait until something on the board becomes true, but never forever.

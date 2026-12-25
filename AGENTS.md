@@ -11,8 +11,8 @@ Read [the development brief](docs/campaign/expeditions.md), [the 20 room contrac
 | A, reversible pull and tap settings | Built. See the gesture notes below |
 | B, run, pouch, hints, stars, saves, HUD | Built. See the notes on trips below |
 | C, rooms 6 to 10 with the fox | Built. See the notes on extras below |
-| D, the other fifteen rooms, four discoveries, mural | In work. `check_board.gd` reports the missing rings until it is done |
-| E, regression, package, handoff | Open. The public APK stays 0.18.0 until this is done |
+| D, the other fifteen rooms, four discoveries, mural | Built. All 22 new rings are in, see the notes on extras and the mural below |
+| E, regression, package, handoff | In work. The public APK stays 0.18.0 until this is done |
 
 - **Gestures:** `scripts/pin_input.gd` is the whole state machine, in dp, without drawing. Nothing is pulled before the finger leaves. `Main._show_gesture` passes its tension to `Board.preview`. The engine gives no time stamps for touches, so `tick` counts at most 50 ms per frame and a quick tap on a stuttering phone stays a tap.
 - **Tension:** `scripts/tension.gd` lists what every pin holds (`LOADS`) and moves only `Sprite2D.offset` and the `swell` of liquids, never positions, so board scripts cannot fight with it. Add a line there for every new pin, or return paths from `Board.extra_loads`.
@@ -32,7 +32,9 @@ Read [the development brief](docs/campaign/expeditions.md), [the 20 room contrac
 - **The fox** is `scripts/fox.gd`, a puppet of painted parts with three poses. `scripts/extras/fox_room.gd` holds what rooms 8 to 10 share: `_jump_on`, `_dismount`, `_go_home`. It is never hurt: on a loss it leaps to dry ground or hides. The blue lantern on the miner's pack (`Miner.keepsake`) shows that the family is together.
 - **Their art** comes from `tools/art/campaign/fox.py` and `catchers.py`. Run `godot --headless --path . --import` after either.
 - **Every new way is played** by `tests/check_routes.gd`: the examples of the brief, then from every position the rules can reach every ring once, with and without the fox, on the real scenes. It also checks that amber and fox look like what the rules say. `-- 110 part:1:2` splits it.
-- **To look at a new way** use `tools/record.gd` with `with:riding` and `shot:PATH`.
+- **The four discoveries** are `echo` (room 5), `mill` (room 10), `shunt` (room 15) and `haul` (room 20). Each room shows a carved sign: a fork, three beads, a bell, a coil. `Finale` shows the same four signs in the windows of the last arch, one pane per diamond. With four, the panes fold away and the miners and the fox walk along the far viaduct into the sun. The glass comes from `tools/art/campaign/mural.py`.
+- **No crossings:** the leads of neighbouring panes, ropes, rods, pipes and chains are laid so that no two of them form a cross. For that the inner rods of room 16 now start between pipe and neck, the rope of room 18 runs under the two rings, and the lift wheels of room 19 hang below the key rod. Keep it that way, it is a standing wish of the owner.
+- **To look at a new way** use `tools/record.gd` with `with:riding`, `finds:N`, `finale` and `shot:PATH`.
 - **Readings of the brief where it leaves room:** the fox in the shelter of room 10 counts as safe for the third star. In room 20 `haul` needs the cable, so it is gone after a spent `parcel`. A room that is open but was never finished can be played on from the picker, so nobody has to win an older room again. The game keeps its English words, as before.
 - **Tests:** `tests/check_expedition_rules.gd` (all cases of the brief, all 124 old runs, every position against the old rules), `tests/check_expedition.gd` (accounting, banking, saves), `tests/check_exp_session.gd` (the same on the real screens with touches, killed after every pull).
 

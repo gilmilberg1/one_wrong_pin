@@ -3,7 +3,7 @@ extends Extras
 ## What rooms 8, 9 and 10 share: the fox on its way home, the burrow it can always
 ## go back to, and the place on the miner's pack.
 
-const RIDE_AT := Vector2(-126.0, -146.0)
+const RIDE_AT := Vector2(-140.0, -148.0)
 ## The fox on the pack in painted pixels of the miner.
 const RIDE_SIZE := 0.95
 
@@ -90,12 +90,18 @@ func _far_lantern(parent: Node, at: Vector2, size := 0.34) -> void:
 	_pic(parent, "res://art/fox/lantern_blue.png", at, size, Vector2.INF, 0.8 if Miner.keepsake else 0.62)
 
 
-## Blue prints on the stones of the way home.
+## Prints on the stones of the way home. They only give light, so the wall stays
+## a wall behind them.
 func _prints(parent: Node, places: Array) -> void:
 	for place: Array in places:
+		var glow := Ui.picture(Fx.SOFT, place[0], 0.17)
+		glow.material = Fx._add()
+		glow.modulate = Color(0.04, 0.16, 0.32)
+		parent.add_child(glow)
 		var print_ := _pic(parent, "res://art/expedition/paw.png", place[0], 0.42, Vector2.INF, 0.9)
 		print_.rotation = place[1]
-		print_.modulate.a = 0.75
+		print_.material = Fx._add()
+		print_.modulate = Color(0.10, 0.34, 0.58)
 
 
 ## A small paw on the head of a ring that is about the fox.

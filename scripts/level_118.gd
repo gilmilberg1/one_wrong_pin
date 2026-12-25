@@ -61,7 +61,7 @@ func _process(delta: float) -> void:
 	_plate.position.y = TRACK - 18.0 + _plate_down
 	_bell.rotation = 0.34 * _ringing * sin(_clock * 11.0)
 	_key_line.points = PackedVector2Array([Vector2(104, 742), Vector2(93, 1092), Vector2(97, 1104), Vector2(108, 1107), Vector2(264, 1085), Vector2(275, 1090), Vector2(279, 1100), Vector2(279, 1120)])
-	_plate_line.points = PackedVector2Array([Vector2(801, TRACK + _plate_down), Vector2(801, 1066), Vector2(797, 1074), Vector2(788, 1077), Vector2(304, 1055), Vector2(294, 1058), Vector2(289, 1068), Vector2(289, 1120)])
+	_plate_line.points = PackedVector2Array([Vector2(801, TRACK + _plate_down), Vector2(801, 1176), Vector2(797, 1184), Vector2(788, 1187), Vector2(304, 1055), Vector2(294, 1058), Vector2(289, 1068), Vector2(289, 1120)])
 	for i in 4:
 		(get_node("%Turn" + str(i)) as Sprite2D).rotation = (_open_door if i < 2 else -_open_door) * 9.0
 
@@ -169,6 +169,11 @@ func _open_with_the_key() -> void:
 	await wait(0.60)
 	_miner.hop(1, 24.0)
 	_take_key()
+	await _use_the_key()
+
+
+## He has it. Over to the box by the wall, and the door goes up.
+func _use_the_key() -> void:
 	_miner.feel(Miner.Mood.HAPPY)
 	await wait(0.45)
 	_miner.feel(Miner.Mood.CALM)
