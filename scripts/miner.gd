@@ -76,6 +76,8 @@ var boot_soot := 0.0
 var look := 1.0
 ## 1 faces right, -1 faces left.
 var facing := 1.0
+## Board point his eyes follow while a ring is held, or INF.
+var attention := Vector2.INF
 
 var _now := {}
 var _time := 0.0
@@ -93,6 +95,7 @@ var _pack_speed := 0.0
 var _last_y := 0.0
 var _hops_left := 0
 var _sweat := -1.0
+var _glance := Vector2.ZERO
 var _materials: Array[ShaderMaterial] = []
 
 ## Painted parts, loaded once and kept between tries.
@@ -376,6 +379,12 @@ func _foot(phase: float) -> Vector3:
 func _face() -> void:
 	var lid := maxf(_now.lid, _blink)
 	var gaze: Vector2 = _now.gaze
+	if attention != Vector2.INF:
+		var way := (attention - position - Vector2(0.0, -190.0 * size)).normalized()
+		_glance = _glance.lerp(Vector2(way.x * facing * look, way.y) * 6.0 - gaze, 0.25)
+	else:
+		_glance = _glance.lerp(Vector2.ZERO, 0.25)
+	gaze += _glance
 	gaze += Vector2(sin(_time * 0.9) * 0.6, cos(_time * 1.3) * 0.4)
 	for eye: CartoonEye in [_eye_l, _eye_r]:
 		var small := eye == _eye_r

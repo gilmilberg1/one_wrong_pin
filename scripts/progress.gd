@@ -47,6 +47,17 @@ static func is_open(position: int) -> bool:
 	return Campaign.is_playable(position) and (position <= reached() or best(Campaign.board_at(position)) > 0)
 
 
+## A setting of the player, off until it is switched on.
+static func option(name: String) -> bool:
+	return bool(_open().get_value("options", name, false))
+
+
+static func set_option(name: String, on: bool) -> void:
+	var file := _open()
+	file.set_value("options", name, on)
+	file.save(path)
+
+
 static func _open() -> ConfigFile:
 	var file := ConfigFile.new()
 	file.load(path)

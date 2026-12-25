@@ -68,8 +68,13 @@ func _drags() -> void:
 	# Sideways.
 	await drag(ring("lava"), [ring("lava", out.orthogonal() * 130.0), ring("lava", out * 90.0)])
 	check(main.board.pulls == 0, "A sideways drag must cancel")
-	# Held a little and let go on the spot counts as a tap, dragged out pulls once.
-	await drag(ring("lava"), [ring("lava", out * 20.0), ring("lava", out * 60.0), ring("lava", out * 140.0)])
+	# Nothing is pulled while the finger is down. Let go past the notch, it pulls once.
+	await drag(ring("lava"), [ring("lava", out * 20.0), ring("lava", out * 45.0)])
+	check(main.board.pulls == 0, "A drag that never reached the notch must not pull")
+	await drag(ring("lava"), [ring("lava", out * 20.0), ring("lava", out * 60.0), ring("lava", out * 90.0)], false)
+	check(main.board.pulls == 0, "A held ring must wait for the finger to leave")
+	touch(ring("lava", out * 90.0), false)
+	await frames(2)
 	check(main.board.pulls == 1 and main.board.state.open == ["lava"], "An outward drag must pull once")
 	# A second finger does not start a second gesture.
 	await settle()
@@ -241,7 +246,7 @@ func button(path: String) -> void:
 	touch(at, false, 7)
 
 
-func drag(from: Vector2, points: Array) -> void:
+func drag(from: Vector2, points: Array, lift := true) -> void:
 	touch(from, true)
 	await frames(1)
 	var last := from
@@ -252,7 +257,8 @@ func drag(from: Vector2, points: Array) -> void:
 			Input.parse_input_event(event)
 			await frames(1)
 		last = point
-	touch(last, false)
+	if lift:
+		touch(last, false)
 	await frames(2)
 
 

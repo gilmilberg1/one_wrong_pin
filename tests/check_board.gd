@@ -105,9 +105,11 @@ func _screens() -> void:
 			var lowest: Label = coins[-1].get_node("Best")
 			var word: Label = main._finale.get_node("Again/Word")
 			check(lowest.global_position.y + lowest.size.y <= word.global_position.y + 8.0, "The words of the last screen overlap at %s" % size)
-			for item: Control in main._finale.find_children("*", "Control", true, false):
+			var controls: Array = main._finale.find_children("*", "Control", true, false)
+			for i in controls.size():
+				var item: Control = controls[i]
 				check(not item.is_layout_rtl(), "%s mirrors in %s" % [item.name, locale])
-				var key := str(main._finale.get_path_to(item))
+				var key := str(i)
 				var place := item.get_global_transform() * Rect2(Vector2.ZERO, item.size)
 				if locale == "en":
 					places[key] = place
@@ -140,8 +142,9 @@ func _languages(id: int) -> void:
 			await process_frame
 		var controls := main.find_children("*", "Control", true, false)
 		check(controls.size() >= 8, "The controls were not found")
-		for item: Control in controls:
-			var key := str(main.get_path_to(item)).get_slice("@", 0) + item.name
+		for i in controls.size():
+			var item: Control = controls[i]
+			var key := str(i)
 			var place := item.get_global_transform() * Rect2(Vector2.ZERO, item.size)
 			check(not item.is_layout_rtl(), "%s mirrors in %s" % [item.name, locale])
 			if locale == "en":

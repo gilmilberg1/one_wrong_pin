@@ -12,6 +12,7 @@ signal lost(reason: String)
 
 const Rules := preload("res://logic/rescue_rules.gd")
 const LAYOUT_PATH := "res://logic/pins.json"
+const SLOT_RISE := 54.0
 
 @export var level := 13
 ## Painted pin type per ID. Everything not listed uses the long rod.
@@ -33,6 +34,16 @@ var sway := Vector2.ZERO
 
 var _clock := 0.0
 var _shake := 0.0
+var _tension := Tension.new()
+var _slot: Control
+## A gate drawn a little by the finger stays in front of the stone. Only once it
+## is pulled does it slide behind it.
+var _slot_rise := 0.0:
+	set(value):
+		_slot_rise = value
+		_slot.position = Vector2(0.0, gate_slot_y - value)
+		_slot.size = Vector2(941.0, 1672.0 - gate_slot_y + value)
+		(_slot.get_child(0) as Node2D).position = -_slot.position
 
 @onready var _pin_layer: Node2D = %Pins
 
@@ -42,14 +53,13 @@ func _ready() -> void:
 	var slot := Control.new()
 	slot.name = "GateSlot"
 	slot.layout_direction = Control.LAYOUT_DIRECTION_LTR
-	slot.position = Vector2(0.0, gate_slot_y)
-	slot.size = Vector2(941.0, 1672.0 - gate_slot_y)
 	slot.clip_contents = true
 	slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_pin_layer.add_child(slot)
 	var gates := Node2D.new()
-	gates.position = -slot.position
 	slot.add_child(gates)
+	_slot = slot
+	_slot_rise = SLOT_RISE
 	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT_PATH))
 	var tuples: Dictionary = layout.levels[str(level)]
 	for id: String in tuples:
@@ -58,6 +68,8 @@ func _ready() -> void:
 		pin.setup(id, tuples[id], "gate" if is_gate else "rod", float(pin_scales.get(id, 1.0)))
 		(gates if is_gate else _pin_layer).add_child(pin)
 		pins.append(pin)
+	add_child(_tension)
+	_tension.setup(self)
 
 
 func _process(delta: float) -> void:
@@ -78,10 +90,13 @@ func pull(pin_id: String) -> bool:
 	var previous := state
 	state = next
 	busy = true
+	_tension.drop()
+	create_tween().tween_property(self, "_slot_rise", 0.0, 0.07)
 	pulls += 1
 	pin_pulled.emit(pin_id)
 	await _play(previous, next, pin_id)
 	busy = false
+	_slot_rise = SLOT_RISE
 	settled.emit()
 	if state.status == "won":
 		won.emit(pulls)
@@ -101,6 +116,23 @@ func hint() -> bool:
 	return true
 
 
+## Show what a half-pulled pin holds, 0 at rest and 1 at the notch. Nothing here
+## touches the puzzle, and the look depends on the kind of load alone.
+func preview(held: Pin, amount: float) -> void:
+	if not busy:
+		_tension.show_load(held, amount)
+
+
+## Things on this board that a new control holds, for the preview.
+func extra_loads(_pin_id: String) -> Array:
+	return []
+
+
+## The ring was let go without a pull. Everything returns to rest.
+func relax() -> void:
+	_tension.relax()
+
+
 func pin(pin_id: String) -> Pin:
 	for item in pins:
 		if item.pin_id == pin_id:
@@ -110,7 +142,8 @@ func pin(pin_id: String) -> Pin:
 
 ## Give the board a short knock, in art units.
 func knock(strength: float) -> void:
-	_shake = maxf(_shake, strength)
+	if not Fx.calm:
+		_shake = maxf(_shake, strength)
 
 
 ## Draw everything this board can ever show, once, behind the closing shade.

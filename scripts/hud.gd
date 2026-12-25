@@ -114,7 +114,13 @@ const PICK_TOP := 214.0
 ## The pause screen sits this much above the middle, so that four rows fit a short phone.
 const PAUSE_RISE := 300.0
 
+## Settings on the pause screen: name in the save, words on the pill.
+const TOGGLES := [["confirm_taps", "CONFIRM TAPS"], ["calm_motion", "CALM MOTION"]]
+
 var _over := false
+var _toggles := {}
+## Shown while a first tap has only selected a ring.
+var _cancel := Ui.Pill.new("CANCEL", Vector2(230.0, 84.0), 34)
 ## A win with another board behind it. The round button then leads there.
 var _has_next := false
 var _picks: Array[Node2D] = []
@@ -147,6 +153,10 @@ var _nudge := 0.0
 
 func _ready() -> void:
 	_build_picker()
+	_cancel.name = "Cancel"
+	_cancel.position = Vector2(250.0, 0.0)
+	_cancel.hide()
+	_footer.add_child(_cancel)
 
 
 func _process(delta: float) -> void:
@@ -175,11 +185,22 @@ func _build_picker() -> void:
 		coin.show()
 		_paused.add_child(coin)
 		_picks.append(coin)
-	_details.position.y = PICK_TOP + ceilf(count / float(PICK_COLUMNS)) * PICK_STEP.y - 40.0
+	var below := PICK_TOP + ceilf(count / float(PICK_COLUMNS)) * PICK_STEP.y
+	for i in TOGGLES.size():
+		var pill := Ui.Pill.new("", Vector2(400.0, 88.0), 30)
+		pill.name = "Toggle_" + TOGGLES[i][0]
+		pill.position = Vector2((i - 0.5) * 424.0, below - 10.0)
+		_paused.add_child(pill)
+		_toggles[TOGGLES[i][0]] = pill
+	_details.position.y = below + 60.0
 
 
 ## Light the coins that may be picked.
 func _refresh_picker() -> void:
+	for entry: Array in TOGGLES:
+		var on := Progress.option(entry[0])
+		_toggles[entry[0]].lit = on
+		_toggles[entry[0]].words.text = "%s  ·  %s" % [entry[1], "ON" if on else "OFF"]
 	for i in _picks.size():
 		_picks[i].modulate = Color.WHITE if Progress.is_open(i + 1) else Color(0.42, 0.46, 0.55, 0.75)
 		_picks[i].scale = Vector2.ONE * (1.16 if i + 1 == _shown else 1.0)
@@ -214,6 +235,11 @@ func button_at(point: Vector2, pixels_per_dp: float) -> String:
 		for i in _picks.size():
 			if point.distance_to(_picks[i].global_position) < maxf(62.0 * unit, reach):
 				return "level:%d" % (i + 1) if Progress.is_open(i + 1) else ""
+		for option: String in _toggles:
+			if _toggles[option].holds(_paused.to_local(point), reach / unit):
+				return "option:" + option
+	elif _cancel.visible and _cancel.holds(_footer.to_local(point), reach / unit):
+		return "cancel"
 	if point.distance_to(_pause.global_position) < maxf(56.0 * unit, reach):
 		return "pause"
 	if point.distance_to(_restart.global_position) < maxf(56.0 * unit, reach):
@@ -228,9 +254,20 @@ func press(button: String, down: bool) -> void:
 	var target: Node2D = {"pause": _resume if _curtain.visible else _pause, "restart": _retry if _over and not _has_next else _restart, "hint": _hint, "next": _retry}.get(button)
 	if button.begins_with("level:"):
 		target = _picks[int(button.get_slice(":", 1)) - 1]
+	elif button.begins_with("option:"):
+		target = _toggles[button.get_slice(":", 1)]
+	elif button == "cancel":
+		target = _cancel
 	if target != null:
 		var tween := create_tween()
 		tween.tween_property(target, "scale", Vector2.ONE * (0.90 if down else 1.0) * (1.16 if button == "level:%d" % _shown else 1.0), 0.06 if down else 0.20).set_trans(Tween.TRANS_BACK if not down else Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+
+## A first tap has selected a ring, so offer the way back.
+func show_selection(on: bool) -> void:
+	if _cancel.visible != on:
+		_cancel.visible = on
+		_cancel.scale = Vector2.ONE
 
 
 ## Freeze screen on or off.

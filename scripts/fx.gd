@@ -7,6 +7,9 @@ const EMBER := preload("res://art/shared/ember.png")
 const COIN := preload("res://art/shared/coin.png")
 const SOFT := preload("res://art/shared/glow_soft.png")
 
+## Calm motion: no bursts and no shaking. The movements themselves stay.
+static var calm := false
+
 ## Kept for the whole game. A material that is thrown away takes its compiled
 ## shader along, and the next burst would stall the phone while it compiles again.
 static var _strips := {}
@@ -122,6 +125,7 @@ static func _base(parent: Node, at: Vector2, count: int, seconds: float) -> CPUP
 	p.amount = count
 	p.one_shot = false
 	p.explosiveness = 0.0
+	p.visible = not calm
 	parent.add_child(p)
 	if seconds < 0.3:
 		p.one_shot = true

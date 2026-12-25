@@ -4,6 +4,9 @@ extends Node2D
 ## points from the ring toward the far end of the rod, so pulling the pin is a
 ## move along local -X. The rod is cropped to length, never stretched.
 
+## How much of the finger's way the painted pin goes along.
+const FOLLOW := 0.6
+
 ## Pixel layout of a painted pin. All values are texture pixels along the rod.
 const KITS := {
 	"rod": {
@@ -31,9 +34,17 @@ var _slide := 0.0
 var _shine := 0.0
 var _held := false
 var _hint := 0.0
+## One flash of the ring when it arms.
+var _glint := 0.0
+var _rest: Tween
 var _time := 0.0
 var _look := ShaderMaterial.new()
 var pulled := false
+## False while this ring cannot be used: not revealed yet, or folded away.
+var active := true
+var _armed := false
+var _notch := 0.0
+var _clip := Clip.new()
 
 
 ## Place the pin from a [ring_x, ring_y, tip_x, tip_y] tuple in board units.
@@ -52,6 +63,8 @@ func setup(id: String, tuple: Array, kit_name: String, art_scale: float) -> void
 	_out = (ring - tip).normalized()
 	_look.shader = preload("res://shaders/pin.gdshader")
 	material = _look
+	add_child(_clip)
+	_clip.setup(_kit, art_scale, _length)
 	queue_redraw()
 
 
@@ -66,28 +79,69 @@ func carry(offset: Vector2) -> void:
 	position += offset
 
 
+## The bare rod on the board, from its collar to its tip.
+func rod_span() -> Array[Vector2]:
+	var span: Array[Vector2] = [_home - _out * minf(124.0 * _art_scale, _length), _home - _out * _length]
+	return span
+
+
 ## Unit vector a finger must follow to pull this pin.
 func pull_direction() -> Vector2:
 	return _out
 
 
-## Finger down or up. A held ring lights up and gives a little.
+## Finger down or up. A held ring lights up, and springs back when it is let go.
 func hold(on: bool) -> void:
 	_held = on
-	if not on and not pulled:
-		create_tween().tween_property(self, "_slide", 0.0, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if _rest != null:
+		_rest.kill()
+	if not on:
+		_armed = false
+		if not pulled:
+			_rest = create_tween()
+			_rest.tween_property(self, "_slide", 0.0, 0.14).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 
-## Let a held pin follow the finger a short way before it comes loose.
-func follow(outward: float) -> void:
-	if not pulled:
-		_slide = clampf(outward * 0.6, -3.0, 26.0)
+## Let a held pin follow the finger. notch is the travel, in board units, at
+## which it arms: there the groove in the rod meets the clip on the wall.
+func follow(outward: float, notch: float, armed: bool) -> void:
+	if pulled:
+		return
+	_notch = notch * FOLLOW
+	_slide = clampf(outward * FOLLOW, -3.0, _notch * 1.25)
+	if armed and not _armed:
+		_glint = 1.0
+	_armed = armed
+
+
+func is_armed() -> bool:
+	return _armed
+
+
+## Bring a ring into play or fold it away. A retired ring takes no touches.
+func set_active(on: bool, seconds := 0.0) -> void:
+	active = on
+	if pulled:
+		return
+	if seconds <= 0.0:
+		visible = on
+		modulate.a = 1.0
+		return
+	show()
+	var tween := create_tween()
+	tween.tween_property(self, "modulate:a", 1.0 if on else 0.0, seconds).from(0.0 if on else modulate.a)
+	if not on:
+		create_tween().tween_property(self, "_slide", -_length * 0.35, seconds).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tween.tween_callback(hide)
 
 
 ## Slide out along the rod and leave the board. Clears the shaft in about 180 ms.
 func pull(distance: float, seconds: float) -> void:
 	pulled = true
 	_held = false
+	_armed = false
+	if _rest != null:
+		_rest.kill()
 	_hint = 0.0
 	_shine = 1.0
 	var tween := create_tween()
@@ -117,10 +171,12 @@ func _process(delta: float) -> void:
 	var beat := 0.0
 	if _hint > 0.0:
 		beat = 0.5 - 0.5 * cos(_time * 7.0)
-	var target := 0.55 if _held else (0.25 + 0.75 * beat if _hint > 0.0 else 0.0)
+	_glint = maxf(0.0, _glint - delta * 3.2)
+	var target := (0.95 if _armed else 0.55) if _held else (0.25 + 0.75 * beat if _hint > 0.0 else 0.0)
 	_shine = lerpf(_shine, 1.0 if pulled else target, 1.0 - exp(-delta * 20.0))
-	_look.set_shader_parameter("shine", _shine)
+	_look.set_shader_parameter("shine", _shine + sin(_glint * PI) * 0.9)
 	position = _home + _out * (_slide + beat * 7.0)
+	_clip.place(_slide, _notch, _armed, _glint, pulled)
 
 
 ## Draw foot, rod and head as three crops of the same painted pin.
@@ -175,3 +231,64 @@ func _draw_vertical() -> void:
 
 func _crop(texture: Texture2D, source: Rect2, at: Vector2) -> void:
 	draw_texture_rect_region(texture, Rect2(at, source.size), source)
+
+
+## The clip on the wall that a pin slides through while it is dragged, and the
+## groove in the rod that meets it where the pin arms. Both only show during a
+## drag, so a resting board looks as painted.
+class Clip:
+	extends Node2D
+
+	var _kit: Dictionary
+	var _scale := 1.0
+	## Clip and groove along the rod, from the resting ring.
+	var _at := 0.0
+	var _groove := 0.0
+	var _length := 0.0
+	var _slide := 0.0
+	var _armed := false
+	var _look := ShaderMaterial.new()
+
+	func setup(kit: Dictionary, art_scale: float, length: float) -> void:
+		_kit = kit
+		_scale = art_scale
+		_length = length
+		var head: Vector2 = kit.head
+		var ring: Vector2 = kit.ring
+		_at = ((ring.x - head.x) if kit.flip else (head.y - ring.y)) * art_scale + 12.0
+		_look.shader = preload("res://shaders/pin.gdshader")
+		material = _look
+		hide()
+
+	func place(slide: float, notch: float, armed: bool, glint: float, gone: bool) -> void:
+		var shown := not gone and slide > 1.0 and notch > 0.0 and _at + notch + 14.0 < _length
+		if visible != shown:
+			visible = shown
+		if not shown:
+			return
+		modulate.a = smoothstep(1.0, 9.0, slide)
+		_look.set_shader_parameter("shine", (0.8 if armed else 0.0) + sin(glint * PI) * 0.8)
+		if slide != _slide or armed != _armed:
+			_slide = slide
+			_armed = armed
+			_groove = _at + notch
+			queue_redraw()
+
+	func _draw() -> void:
+		var half := 15.0 * _scale
+		var tone := Color(1.0, 0.86, 0.42) if _armed else Color(0.16, 0.08, 0.02)
+		draw_rect(Rect2(_groove - 4.5, -half, 9.0, half * 2.0), Color(0.10, 0.05, 0.02, 0.9))
+		draw_rect(Rect2(_groove - 2.5, -half, 5.0, half * 2.0), tone)
+		# The painted end cap of the pin, a little larger, as a brass collar.
+		var texture: Texture2D = _kit.texture
+		var foot: Vector2 = _kit.foot
+		var k := _scale * (1.22 if _kit.flip else 1.02)
+		var wide := foot.y - foot.x
+		if _kit.flip:
+			var height := float(texture.get_height())
+			draw_set_transform(Vector2(_at + _slide, 0.0), 0.0, Vector2.ONE * k)
+			draw_texture_rect_region(texture, Rect2(-wide * 0.5, -_kit.ring.y, wide, height), Rect2(foot.x, 0, wide, height))
+		else:
+			var width := float(texture.get_width())
+			draw_set_transform(Vector2(_at + _slide, 0.0), -PI * 0.5, Vector2.ONE * k)
+			draw_texture_rect_region(texture, Rect2(-_kit.ring.x, -wide * 0.5, width, wide), Rect2(0, foot.x, width, wide))

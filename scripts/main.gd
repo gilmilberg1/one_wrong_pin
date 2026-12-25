@@ -53,7 +53,8 @@ func _ready() -> void:
 	# The game node keeps listening while the tree is paused, the board does not.
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_stage.process_mode = Node.PROCESS_MODE_PAUSABLE
-	get_viewport().size_changed.connect(_fit)
+	get_viewport().size_changed.connect(_resized)
+	apply_options()
 	position_in_campaign = Campaign.position_of(start_board) if start_board > 0 else Progress.current()
 	_open()
 
@@ -80,7 +81,7 @@ func go_to(position_to: int) -> void:
 	if _changing or not Campaign.is_playable(position_to):
 		return
 	_changing = true
-	_touch.cancel()
+	_let_go()
 	var tween := create_tween()
 	tween.tween_property(_shade, "color:a", 1.0, 0.16)
 	await tween.finished
@@ -96,7 +97,7 @@ func show_finale() -> void:
 	if _changing or _finale != null:
 		return
 	_changing = true
-	_touch.cancel()
+	_let_go()
 	var tween := create_tween()
 	tween.tween_property(_shade, "color:a", 1.0, 0.30)
 	await tween.finished
@@ -122,13 +123,29 @@ func _close_finale() -> void:
 		layer.show()
 
 
-func _process(_delta: float) -> void:
+## Read the player's settings again after one changed.
+func apply_options() -> void:
+	_touch.confirm_taps = Progress.option("confirm_taps")
+	Fx.calm = Progress.option("calm_motion")
+
+
+## A turned or folded phone moves every ring away from under the finger.
+func _resized() -> void:
+	_let_go()
+	_fit()
+
+
+func _process(delta: float) -> void:
 	_measure()
+	if not get_tree().paused:
+		_touch.tick(delta)
 	if board != null:
 		board.position = _board_at + board.sway * board.scale
 
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_let_go()
 	# A call or a trip to the home screen should never cost the player anything.
 	if what == NOTIFICATION_APPLICATION_PAUSED and board != null and board.state.status == "playing":
 		set_paused(true)
@@ -166,7 +183,7 @@ func restart() -> void:
 	if _changing:
 		return
 	_changing = true
-	_touch.cancel()
+	_let_go()
 	var tween := create_tween()
 	tween.tween_property(_shade, "color:a", 1.0, 0.10)
 	await tween.finished
@@ -177,8 +194,17 @@ func restart() -> void:
 	create_tween().tween_property(_shade, "color:a", 0.0, 0.22)
 
 
-func set_paused(on: bool) -> void:
+## End any gesture without a pull and let the board settle back.
+func _let_go() -> void:
 	_touch.cancel()
+	if board != null:
+		board.relax()
+	if _hud != null:
+		_hud.show_selection(false)
+
+
+func set_paused(on: bool) -> void:
+	_let_go()
 	if on:
 		_hud.set_details(_speed_report())
 	get_tree().paused = on
@@ -217,7 +243,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.device == InputEvent.DEVICE_ID_EMULATION:
 		return
 	if event is InputEventScreenTouch:
-		_finger(event.position, event.pressed, event.index)
+		if event.canceled:
+			_let_go()
+		else:
+			_finger(event.position, event.pressed, event.index)
 	elif event is InputEventScreenDrag:
 		_finger_moved(event.position, event.index)
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
@@ -231,12 +260,16 @@ func _finger(at: Vector2, down: bool, finger: int) -> void:
 		return
 	if down:
 		var button := _button_at(at)
+		# While one finger holds a ring, a second one can only pause.
+		if _touch.is_active() and button != "pause":
+			return
 		if button != "" and _button == "":
 			_button = button
 			_button_finger = finger
 			_give(button, true)
 		elif _finale == null and not get_tree().paused and not board.busy and board.state.status == "playing":
 			_touch.press(board.pins, _to_board(at), _units_per_dp(), finger)
+			_show_gesture()
 	elif finger == _button_finger:
 		var button := _button
 		_button = ""
@@ -244,8 +277,10 @@ func _finger(at: Vector2, down: bool, finger: int) -> void:
 		_give(button, false)
 		if _button_at(at) == button:
 			_use(button)
-	else:
-		_pull(_touch.release(finger))
+	elif _touch.is_active():
+		var pin := _touch.release(_to_board(at), _units_per_dp(), finger)
+		_show_gesture()
+		_pull(pin)
 
 
 func _button_at(at: Vector2) -> String:
@@ -261,7 +296,18 @@ func _give(button: String, down: bool) -> void:
 
 func _finger_moved(at: Vector2, finger: int) -> void:
 	if not _changing and not get_tree().paused:
-		_pull(_touch.drag(_to_board(at), _units_per_dp(), finger))
+		_touch.drag(_to_board(at), _units_per_dp(), finger)
+		_show_gesture()
+
+
+## The board answers the finger: tension while a ring is held or selected.
+func _show_gesture() -> void:
+	var held := _touch.pin if _touch.pin != null else _touch.selected
+	if held == null:
+		board.relax()
+	else:
+		board.preview(held, maxf(_touch.tension(), 0.45 if held == _touch.selected else 0.0))
+	_hud.show_selection(_touch.selected != null)
 
 
 func _pull(pin: Pin) -> void:
@@ -273,6 +319,12 @@ func _use(button: String) -> void:
 	if button.begins_with("level:"):
 		go_to(int(button.get_slice(":", 1)))
 		return
+	if button.begins_with("option:"):
+		var option := button.get_slice(":", 1)
+		Progress.set_option(option, not Progress.option(option))
+		apply_options()
+		_hud.set_paused(true)
+		return
 	match button:
 		"next" when position_in_campaign == Campaign.ORDER.size():
 			show_finale()
@@ -280,6 +332,8 @@ func _use(button: String) -> void:
 			go_to(Campaign.next(position_in_campaign))
 		"again":
 			go_to(1)
+		"cancel":
+			_let_go()
 		"pause":
 			set_paused(not get_tree().paused)
 		"restart":

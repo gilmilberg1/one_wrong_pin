@@ -4,6 +4,23 @@
 
 Read [the development brief](docs/campaign/expeditions.md), [the 20 room contracts](docs/campaign/expedition-rooms.md) and [the proposed acceptance cases](docs/campaign/expedition-cases.json). These are specifications for the next iteration. Start with the 6–10 slice, then complete all four expeditions. Preserve old saves and all original rescue outcomes. The status below describes the pre-expedition build.
 
+### Expedition milestones
+
+| Milestone | State |
+| --- | --- |
+| A, reversible pull and tap settings | Built. See the gesture notes below |
+| B, run, pouch, hints, stars, saves, HUD | In work |
+| C, rooms 6 to 10 with the fox | Open |
+| D, the other fifteen rooms, four discoveries, mural | Open |
+| E, regression, package, handoff | Open. The public APK stays 0.18.0 until this is done |
+
+- **Gestures:** `scripts/pin_input.gd` is the whole state machine, in dp, without drawing. Nothing is pulled before the finger leaves. `Main._show_gesture` passes its tension to `Board.preview`. The engine gives no time stamps for touches, so `tick` counts at most 50 ms per frame and a quick tap on a stuttering phone stays a tap.
+- **Tension:** `scripts/tension.gd` lists what every pin holds (`LOADS`) and moves only `Sprite2D.offset` and the `swell` of liquids, never positions, so board scripts cannot fight with it. Add a line there for every new pin, or return paths from `Board.extra_loads`.
+- **The notch** is `Pin.Clip`: a collar on the wall and a groove in the rod, both only drawn during a drag. The groove meets the collar at 24 dp. Rods that are too short only glint.
+- **A gate in the hand** stays in front of the stone, `Board._slot_rise`. It slides behind it once it is pulled.
+- **Settings** are in the old save file, section `options`: `confirm_taps` and `calm_motion`. `Fx.calm` hides bursts and stops the shaking of the board.
+- `tests/check_input.gd` runs the gesture table of `expedition-cases.json` with real touches in English, Hebrew and Arabic at 9:16 and 20:9, and draws every pin of every board to its notch and back. Run it at 60 and at 10 frames a second.
+
 ## Status
 
 **The whole campaign, levels 1 to 20, is playable in one session**, version 0.18.0. The last playable position is 20, board 120, and it leads to the completion view. The plan is [docs/campaign/README.md](docs/campaign/README.md) with [acceptance.json](docs/campaign/acceptance.json). It supersedes every older level number in this file. All four work orders of the plan are built.

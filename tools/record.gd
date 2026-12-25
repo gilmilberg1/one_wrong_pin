@@ -4,10 +4,12 @@ extends SceneTree
 ## xvfb-run -a -s "-screen 0 1080x1920x24" godot --path . --resolution 1080x1920 \
 ##   --write-movie /tmp/win.avi --fixed-fps 60 --script tools/record.gd -- lava water gate
 ## Tokens: board:ID opens that board (first token only), a pin ID taps its ring, drag:ID drags it,
-## hint, pause, restart, next, wait:SECONDS. "done" anywhere starts from a save
+## hint, pause, restart, next, wait:SECONDS, shot:PATH, hold:ID:DP and drop,
+## fast:FACTOR, option:NAME. "done" anywhere starts from a save
 ## with a best run on every board.
 
 var main: Main
+var _held_at := Vector2.ZERO
 
 
 func _initialize() -> void:
@@ -48,12 +50,37 @@ func _run() -> void:
 				var pin := main.board.pin(parts[1])
 				await _drag(_screen(pin.home()), _screen(pin.home() + pin.pull_direction() * 90.0))
 				await _until_idle()
+			"hold":
+				# hold:ID:DP draws a ring out and keeps it there. "drop" lets go.
+				var pin := main.board.pin(parts[1])
+				_touch(_screen(pin.home()), true)
+				await _wait(0.05)
+				_held_at = _screen(pin.home() + pin.pull_direction() * float(parts[2]) * main._units_per_dp())
+				_move(_held_at)
+				await _wait(0.3)
+			"drop":
+				_touch(_held_at, false)
+				await _until_idle()
+			"shot":
+				await RenderingServer.frame_post_draw
+				root.get_texture().get_image().save_png(token.substr(5))
+			"option":
+				Progress.set_option(parts[1], true)
+				main.apply_options()
+			"fast":
+				Engine.time_scale = float(parts[1])
 			_:
 				await _tap(_screen(main.board.pin(token).home()))
 				await _until_idle()
 	await _wait(2.4)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
 	quit()
+
+
+func _move(at: Vector2) -> void:
+	var event := InputEventScreenDrag.new()
+	event.position = at
+	Input.parse_input_event(event)
 
 
 func _until_idle() -> void:
@@ -97,4 +124,6 @@ func _drag(from: Vector2, to: Vector2) -> void:
 		var event := InputEventScreenDrag.new()
 		event.position = from.lerp(to, (i + 1) / 10.0)
 		Input.parse_input_event(event)
+		await _wait(0.04)
+	await _wait(0.25)
 	_touch(to, false)
