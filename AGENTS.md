@@ -13,7 +13,10 @@ Eight fast rooms in daylight, asked for by the owner on Dec 25. Lava or the sea 
 - **Prize:** 50 gold and up to 25 for speed, `logic/balance.tres`. Only the first win pays. It is kept apart in the snapshot as `bonus`, counts for the finishes of the vault and never for a haul. A loss costs nothing. On the way there are two tries, from the list as many as one likes. Saves without that part are complete.
 - **Tests:** `logic/check_bonus.gd` and `tests/check_bonus_play.gd` (every room won and blocked, lost, second try, pause, gestures, the offer on the way, a phone that dies, old and damaged saves, full storage) passed at 60, 10 and 6 frames a second. The campaign and session suites switch the offer on the way off with `BonusRoom.offered`.
 - **To look at a room:** `tools/record.gd -- bonus:5 sheet:play way:3 wait:4 shot:/tmp/a.png`.
-- **Weak:** the heroes are single painted poses that bob, tilt and hop. Nobody has played these rooms on a phone, so the times are a first guess.
+- **Fear (after 0.20.0, not published yet):** the owner wants to see the hero panic more and more. `scripts/bonus_hero.gd` turns the danger from 0 to 1 into calm, worried, nervous, frightened, panic, terror, and joy after a win: wider eyes and mouth (`actor.gdshader`), sweat, trembling, hops, running to and fro, cries, and a red edge (`alarm.gdshader`). On the island the way to run shrinks with the sand. Calm motion keeps a quarter of the movement and no sweat.
+- **Painted poses drop in:** put the sheets of the owner as `references/bonus/poses-miner.png` and `poses-scout.png` (3 by 2 on flat magenta, order of `BonusHero.POSES`), run `python3 tools/bonus/paint.py poses` and import. `BonusHero` uses them when all six of a hero are there. Tried with stand-in sheets.
+- **Next, five new scenes for rooms 4 to 8,** so that no scene repeats: pier, springs, ice, jungle, bridge. The jams are in `tools/bonus/next_rooms.json`, made by `next_rooms.py`. It also refuses a pin that lies across a long part of the scenery (bridge, stairs, rope, post), because that reads as a cross. The owner repaints the sketches first.
+- **Weak:** nobody has played these rooms on a phone, so the times are a first guess.
 
 ## Expeditions, built in 0.19.0
 

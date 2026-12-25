@@ -195,5 +195,69 @@ def thumbs():
         c = painting(name)[y:y + w * 9 // 20, x:x + w]; save('thumb_' + name, cv2.resize(c, (360, 162), interpolation=cv2.INTER_AREA))
 
 
+# --- The heroes apart from what they sit in ----------------------------------
+
+def shift(points, x, y): return [(a + x, b + y) for a, b in points]
+
+
+def piece(name, c, a, box, down=0):
+    """Save a cut-out by a fixed box, with its lowest row drawn on downwards for a hop."""
+    x0, y0, x1, y1 = box; c, a = c[y0:y1, x0:x1], a[y0:y1, x0:x1]
+    if down: c = np.vstack([c, np.full((down, c.shape[1], 3), (30., 46., 68.)) * np.linspace(1, .6, down)[:, None, None]]); a = np.vstack([a, np.repeat(np.minimum(a[-2:-1], a[-9:-1].min(0)), down, 0)])
+    save(name, c, a); PLACES[name] = [int(x0), int(y0)]
+
+
+def across(c, a, x0, x1, y0, y1):
+    """Fill a gap row by row from what lies left and right of it."""
+    t = np.linspace(0, 1, x1 - x0)[None, :, None]; grain = np.random.default_rng(3).normal(size=(y1 - y0, x1 - x0, 1)) * 2.5
+    c[y0:y1, x0:x1] = c[y0:y1, x0 - 3:x0].mean(1, keepdims=True) * (1 - t) + c[y0:y1, x1:x1 + 3].mean(1, keepdims=True) * t + grain
+    a[y0:y1, x0:x1] = a[y0:y1, x0 - 3:x0].mean(1, keepdims=True) * (1 - t[..., 0]) + a[y0:y1, x1:x1 + 3].mean(1, keepdims=True) * t[..., 0]
+
+
+def people():
+    """The miner without his cart and his basket, and both without him."""
+    def full(name):
+        i = cv2.imread(f'{OUT}/{name}.png', -1).astype(np.float64); x, y = PLACES_NOW[name]; c = np.zeros((H, W, 3)); a = np.zeros((H, W)); c[y:y + i.shape[0], x:x + i.shape[1]] = i[..., :3]; a[y:y + i.shape[0], x:x + i.shape[1]] = i[..., 3] / 255; return c, a, i.shape
+    PLACES_NOW = json.load(open(f'{ROOT}/logic/bonus_places.json'))
+    c, a, n = full('cart'); X, Y = PLACES_NOW['cart']
+    a[Y + 12:Y + 24, X + 104:X + 117] = 1        # the lamp has no hole
+    man = [(39, 81), (40, 68), (47, 60), (58, 57), (60, 52), (60, 48), (63, 42), (62, 36), (66, 26), (67, 18), (76, 8), (92, 2), (110, 3), (118, 8), (121, 18), (123, 26), (131, 34), (128, 40), (121, 45), (124, 55), (126, 68), (133, 74), (142, 79), (147, 83), (147, 91), (41, 91), (41, 88)]
+    hands = [[(59, 85), (63, 81), (72, 81), (79, 85), (82, 90), (80, 93), (76, 97), (68, 97), (63, 92)], [(123, 88), (128, 86), (130, 82), (136, 80), (145, 82), (148, 88), (146, 94), (136, 96), (128, 93)]]
+    h = np.maximum(poly(shift(hands[0], X, Y), .4), poly(shift(hands[1], X, Y), .4)); piece('miner_hands', c, a * h, (X + 54, Y + 76, X + 154, Y + 100))
+    body = c * (1 - h[..., None]) + h[..., None] * np.array([62., 96., 124.]); piece('miner_cart', body, a * poly(shift(man, X, Y), .5), (X + 34, Y, X + 154, Y + 90), 26)
+    a[:Y + 78, :] = 0; across(c, a, X + 38, X + 151, Y + 78, Y + 91); across(c, a, X + 58, X + 84, Y + 90, Y + 100); across(c, a, X + 121, X + 151, Y + 90, Y + 99)
+    piece('cart_shell', c, a, (X, Y + 76, X + n[1], Y + n[0]))
+    c, a, n = full('balloon'); X, Y = PLACES_NOW['balloon']
+    man = [(110, 393), (117, 385), (114, 378), (114, 362), (116, 345), (122, 332), (132, 324), (142, 323), (148, 318), (155, 315), (165, 316), (171, 324), (170, 333), (178, 338), (181, 345), (179, 351), (174, 352), (179, 362), (186, 370), (193, 376), (195, 386), (192, 393)]
+    gone = [(104, 393), (110, 380), (109, 345), (117, 330), (123, 318.5), (184, 318.5), (186, 330), (190, 370), (198, 382), (196, 393)]
+    piece('miner_basket', c, a * poly(shift(man, X, Y), .5), (X + 104, Y + 312, X + 200, Y + 392), 26)
+    out = poly(shift(gone, X, Y), .4); a = a * (1 - out)
+    for p, q in (((106, 332), (121, 392)), ((196, 333), (187, 392))):
+        r = np.zeros((H, W)); cv2.line(r, (X + p[0], Y + p[1]), (X + q[0], Y + q[1]), 1, 4, cv2.LINE_AA); r2 = np.zeros((H, W)); cv2.line(r2, (X + p[0] - 1, Y + p[1]), (X + q[0] - 1, Y + q[1]), 1, 1, cv2.LINE_AA)
+        r = r * out; c = c * (1 - r[..., None]) + r[..., None] * (np.array([52, 92, 150]) + r2[..., None] * 50); a = np.maximum(a, r)
+    inside = poly(shift([(84, 391), (92, 386), (212, 386), (220, 391), (220, 395), (84, 395)], X, Y), .6); c = c * (1 - inside[..., None]) + inside[..., None] * np.array([20, 36, 62]); a = np.where(YY < Y + 393, np.maximum(a, inside), a)
+    piece('balloon_shell', c, a, (X, Y, X + n[1], Y + n[0]))
+    PLACES_NOW.update({k: PLACES[k] for k in ('miner_cart', 'miner_hands', 'cart_shell', 'miner_basket', 'balloon_shell')}); json.dump(PLACES_NOW, open(f'{ROOT}/logic/bonus_places.json', 'w'))
+
+
+def poses():
+    """Six poses of a hero from a sheet on flat magenta, 3 by 2, in the order of
+    BonusHero.POSES. All are scaled alike, so that the head keeps its size."""
+    for name, tall in (('miner', 150), ('scout', 250)):
+        path = f'{ROOT}/references/bonus/poses-{name}.jpg'; path = path if os.path.exists(path) else path[:-3] + 'png'
+        if not os.path.exists(path): print('no', path); continue
+        im = cv2.imread(path).astype(np.float64); h, w = im.shape[:2]; key = np.median(np.vstack([im[:12].reshape(-1, 3), im[-12:].reshape(-1, 3)]), 0)
+        far = np.sqrt(((im - key) ** 2).sum(2)); m = im[..., [0, 2]].min(2) - im[..., 1]; magenta = np.clip(m / max(key[[0, 2]].min() - key[1], 1), 0, 1)
+        a = np.clip((1 - magenta * 1.12), 0, 1); a = np.where(far < 40, 0, a); c = np.clip((im - key * (1 - a[..., None])) / np.maximum(a, .05)[..., None], 0, 255); spill = np.maximum(np.minimum(c[..., 0], c[..., 2]) - c[..., 1] - 25, 0) * (a < .98); c[..., 0] -= spill; c[..., 2] -= spill
+        core = (a > .5).astype(np.uint8); n, lab, st, mid = cv2.connectedComponentsWithStats(cv2.morphologyEx(core, cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))); cells = [[] for _ in range(6)]
+        for j in range(1, n):
+            if st[j][4] > w * h * 2e-5: cells[min(int(mid[j][1] / (h / 2)), 1) * 3 + min(int(mid[j][0] / (w / 3)), 2)].append(j)
+        boxes = []
+        for js in cells: k = np.isin(lab, js); ys, xs = np.where(k & (a > .1)); boxes.append((k, xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
+        size = tall / np.median([q[4] - q[2] for q in boxes[:3]])
+        for i, (k, x0, y0, x1, y1) in enumerate(boxes):
+            k = cv2.dilate(k.astype(np.uint8), np.ones((5, 5), np.uint8)); p = np.dstack([c * a[..., None], a])[y0:y1, x0:x1] * k[y0:y1, x0:x1, None]; p = cv2.resize(p, None, fx=size, fy=size, interpolation=cv2.INTER_AREA); al = np.clip(p[..., 3], 0, 1); save(f'pose_{name}_{i + 1}', p[..., :3] / np.maximum(al, .02)[..., None], al)
+
+
 if __name__ == '__main__':
-    for part in sys.argv[1:] or ['backdrops', 'sprites', 'maps', 'thumbs']: globals()[part]()
+    for part in sys.argv[1:] or ['backdrops', 'sprites', 'people', 'poses', 'maps', 'thumbs']: globals()[part]()

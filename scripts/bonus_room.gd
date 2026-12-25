@@ -57,8 +57,12 @@ var _footer := Node2D.new()
 var _shades := Node2D.new()
 var _pins := Node2D.new()
 var _hero := Node2D.new()
+## Who is to be saved, and what it sits in, if anything.
+var _figure := BonusHero.new()
 var _body: Sprite2D
 var _body_look := ShaderMaterial.new()
+var _alarm := ColorRect.new()
+var _alarm_look := ShaderMaterial.new()
 var _hazard := ShaderMaterial.new()
 var _hazard_front := ShaderMaterial.new()
 var _fall_look := ShaderMaterial.new()
@@ -84,6 +88,9 @@ var _front := 0.0
 var _origin := Vector2.ZERO
 ## Holds the bursts of warm_up until the first try.
 var _warm: Node2D
+## The painted point that _hero turns about.
+var _pivot := Vector2.ZERO
+var _hands: Sprite2D
 
 
 static func words(of_world: String) -> Array:
@@ -146,8 +153,10 @@ func _build_scenery() -> void:
 func _build_gorge() -> void:
 	_pic("gorge_near", Vector2(0, -ABOVE), _scene, _shader(_hazard, "pool", {"lava": _load("lava")}))
 	_scene.add_child(_hero)
-	_actor("balloon", Vector2(378, 790))
+	_vehicle("balloon_shell", Vector2(378, 790))
 	_body_look.set_shader_parameter("soot_from", 0.62)
+	_sit("miner_basket", Vector2(48, 80), [Vector3(48, 47, 11), Vector3(65, 42, 9), Vector3(65, 62, 15)], 7.0)
+	_near_side("balloon_shell", 392.0)
 	_pic("gorge_near", Vector2(0, -ABOVE), _scene, _shader(_hazard_front, "pool", {"lava": _load("lava"), "front": 1.0}))
 	_embers = _rising(Fx.EMBER, 16, Vector2(170, 6))
 	_smoke = _rising(Fx.STEAM, 5, Vector2(150, 8))
@@ -161,7 +170,11 @@ func _build_volcano() -> void:
 	_fall.material = _shader(_fall_look, "fall", {"lava": _load("river")})
 	_scene.add_child(_fall)
 	_scene.add_child(_hero)
-	_actor("cart", Vector2(383, 592))
+	_vehicle("cart_shell", Vector2(383, 592))
+	_sit("miner_cart", Vector2(60, 90), [Vector3(61, 48, 11), Vector3(79, 48, 10), Vector3(70, 67, 16)], 9.0)
+	_figure.threat = Vector2(-1, 0)
+	_near_side("cart_shell", 15.0)
+	_hands = _pic("miner_hands", _place("miner_hands") - _pivot, _hero)
 	_scene.add_child(_ripple)
 	_pic("boat_front", _place("boat_front"), _scene)
 	_embers = _rising(Fx.EMBER, 8, Vector2(20, 6))
@@ -177,15 +190,43 @@ func _build_island() -> void:
 	under.modulate = Color(0.22, 0.10, 0.02, 0.55)
 	under.name = "Shade"
 	_hero.add_child(under)
-	_actor("scout", Vector2(378, 973))
+	_pivot = Vector2(378, 973)
+	_origin = _pivot * S
+	_hero.position = _origin
+	_sit("scout", Vector2(50, 180), [Vector3(65, 44, 12), Vector3(79, 43, 10), Vector3(74, 60, 12)], 74.0, "scout")
+	_figure.threat = Vector2.ZERO
+	_body = _figure.body
 	_scene.add_child(_ripple)
 
 
-## The painted hero hangs in _hero, whose origin is a painted point of it.
-func _actor(art: String, pivot: Vector2) -> void:
+## Everything that moves hangs in _hero, whose origin is a painted point of it.
+func _vehicle(art: String, pivot: Vector2) -> void:
+	_pivot = pivot
 	_origin = pivot * S
 	_hero.position = _origin
 	_body = _pic(art, _place(art) - pivot, _hero, _shader(_body_look, "actor"))
+
+
+## Put the hero where its picture was cut out. foot is the point that stays, in
+## its own pixels, features are eyes and mouth, room is how far it can run.
+func _sit(art: String, foot: Vector2, features: Array, free: float, called := "miner") -> void:
+	_figure.room = free
+	_figure.position = (_place(art) + foot - _pivot) * S
+	_figure.build(called, _load(art), foot, features)
+	_hero.add_child(_figure)
+
+
+## The near side of a basket or cart, once more over whoever sits in it.
+func _near_side(art: String, from: float) -> void:
+	var rim := _pic(art, _place(art) - _pivot + Vector2(0, from), _hero, _body_look)
+	rim.region_enabled = true
+	rim.region_rect = Rect2(0, from, rim.texture.get_width(), rim.texture.get_height() - from)
+
+
+## Set a value on the hero and on what it sits in.
+func _tint(key: String, value: float) -> void:
+	_body_look.set_shader_parameter(key, value)
+	_figure.look.set_shader_parameter(key, value)
 
 
 func _place(art: String) -> Vector2:
@@ -231,6 +272,10 @@ func _build_pins() -> void:
 
 
 func _build_frame() -> void:
+	_alarm.layout_direction = Control.LAYOUT_DIRECTION_LTR
+	_alarm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_alarm.material = _shader(_alarm_look, "alarm", {"tint": Color(0.0, 0.42, 0.80, 0.75) if world == "island" else Color(1.0, 0.22, 0.02, 0.75)})
+	add_child(_alarm)
 	add_child(_header)
 	add_child(_footer)
 	_header.add_child(_soft(Vector2(COLUMN - 2.0, 106), Vector2(640, 190), 0.42))
@@ -308,9 +353,10 @@ func _reset() -> void:
 	_hero.rotation = 0.0
 	_hero.scale = Vector2.ONE
 	_hero.show()
-	_body_look.set_shader_parameter("hidden_from", 5000.0)
-	_body_look.set_shader_parameter("soot", 0.0)
-	_body_look.set_shader_parameter("heat", 0.0)
+	_tint("hidden_from", 5000.0)
+	_tint("soot", 0.0)
+	_tint("heat", 0.0)
+	_figure.reset()
 	_word.hide()
 	_ripple.hide()
 	_buttons.hint.modulate = Color.WHITE
@@ -391,6 +437,7 @@ func _clash(pin: BonusPin, other: BonusPin) -> void:
 	if phase == Phase.RUNNING or phase == Phase.LOOKING:
 		_owed += PENALTY
 		_jolt = 1.0
+		_figure.startle()
 		_flash(_speed_left)
 	Fx.sparks(_scene, pin.home() + pin.pull_direction() * (minf(pin.room, 72.0) + 26.0), Vector2(4, 4), 14, 0.05, 0.8)
 
@@ -427,6 +474,7 @@ func _flash(item: Label) -> void:
 
 func _win() -> void:
 	phase = Phase.WON
+	_figure.rejoice()
 	var left := 1.0 - danger
 	_buttons.hint.modulate = Color(1, 1, 1, 0.45)
 	for pin: BonusPin in pins:
@@ -462,17 +510,16 @@ func _run_to_the_boat() -> void:
 	var to := Vector2(520, 262) * S
 	var tween := create_tween()
 	tween.tween_method(func(t: float) -> void:
-		_hero.position = from.lerp(to, t) - Vector2(0, absf(sin(t * PI * 7.0)) * 34.0)
-		_hero.rotation = sin(t * PI * 7.0) * 0.07
+		_hero.position = from.lerp(to, t) - Vector2(0, absf(sin(t * PI * 7.0)) * 16.0)
 		_hero.scale = Vector2.ONE * lerpf(1.0, 0.74, t), 0.0, 1.0, 1.35)
 	await tween.finished
-	_hero.rotation = 0.0
 	_hero.get_node("Shade").hide()
 	Fx.spray(_scene, Vector2(480, 318) * S, Vector2(90, 6), 24, 0.7)
 
 
 func _lose() -> void:
 	phase = Phase.LOST
+	_figure.give_up()
 	_buttons.hint.modulate = Color(1, 1, 1, 0.45)
 	for pin: BonusPin in pins:
 		if not pin.pulled:
@@ -529,6 +576,10 @@ func _process(delta: float) -> void:
 	_scene.position = _scene_at + shake * _scale
 	if danger > 0.70 and phase == Phase.RUNNING:
 		_buttons.hint.scale = Vector2.ONE * S * (1.0 + 0.04 * sin(_time * 9.0))
+	if phase == Phase.RUNNING:
+		_figure.fear(danger)
+	var glow := smoothstep(0.50, 1.0, danger) * float(phase == Phase.RUNNING)
+	_alarm_look.set_shader_parameter("level", glow * (0.62 if Fx.calm else 0.55 + 0.45 * sin(_time * lerpf(4.0, 11.0, glow))))
 	match world:
 		"gorge":
 			_move_balloon(delta)
@@ -555,7 +606,12 @@ func _move_balloon(delta: float) -> void:
 		_at += delta * 26.0 * (1.0 - _beaten)
 	var calm := 1.0 - 0.6 * smoothstep(0.7, 1.0, danger)
 	_hero.position = _origin + Vector2(sin(_time * 1.1) * 5.0, _at + sin(_time * 1.7) * 4.0)
-	_hero.rotation = sin(_time * 1.3) * 0.012 * calm + sin(_time * 21.0) * 0.006 * smoothstep(0.7, 1.0, danger) * float(phase == Phase.RUNNING)
+	_hero.rotation = sin(_time * 1.3) * 0.012 * calm + sin(_time * 5.2) * 0.012 * _panic()
+
+
+## How much the hero rocks what it sits in, 0 to 1.
+func _panic() -> float:
+	return clampf((_figure.stage - 2) / 3.0, 0.0, 1.0) * float(phase == Phase.RUNNING) * (0.2 if Fx.calm else 1.0)
 
 
 func _clears(centre: Vector2) -> bool:
@@ -600,10 +656,10 @@ func _move_cart(delta: float) -> void:
 	_tilt = lerpf(_tilt, 0.0 if _afloat else lean, 1.0 - exp(-delta * 9.0))
 	var bob := sin(_time * 2.1) * 5.0 if _afloat else 0.0
 	_hero.position = _origin + Vector2(0, _at + bob)
-	_hero.rotation = _tilt + (sin(_time * 1.6) * 0.025 if _afloat else 0.0)
+	_hero.rotation = _tilt + sin(_time * 17.0) * 0.014 * _panic() + (sin(_time * 1.6) * 0.025 if _afloat else 0.0)
 	if _afloat or _at > 420.0:
 		# Painted rows of the cart that are under water, from its own top.
-		_body_look.set_shader_parameter("hidden_from", (WATER - _hero.position.y) / S + _origin.y / S - _place_of_body.y)
+		_tint("hidden_from", (WATER - _hero.position.y) / S + _origin.y / S - _place_of_body.y)
 
 
 ## Where the cart stands on a pin, as its travel and its lean. A pin under its
@@ -628,14 +684,16 @@ func _rest_on(pin: BonusPin) -> Vector2:
 func _move_scout() -> void:
 	if phase == Phase.WON:
 		return
-	var fear := smoothstep(0.55, 1.0, danger) * float(phase == Phase.RUNNING)
-	_hero.position = _origin + Vector2(sin(_time * 24.0) * 1.6 * fear, -absf(sin(_time * 6.0)) * 7.0 * fear)
-	_hero.scale = Vector2(1.0, 1.0 + sin(_time * 2.2) * 0.008)
+	_hero.position = _origin
+	# The dry sand gets smaller, and so does the way to run.
+	_figure.room = lerpf(74.0, 12.0, smoothstep(0.30, 0.86, danger))
+	_hero.get_node("Shade").position.x = _figure.aside() - 4.0
 	if phase == Phase.LOST:
 		# Up to the belt in the sea, which carries her.
 		_hero.position.y += 26.0 * _beaten + sin(_time * 2.4) * 5.0
-		_body_look.set_shader_parameter("hidden_from", lerpf(190.0, 112.0, _beaten))
-		_ripple.position = _origin + Vector2(-6, (112.0 - 180.0) * S + 30.0)
+		var tall := float(_figure.body.texture.get_height())
+		_tint("hidden_from", tall * lerpf(1.01, 0.60, _beaten))
+		_ripple.position = _origin + Vector2(-6, -55.0)
 		_ripple.modulate.a = _beaten
 		_ripple.show()
 
@@ -655,8 +713,8 @@ func _show_danger() -> void:
 			_hazard_front.set_shader_parameter("level", level)
 			_embers.position = Vector2(378, level + 40.0) * S
 			_smoke.position = Vector2(378, level + 30.0) * S
-			_body_look.set_shader_parameter("heat", 0.9 * smoothstep(0.35, 1.0, danger) * float(phase != Phase.WON))
-			_body_look.set_shader_parameter("soot", _beaten)
+			_tint("heat", 0.9 * smoothstep(0.35, 1.0, danger) * float(phase != Phase.WON))
+			_tint("soot", _beaten)
 		"volcano":
 			var rim := 454.0 + _at / S + 14.0
 			var drop := maxf(rim - 497.0, 0.0)
@@ -679,8 +737,8 @@ func _show_danger() -> void:
 			_smoke.position = head * S
 			_embers.emitting = danger > 0.8
 			_smoke.emitting = danger > 0.8
-			_body_look.set_shader_parameter("heat", 0.8 * smoothstep(0.7, 1.0, danger) * float(phase != Phase.WON))
-			_body_look.set_shader_parameter("soot", _beaten)
+			_tint("heat", 0.8 * smoothstep(0.7, 1.0, danger) * float(phase != Phase.WON))
+			_tint("soot", _beaten)
 		"island":
 			_hazard.set_shader_parameter("level", lerpf(0.17, 0.985, pow(danger, 1.4)) + 0.35 * _beaten)
 
@@ -709,13 +767,14 @@ func fit(view: Vector2, art_scale: float, safe_top: float) -> void:
 	_header.position = Vector2((view.x - 941.0 * art_scale) * 0.5, safe_top)
 	_footer.scale = Vector2.ONE * art_scale
 	_footer.position = Vector2(view.x * 0.5, view.y - 92.0 * art_scale)
+	_alarm.size = view
 	_word.scale = Vector2.ONE * art_scale
 	_word.position = Vector2(view.x * 0.5, _scene_at.y + _word_row() * _scale) - _word.pivot_offset
 	for pin: BonusPin in pins:
 		var look: ShaderMaterial = pin.shadow.material
 		look.set_shader_parameter("origin", _scene_at)
 		look.set_shader_parameter("unit", _scale)
-	_place_of_body = _body.position / S + _origin / S
+	_place_of_body = _body.position / S + _pivot
 
 
 func to_scene(at: Vector2) -> Vector2:
@@ -750,6 +809,7 @@ func press(button: String, down: bool) -> void:
 
 ## Draw everything once behind the shade, so that nothing is compiled in view.
 func warm_up() -> void:
+	_figure._say("!", 9.0)
 	_pins.show()
 	_shades.show()
 	_ripple.show()
