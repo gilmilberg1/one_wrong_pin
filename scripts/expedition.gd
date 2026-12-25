@@ -14,6 +14,7 @@ extends RefCounted
 ## Practice and the fox rescue live in `aside` and cannot touch `run`.
 
 const Rules := preload("res://logic/expedition_rules.gd")
+const BonusRules := preload("res://logic/bonus_rules.gd")
 const BALANCE := preload("res://logic/balance.tres")
 const ROOMS := 5
 const TRIPS := 4
@@ -45,6 +46,7 @@ func open() -> void:
 	elif data.run.status == "won":
 		# The app may have died between this snapshot and the older file.
 		_tell_progress(data.run)
+	data.bonus = _sound_bonus(data.get("bonus"))
 
 
 ## --- Reading ------------------------------------------------------------------
@@ -107,8 +109,28 @@ func hint_price() -> int:
 	return mini(data.run.pouch, BALANCE.clue if place().hint == 0 else BALANCE.reveal)
 
 
+## Gold from the bonus rooms. It counts for the finishes, never for a haul.
+func bonus_gold() -> int:
+	return data.bonus.won.values().reduce(func(sum: int, gold: int) -> int: return sum + gold, 0)
+
+
+## Gold that a bonus room has paid, 0 while it was never won.
+func bonus_won(id: int) -> int:
+	return data.bonus.won.get(str(id), 0)
+
+
+## The bonus room that comes before the next level, or 0. It is offered once
+## after its level in every trip, until it has been won.
+func bonus_due() -> int:
+	var run: Dictionary = data.run
+	var id := BonusRules.after(run.seat)
+	if id == 0 or mode() != "scored" or run.status != "won" or bonus_won(id) > 0 or data.bonus.left == _bonus_stamp():
+		return 0
+	return id
+
+
 func is_unlocked(finish: String) -> bool:
-	return vault() >= BALANCE.finish_at[FINISHES.find(finish)]
+	return vault() + bonus_gold() >= BALANCE.finish_at[FINISHES.find(finish)]
 
 
 func wears(finish: String) -> bool:
@@ -289,6 +311,41 @@ func wear(finish: String, on: bool) -> bool:
 	return _commit(draft)
 
 
+## --- Bonus rooms --------------------------------------------------------------
+
+## A bonus room was won. Only the first win pays, and it is paid at once.
+func win_bonus(id: int, gold: int) -> bool:
+	if bonus_won(id) > 0:
+		return true
+	var draft := data.duplicate(true)
+	draft.bonus.won[str(id)] = maxi(gold, 1)
+	return _commit(draft)
+
+
+## Go on without it, whether it was tried or not. It costs nothing.
+func leave_bonus() -> bool:
+	var draft := data.duplicate(true)
+	draft.bonus.left = _bonus_stamp()
+	return _commit(draft)
+
+
+func _bonus_stamp() -> String:
+	return "%d-%d" % [data.run.id, data.run.seat]
+
+
+## The part of the save that the bonus rooms use. Saves from before 0.20.0 have none.
+static func _sound_bonus(saved: Variant) -> Dictionary:
+	var sound := {"won": {}, "left": ""}
+	if saved is Dictionary and saved.get("won") is Dictionary:
+		for id in range(1, BonusRules.rooms().size() + 1):
+			var gold: Variant = saved.won.get(str(id))
+			if gold is int and gold > 0:
+				sound.won[str(id)] = mini(gold, BALANCE.bonus_win + BALANCE.bonus_speed)
+		if saved.get("left") is String:
+			sound.left = saved.left
+	return sound
+
+
 ## Write the same truth again, after the storage had been full.
 func save_again() -> bool:
 	return _commit(data.duplicate(true))
@@ -413,7 +470,7 @@ func _tell_progress(here: Dictionary) -> void:
 func _carry_over() -> Dictionary:
 	var fresh := {
 		"last_id": 0, "stars": {}, "before": {}, "finds": {}, "hauls": [0, 0, 0, 0], "shelter": false, "reunion": false,
-		"plain": [], "aside": {},
+		"plain": [], "aside": {}, "bonus": _sound_bonus(null),
 	}
 	for id in Campaign.ORDER:
 		if Progress.best(id) > 0:
@@ -434,6 +491,7 @@ func _mend(saved: Dictionary) -> Dictionary:
 			sound[name] = saved[name]
 	if sound.hauls.size() != TRIPS:
 		sound.hauls = [0, 0, 0, 0]
+	sound.bonus = _sound_bonus(saved.get("bonus"))
 	var run: Variant = saved.get("run")
 	if run is Dictionary and _has(run, ["trip", "seat", "pouch"]) and Campaign.is_playable(run.seat) and run.trip == (run.seat - 1) / ROOMS:
 		sound.run = _trip(sound, run.trip, run.seat)

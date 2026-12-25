@@ -13,4 +13,6 @@ reveal = 5
 survival = 15
 relic = 5
 third_star = 5
+bonus_win = 50
+bonus_speed = 25
 finish_at = Array[int]([100, 250, 400, 550, 600])

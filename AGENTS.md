@@ -1,5 +1,20 @@
 # One Wrong Pin · Agent handoff
 
+## Bonus rooms, built in 0.20.0
+
+Eight fast rooms in daylight, asked for by the owner on Dec 25. Lava or the sea moves towards the hero, slim pins at many angles block each other, and the right order saves him. Three worlds: the gorge with a balloon (rooms 1, 4, 8), the volcano with a cart (2, 5, 7), the island with a boat (3, 6). They follow campaign positions 3, 5, 8, 10, 13, 15, 18 and 20. All eight are also open from the start under **BONUS ROOMS** on the pause screen.
+
+- **The art is the owner's.** `references/bonus/` holds his three paintings and the same three without pins, heroes and buttons. `tools/bonus/paint.py` cuts everything in `art/bonus/` out of them: the empty ones become backdrops, continued above and below for tall phones, and what differs between a pair becomes a sprite. Never replace these pictures with modelled or code-drawn scenery.
+- **Sizes:** the paintings are 756 x 1344, a board is 941 units wide, so one painted pixel is 1.2447 units. Backdrops have 230 more rows above and 270 below. The shaders in `shaders/bonus/` count in painted pixels, everything else in units.
+- **Rule:** a ring slides out along its own rod until it has left the board. Any pin in that strip blocks it. `logic/bonus_rules.gd` computes it, `logic/check_bonus.gd` measures it again by walking and proves that every room can be won from every position, that hints are right, that rings are 48 dp apart, that no two pins cross and that no two rooms hold the same jam. The layouts in `logic/bonus.json` come from the search in `tools/bonus/jams.py`. Pin feet of the gorge must sit on the cliffs, `gorge_edges.json`.
+- **Screen:** `scripts/bonus_room.gd`, opened, asked and paid by `Main` (section Bonus rooms). The board waits behind it with its processing disabled. `scripts/bonus_pin.gd` is the slim pin with its shadow, `scripts/bonus_page.gd` the list on the pause screen.
+- **Clock:** 22 to 28 seconds after a look of 1.3 seconds. A blocked pull or a hint takes 2 more. The left plate shows the speed gold that is left, so it is the clock in numbers. A pause hides the pins. One frame counts for 0.12 seconds at most.
+- **Danger:** `pool.gdshader` raises the painted lava between the cliffs, `river.gdshader` and `fall.gdshader` lead it over the meadow and the ledge onto the cart, `tide.gdshader` floods the island by an arrival map. Red of a map is the time, green what is masked, so these pictures must stay lossless.
+- **Prize:** 50 gold and up to 25 for speed, `logic/balance.tres`. Only the first win pays. It is kept apart in the snapshot as `bonus`, counts for the finishes of the vault and never for a haul. A loss costs nothing. On the way there are two tries, from the list as many as one likes. Saves without that part are complete.
+- **Tests:** `logic/check_bonus.gd` and `tests/check_bonus_play.gd` (every room won and blocked, lost, second try, pause, gestures, the offer on the way, a phone that dies, old and damaged saves, full storage) passed at 60, 10 and 6 frames a second. The campaign and session suites switch the offer on the way off with `BonusRoom.offered`.
+- **To look at a room:** `tools/record.gd -- bonus:5 sheet:play way:3 wait:4 shot:/tmp/a.png`.
+- **Weak:** the heroes are single painted poses that bob, tilt and hop. Nobody has played these rooms on a phone, so the times are a first guess.
+
 ## Expeditions, built in 0.19.0
 
 Read [the development brief](docs/campaign/expeditions.md), [the 20 room contracts](docs/campaign/expedition-rooms.md) and [the proposed acceptance cases](docs/campaign/expedition-cases.json). All five systems are built in 0.19.0, in all twenty rooms. The notes here say how. Old saves and all original rescue outcomes are kept.
@@ -42,7 +57,7 @@ Read [the development brief](docs/campaign/expeditions.md), [the 20 room contrac
 
 ## Status
 
-**The whole campaign, levels 1 to 20, is playable in one session**, version 0.19.0. The last playable position is 20, board 120, and it leads to the completion view. The plan is [docs/campaign/README.md](docs/campaign/README.md) with [acceptance.json](docs/campaign/acceptance.json). It supersedes every older level number in this file. All four work orders of the plan are built.
+**The whole campaign, levels 1 to 20, is playable in one session**, version 0.20.0. The last playable position is 20, board 120, and it leads to the completion view. The plan is [docs/campaign/README.md](docs/campaign/README.md) with [acceptance.json](docs/campaign/acceptance.json). It supersedes every older level number in this file. All four work orders of the plan are built.
 
 - **Position and board ID are two things.** `scripts/campaign.gd` holds the order. The HUD, the picker and Next use the position, 1 to 20. Rules, `pins.json`, scenes, art folders and `best_pulls` use the board ID, which never changes. To add a board: rules, pin coordinates, a scene, its line in `Campaign.SCENES`, its loss words in `Hud.LOSS_TEXT`.
 - **Entry points:** `scenes/main.tscn` starts the game. `scripts/main.gd` fits the layers, routes fingers and swaps boards. Set `Main.start_board` to open one board directly. `scripts/board.gd` is the base for every level: state, lock, hint, clock. `scripts/cave_board.gd` adds what the campaign boards share: lamp, chest light, lifted gate, the look back, the coins, the tossed helmet, thrown arcs and splashes. `scripts/level_*.gd` hold only choreography. The crocodile board still extends `Board` directly and was not changed.
@@ -77,6 +92,8 @@ Read [the development brief](docs/campaign/expeditions.md), [the 20 room contrac
 
 ~~~sh
 godot --headless --path . --script logic/check_rules.gd
+godot --headless --path . --script logic/check_bonus.gd
+godot --headless --fixed-fps 60 --language he --path . --script tests/check_bonus_play.gd
 godot --headless --path . --script tests/check_board.gd
 godot --headless --fixed-fps 60 --language he --path . --script tests/check_play.gd
 godot --headless --fixed-fps 60 --language he --path . --script tests/check_campaign.gd
@@ -87,7 +104,7 @@ godot --headless --fixed-fps 60 --language he --path . --script tests/check_exp_
 godot --headless --fixed-fps 60 --path . --script tests/check_routes.gd
 ~~~
 
-0 failures in every suite for 0.19.0, the play suite in English and Hebrew, the input suite at 60 and 10 frames a second. `check_routes.gd` (every new and old ring from every position, with and without the fox) and `check_campaign.gd -- each:ID` (every original ring from every position, by touch) passed for all twenty boards at 6, 9 and 60 frames a second, the routes also at 10.
+0 failures in every suite for 0.19.0, the play suite in English and Hebrew, the input suite at 60 and 10 frames a second. For 0.20.0 all suites passed again at 60 frames a second, without the `each` and `every` runs. `check_routes.gd` (every new and old ring from every position, with and without the fox) and `check_campaign.gd -- each:ID` (every original ring from every position, by touch) passed for all twenty boards at 6, 9 and 60 frames a second, the routes also at 10.
 
 - The 23 new rings: the closest two that can be used together are 49.0 dp apart, `mill` and `wash` of board 110. `check_board.gd` checks all pairs.
 
@@ -106,7 +123,7 @@ The miner exists in one crouched pose, so his legs and body stay crouched when h
 
 ### Next
 
-A round on a real phone: speed, the new pull with its notch, and the tap targets of rooms 10, 19 and 20, which are the most crowded. The numbers of `logic/balance.tres` were only checked by rule, nobody has played for gold yet. Then watch new players as the brief asks in its acceptance plan. The APK is 49.5 MB.
+A round on a real phone: speed, the new pull with its notch, and the tap targets of rooms 10, 19 and 20, which are the most crowded. The numbers of `logic/balance.tres` were only checked by rule, nobody has played for gold yet. Then watch new players as the brief asks in its acceptance plan. The APK is 51.5 MB.
 
 ## First milestone, kept for reference
 

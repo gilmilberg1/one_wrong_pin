@@ -22,6 +22,8 @@ func check(ok: bool, message: String) -> void:
 
 
 func _initialize() -> void:
+	# The bonus rooms on the way have a suite of their own, check_bonus_play.gd.
+	BonusRoom.offered = false
 	_run()
 
 

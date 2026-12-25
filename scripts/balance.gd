@@ -13,5 +13,8 @@ extends Resource
 @export var survival := 15
 @export var relic := 5
 @export var third_star := 5
+## A bonus room: gold for the rescue, and the most that speed can add.
+@export var bonus_win := 50
+@export var bonus_speed := 25
 ## Vault totals that unlock a finish, in the order of Expedition.FINISHES.
 @export var finish_at: Array[int] = [100, 250, 400, 550, 600]

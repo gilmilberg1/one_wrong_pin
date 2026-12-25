@@ -47,6 +47,12 @@ var _details := Ui.label("", 31, Ui.CREAM, HORIZONTAL_ALIGNMENT_CENTER, 900.0)
 ## Turns the vault over to the small print and back. It always shows the speed.
 var _more := Ui.Pill.new("", Vector2(420.0, 84.0), 29)
 var _speed := ""
+## The door to the bonus rooms, and the page behind it.
+var _bonuses := Ui.Pill.new("BONUS ROOMS", Vector2(420.0, 84.0), 29)
+var _page := BonusPage.new()
+var _heading: Label
+## What was visible before the page covered it.
+var _covered := {}
 
 
 func _ready() -> void:
@@ -55,7 +61,7 @@ func _ready() -> void:
 	_resume.add_child(Ui.picture(BLANK, Vector2.ZERO, 0.86))
 	_resume.add_child(Ui.picture(PLAY, Vector2(3, 0), 1.05))
 	add_child(_resume)
-	_say("PAUSED", 58, Ui.CREAM, HORIZONTAL_ALIGNMENT_LEFT, Vector2(-290, 58))
+	_heading = _say("PAUSED", 58, Ui.CREAM, HORIZONTAL_ALIGNMENT_LEFT, Vector2(-290, 58))
 	_back.name = "Back"
 	_back.position = Vector2(246.0, 60.0)
 	_back.lit = true
@@ -78,8 +84,15 @@ func _ready() -> void:
 	_details.position = Vector2(-450.0, VAULT_ROW - 66.0)
 	add_child(_details)
 	_more.name = "Details"
-	_more.position = Vector2(0.0, VAULT_ROW + 330.0)
+	_more.position = Vector2(222.0, VAULT_ROW + 330.0)
 	add_child(_more)
+	_bonuses.name = "Bonuses"
+	_bonuses.position = Vector2(-222.0, VAULT_ROW + 330.0)
+	_bonuses.lit = true
+	add_child(_bonuses)
+	_page.name = "Page"
+	_page.hide()
+	add_child(_page)
 	show_details(false)
 
 
@@ -154,7 +167,8 @@ func refresh(trip: Expedition, shown: int) -> void:
 	for i in picks.size():
 		_dress(picks[i], i + 1)
 	var vault := trip.vault()
-	_vault.text = "VAULT %d OF 600" % vault
+	_vault.text = "VAULT %d OF 600" % vault + ("  +%d BONUS" % trip.bonus_gold() if trip.bonus_gold() > 0 else "")
+	_page.refresh(trip)
 	_next.text = ""
 	for id: String in Expedition.FINISHES:
 		var need: int = Expedition.BALANCE.finish_at[Expedition.FINISHES.find(id)]
@@ -205,6 +219,23 @@ func show_details(on: bool) -> void:
 		_finishes[id].visible = not on
 
 
+## Turn the whole screen over to the bonus rooms, or back.
+func show_bonus(on: bool) -> void:
+	if on == _page.visible:
+		return
+	_heading.text = "BONUS ROOMS" if on else "PAUSED"
+	if on:
+		for item: CanvasItem in get_children():
+			if item not in [_resume, _heading, _page]:
+				_covered[item] = item.visible
+				item.hide()
+	else:
+		for item: CanvasItem in _covered:
+			item.visible = _covered[item]
+		_covered.clear()
+	_page.visible = on
+
+
 ## Name of the button under a point, or an empty string. reach is the smallest
 ## half size of a target in screen pixels.
 func button_at(point: Vector2, reach: float) -> String:
@@ -213,6 +244,10 @@ func button_at(point: Vector2, reach: float) -> String:
 	var room := reach / unit
 	if at.distance_to(_resume.position) < maxf(66.0, room):
 		return "pause"
+	if _page.visible:
+		return _page.button_at(at, room)
+	if _bonuses.holds(at, room):
+		return "bonuses"
 	if _back.holds(at, room):
 		return "back"
 	for i in picks.size():
@@ -242,6 +277,10 @@ func target(button: String) -> Node2D:
 			return _back
 		"details":
 			return _more
+		"bonuses":
+			return _page.back if _page.visible else _bonuses
+		"bonus":
+			return _page.cards[int(id) - 1]
 		"level":
 			return picks[int(id) - 1]
 		"trip":

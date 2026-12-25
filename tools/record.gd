@@ -7,6 +7,7 @@ extends SceneTree
 ## along, a pin ID taps its ring, drag:ID drags it, hint, pause, restart, next,
 ## tap:NODE presses any button by its path under the game node, sheet:ID answers a
 ## question, wait:SECONDS, shot:PATH, hold:ID:DP and drop, fast:FACTOR, option:NAME,
+## bonus:N opens a bonus room, way:N pulls its next N good pins, try:ID any of them,
 ## gold:N fills the pouch, vault:N the vault, finds:N, finale opens the last view. "done" anywhere starts from a save with
 ## a best run on every board.
 
@@ -47,6 +48,22 @@ func _run() -> void:
 				await _wait(1.5)
 			"wait":
 				await _wait(float(parts[1]))
+			"bonus":
+				if not main.get_tree().paused:
+					await _tap(_button("pause"))
+					await _wait(0.4)
+				main._hud.menu.show_bonus(true)
+				await main.open_bonus(int(parts[1]), true)
+				await _wait(0.3)
+			"try":
+				await _tap(_ring(parts[1]))
+				await _wait(0.5)
+			"way":
+				for k in int(parts[1]) if parts.size() > 1 else 20:
+					var next: String = BonusRoom.Rules.hint(main._bonus.id, main._bonus.out)
+					if next == "": break
+					await _tap(_ring(next))
+					await _wait(0.55)
 			"hint", "pause", "restart":
 				await _tap(_button(parts[0]))
 				await _wait(1.6)
@@ -126,6 +143,11 @@ func _wait(seconds: float) -> void:
 
 func _screen(point: Vector2) -> Vector2:
 	return root.get_screen_transform() * (main.board.get_global_transform() * point)
+
+
+## Middle of a ring in the open bonus room, on the screen.
+func _ring(id: String) -> Vector2:
+	return root.get_screen_transform() * (main._bonus._scene_at + main._bonus._pin(id).home() * main._bonus.unit())
 
 
 func _button(id: String) -> Vector2:

@@ -43,6 +43,11 @@ var _board_at := Vector2.ZERO
 var _changing := false
 ## The last screen while it is open.
 var _finale: Finale
+## A bonus room while it is open, and whether it was opened from the pause screen.
+var _bonus: BonusRoom
+var _bonus_picked := false
+## Tries of the bonus room so far. On the way there are two.
+var _bonus_tries := 0
 var _speed := PackedFloat32Array()
 var _last_frame := 0
 var _sheet := Sheet.new()
@@ -110,6 +115,7 @@ func _travel() -> void:
 	await tween.finished
 	set_paused(false)
 	_close_finale()
+	_close_bonus()
 	_open()
 
 
@@ -158,6 +164,7 @@ func show_finale() -> void:
 	var tween := create_tween()
 	tween.tween_property(_shade, "color:a", 1.0, 0.30)
 	await tween.finished
+	_close_bonus()
 	_finale = (load(FINALE) as PackedScene).instantiate()
 	_finale.trip = trip
 	add_child(_finale)
@@ -179,6 +186,140 @@ func _close_finale() -> void:
 	_finale = null
 	for layer: CanvasItem in [$Backdrop, _stage, $Foreground, _hud]:
 		layer.show()
+
+
+## --- Bonus rooms --------------------------------------------------------------
+
+## Open a bonus room, on the way after a level, or picked on the pause screen. The
+## board waits behind it exactly as it is.
+func open_bonus(id: int, picked := false) -> void:
+	if _changing:
+		return
+	_changing = true
+	_let_go()
+	_sheet.hide()
+	var tween := create_tween()
+	tween.tween_property(_shade, "color:a", 1.0, 0.16)
+	await tween.finished
+	set_paused(false)
+	_close_bonus()
+	_bonus_picked = picked
+	_bonus_tries = 1
+	_bonus = BonusRoom.new()
+	_bonus.id = id
+	add_child(_bonus)
+	_stage.process_mode = Node.PROCESS_MODE_DISABLED
+	for layer: CanvasItem in [$Backdrop, _stage, $Foreground, _hud]:
+		layer.hide()
+	_bonus.won.connect(_bonus_won)
+	_bonus.lost.connect(_bonus_lost)
+	_fit()
+	_bonus.warm_up()
+	for i in 4:
+		await get_tree().process_frame
+	_bonus.again()
+	_bonus.show_restart(true)
+	await get_tree().process_frame
+	_changing = false
+	create_tween().tween_property(_shade, "color:a", 0.0, 0.25)
+	var words := BonusRoom.words(_bonus.world)
+	_ask(words[0], words[1], [["play", "PLAY", true], ["leave", "BACK" if picked else "SKIP", false]], {"play": _bonus.start, "leave": _leave_bonus}, "NO PIN CAN SLIDE PAST ANOTHER")
+
+
+func _close_bonus() -> void:
+	if _bonus == null:
+		return
+	_bonus.free()
+	_bonus = null
+	_stage.process_mode = Node.PROCESS_MODE_PAUSABLE
+	for layer: CanvasItem in [$Backdrop, _stage, $Foreground, _hud]:
+		layer.show()
+
+
+## On with the trip, or back to the page it was picked from.
+func _leave_bonus() -> void:
+	if _changing:
+		return
+	get_tree().paused = false
+	if not _bonus_picked:
+		if trip.bonus_due() > 0 and not trip.leave_bonus():
+			_ask_to_save(_leave_bonus)
+			return
+		_advance()
+		return
+	_changing = true
+	_let_go()
+	var tween := create_tween()
+	tween.tween_property(_shade, "color:a", 1.0, 0.16)
+	await tween.finished
+	_close_bonus()
+	set_paused(true)
+	_hud.menu.show_bonus(true)
+	_changing = false
+	create_tween().tween_property(_shade, "color:a", 0.0, 0.22)
+
+
+func _bonus_again() -> void:
+	if _changing or not _may_try():
+		return
+	_changing = true
+	_let_go()
+	get_tree().paused = false
+	var tween := create_tween()
+	tween.tween_property(_shade, "color:a", 1.0, 0.10)
+	await tween.finished
+	_bonus_tries += 1
+	_bonus.again()
+	_bonus.show_restart(_may_try())
+	_changing = false
+	create_tween().tween_property(_shade, "color:a", 0.0, 0.20)
+	_bonus.start()
+
+
+func _may_try() -> bool:
+	return _bonus_picked or _bonus_tries < 2
+
+
+func _bonus_won(left: float) -> void:
+	var id := _bonus.id
+	var prize := BonusRoom.Rules.prize(Expedition.BALANCE, left)
+	var fresh := trip.bonus_won(id) == 0
+	var before: Array = Expedition.FINISHES.filter(trip.is_unlocked)
+	if not trip.win_bonus(id, prize.gold):
+		_ask_to_save(_bonus_won.bind(left))
+		return
+	apply_finishes()
+	var news := ""
+	for finish: String in Expedition.FINISHES:
+		if trip.is_unlocked(finish) and finish not in before:
+			news = "NEW: " + PauseMenu.FINISH_NAMES[finish]
+	var title := "+%d GOLD" % prize.gold if fresh else "RESCUED AGAIN"
+	var line := "%d FOR THE RESCUE  ·  %d FOR SPEED" % [prize.win, prize.speed] if fresh else "THE PRIZE IS IN YOUR VAULT ALREADY"
+	var next := id % BonusRoom.Rules.rooms().size() + 1
+	var buttons := [["next", "NEXT ROOM", true], ["leave", "BACK", false]] if _bonus_picked else [["leave", "GO ON", true]]
+	_ask(title, line, buttons, {"next": open_bonus.bind(next, true), "leave": _leave_bonus}, news if news != "" else ("SAFE IN YOUR VAULT" if fresh else ""))
+
+
+func _bonus_lost() -> void:
+	var buttons := [["leave", "BACK" if _bonus_picked else "GO ON", not _may_try()]]
+	if _may_try():
+		buttons.push_front(["again", "TRY AGAIN", true])
+	_ask("NOTHING IS LOST", "YOUR GOLD AND YOUR STARS ARE SAFE", buttons, {"again": _bonus_again, "leave": _leave_bonus}, "" if _bonus_picked else ("ONE MORE TRY" if _may_try() else "IT WAITS UNDER BONUS ROOMS"))
+
+
+## The pins go out of sight, so that a pause is no time to think.
+func _pause_bonus() -> void:
+	if _changing or not _bonus.can_touch():
+		return
+	_let_go()
+	_bonus.conceal(true)
+	get_tree().paused = true
+	_ask("PAUSED", "THE CLOCK STANDS STILL", [["resume", "RESUME", true], ["leave", "LEAVE", false]], {
+		"resume": func() -> void:
+			get_tree().paused = false
+			_bonus.conceal(false),
+		"leave": _leave_bonus,
+	})
 
 
 ## Read the player's settings again after one changed.
@@ -220,13 +361,15 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		_let_go()
 	# A call or a trip to the home screen should never cost the player anything.
-	if what == NOTIFICATION_APPLICATION_PAUSED and board != null and not _changing and _finale == null and board.state.status == "playing":
+	if what == NOTIFICATION_APPLICATION_PAUSED and _bonus != null:
+		_pause_bonus()
+	elif what == NOTIFICATION_APPLICATION_PAUSED and board != null and not _changing and _finale == null and board.state.status == "playing":
 		set_paused(true)
 
 
 ## The first two rooms teach. Their next ring asks for attention by itself, free.
 func _tutor(delta: float) -> void:
-	if board == null or _changing or _finale != null or _sheet.visible or board.busy or _touch.is_active() or board.state.status != "playing":
+	if board == null or _changing or _finale != null or _bonus != null or _sheet.visible or board.busy or _touch.is_active() or board.state.status != "playing":
 		_idle = 0.0
 		return
 	_idle += delta
@@ -324,6 +467,7 @@ func _let_go() -> void:
 
 func set_paused(on: bool) -> void:
 	_let_go()
+	_hud.menu.show_bonus(false)
 	if on:
 		_hud.menu.refresh(trip, position_in_campaign)
 		_hud.set_details(_small_print(), _speed_report().get_slice(" ·", 0))
@@ -363,6 +507,8 @@ func _show_outcome(settled: bool) -> void:
 	else:
 		if trip.data.run.banked and trip.mode() == "scored":
 			closing = "NEXT: " + Expedition.TRIP_NAMES[trip.data.run.trip + 1]
+		if BonusRoom.offered and trip.bonus_due() > 0:
+			closing = "NEXT: BONUS ROOM"
 		ResourceLoader.load_threaded_request(Campaign.SCENES[Campaign.board_at(here.seat + 1)])
 	_hud.show_win(here.pulls.size(), Progress.best(board.level), receipt, trip, closing, _fox_waits())
 	# A rod that nobody needs any more steps back behind the words.
@@ -402,11 +548,13 @@ func _answer(id: String) -> void:
 
 
 ## Nothing was charged and nothing was pulled. The same truth is written again.
-func _ask_to_save() -> void:
+func _ask_to_save(then := Callable()) -> void:
 	_ask("THIS COULD NOT BE SAVED", "NOTHING WAS COUNTED. FREE SOME SPACE ON THE PHONE", [["again", "TRY AGAIN", true], ["no", "CLOSE", false]], {
 		"again": func() -> void:
 			if not trip.save_again():
-				_ask_to_save(),
+				_ask_to_save(then)
+			elif then.is_valid():
+				then.call(),
 	})
 
 
@@ -537,6 +685,9 @@ func _finger(at: Vector2, down: bool, finger: int) -> void:
 			_button = button
 			_button_finger = finger
 			_give(button, true)
+		elif _bonus != null:
+			if button == "" and not get_tree().paused and _bonus.can_touch():
+				_touch.press(_bonus.pins, _to_board(at), _units_per_dp(), finger)
 		elif button == "" and _finale == null and not get_tree().paused and not board.busy and board.state.status == "playing":
 			_touch.press(board.pins, _to_board(at), _units_per_dp(), finger)
 			_show_gesture()
@@ -555,13 +706,19 @@ func _finger(at: Vector2, down: bool, finger: int) -> void:
 
 func _button_at(at: Vector2) -> String:
 	if _sheet.visible:
-		return "sheet:" + _sheet.button_at(at, Hud.MIN_TOUCH_DP * 0.5 * _pixels_per_dp())
+		var id := _sheet.button_at(at, Hud.MIN_TOUCH_DP * 0.5 * _pixels_per_dp())
+		# A tap beside a question in a bonus room must not start or end anything.
+		return "sheet:" + ("" if _bonus != null and id == "no" and not _answers.has("no") else id)
+	if _bonus != null:
+		return _bonus.button_at(at, _pixels_per_dp())
 	return _finale.button_at(at, _pixels_per_dp()) if _finale != null else _hud.button_at(at, _pixels_per_dp())
 
 
 func _give(button: String, down: bool) -> void:
 	if button.begins_with("sheet:"):
 		_sheet.press(button.get_slice(":", 1), down)
+	elif _bonus != null:
+		_bonus.press(button, down)
 	elif _finale != null:
 		_finale.press(button, down)
 	else:
@@ -576,6 +733,8 @@ func _finger_moved(at: Vector2, finger: int) -> void:
 
 ## The board answers the finger: tension while a ring is held or selected.
 func _show_gesture() -> void:
+	if _bonus != null:
+		return
 	var held := _touch.pin if _touch.pin != null else _touch.selected
 	if held == null:
 		board.relax()
@@ -585,7 +744,11 @@ func _show_gesture() -> void:
 
 
 func _pull(pin: Pin) -> void:
-	if pin != null and not get_tree().paused:
+	if pin == null or get_tree().paused:
+		return
+	if _bonus != null:
+		_bonus.pull(pin.pin_id)
+	else:
 		board.pull(pin.pin_id)
 
 
@@ -609,13 +772,14 @@ func _use(button: String) -> void:
 			apply_finishes()
 			_hud.set_trip(trip, position_in_campaign)
 		"next":
-			match trip.advance():
-				"done":
-					show_finale()
-				"":
-					_ask_to_save()
-				_:
-					_travel()
+			if BonusRoom.offered and trip.bonus_due() > 0:
+				open_bonus(trip.bonus_due())
+			else:
+				_advance()
+		"bonuses":
+			_hud.menu.show_bonus(not _hud.menu.get_node("Page").visible)
+		"bonus":
+			open_bonus(int(id), true)
 		"again":
 			_begin_trip(0)
 		"back":
@@ -625,14 +789,36 @@ func _use(button: String) -> void:
 		"cancel":
 			_let_go()
 		"pause":
-			set_paused(not get_tree().paused)
+			if _bonus != null:
+				_pause_bonus()
+			else:
+				set_paused(not get_tree().paused)
 		"restart":
-			ask_restart()
+			if _bonus != null:
+				_bonus_again()
+			else:
+				ask_restart()
 		"hint":
-			_hint()
+			if _bonus != null:
+				_bonus.hint()
+			else:
+				_hint()
+
+
+## On to the next level, the next trip, or the completion view.
+func _advance() -> void:
+	match trip.advance():
+		"done":
+			show_finale()
+		"":
+			_ask_to_save()
+		_:
+			_travel()
 
 
 func _to_board(at: Vector2) -> Vector2:
+	if _bonus != null:
+		return _bonus.to_scene(at)
 	return (at - _board_at) / board.scale.x
 
 
@@ -645,7 +831,7 @@ func _pixels_per_dp() -> float:
 
 
 func _units_per_dp() -> float:
-	return _pixels_per_dp() / board.scale.x
+	return _pixels_per_dp() / (_bonus.unit() if _bonus != null else board.scale.x)
 
 
 ## Recompute every layer transform from the current viewport size.
@@ -685,6 +871,8 @@ func _fit() -> void:
 	_sheet.fit(view, fit)
 	if _finale != null:
 		_finale.fit(view, fit, _safe_top(view))
+	if _bonus != null:
+		_bonus.fit(view, fit, _safe_top(view))
 
 
 ## Height of a notch or status bar in viewport units.

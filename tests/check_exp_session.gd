@@ -17,6 +17,8 @@ func check(ok: bool, message: String) -> void:
 
 
 func _initialize() -> void:
+	# The bonus rooms on the way have a suite of their own, check_bonus_play.gd.
+	BonusRoom.offered = false
 	Progress.path = "user://test_session_%d.cfg" % OS.get_process_id()
 	_run()
 
