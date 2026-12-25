@@ -157,24 +157,24 @@ func _go_home() -> void:
 
 ## Three small shapes on the far road, up to the sun.
 func _cross_the_viaduct() -> void:
-	var small := Fox.new(0.17)
+	var small := Fox.new(0.27)
 	var partner := Explorer.new()
 	var scout := Miner.new()
 	var party: Array[Node2D] = [small, partner, scout]
 	for i in party.size():
 		if i > 0:
-			party[i].size = 0.17
-			party[i].pace = 78.0
+			party[i].size = 0.27
+			party[i].pace = 80.0
 		party[i].position = Vector2(-196.0 - i * 6.0, ROAD)
 		party[i].modulate = Color(0.42, 0.24, 0.20, 0.0)
 		_scene.add_child(party[i])
 		_scene.move_child(party[i], _scene.get_node("ShadowLeft").get_index())
 		create_tween().tween_property(party[i], "modulate:a", 1.0, 0.4).set_delay(i * 0.55)
-	small.trot(Vector2(196.0, ROAD), 5.0)
+	small.trot(Vector2(188.0, ROAD), 5.0)
 	await _wait(0.55)
-	partner.walk_to(154.0)
+	partner.walk_to(140.0)
 	await _wait(0.55)
-	scout.walk_to(118.0)
+	scout.walk_to(94.0)
 	await _wait(5.0)
 	for who: Miner in [partner, scout]:
 		who.feel(Miner.Mood.HAPPY)

@@ -1,8 +1,8 @@
 # One Wrong Pin · Agent handoff
 
-## Next implementation • Expeditions
+## Expeditions, built in 0.19.0
 
-Read [the development brief](docs/campaign/expeditions.md), [the 20 room contracts](docs/campaign/expedition-rooms.md) and [the proposed acceptance cases](docs/campaign/expedition-cases.json). These are specifications for the next iteration. Start with the 6–10 slice, then complete all four expeditions. Preserve old saves and all original rescue outcomes. The status below describes the pre-expedition build.
+Read [the development brief](docs/campaign/expeditions.md), [the 20 room contracts](docs/campaign/expedition-rooms.md) and [the proposed acceptance cases](docs/campaign/expedition-cases.json). All five systems are built in 0.19.0, in all twenty rooms. The notes here say how. Old saves and all original rescue outcomes are kept.
 
 ### Expedition milestones
 
@@ -11,8 +11,8 @@ Read [the development brief](docs/campaign/expeditions.md), [the 20 room contrac
 | A, reversible pull and tap settings | Built. See the gesture notes below |
 | B, run, pouch, hints, stars, saves, HUD | Built. See the notes on trips below |
 | C, rooms 6 to 10 with the fox | Built. See the notes on extras below |
-| D, the other fifteen rooms, four discoveries, mural | Built. All 22 new rings are in, see the notes on extras and the mural below |
-| E, regression, package, handoff | In work. The public APK stays 0.18.0 until this is done |
+| D, the other fifteen rooms, four discoveries, mural | Built. All 23 new rings are in, see the notes on extras and the mural below |
+| E, regression, package, handoff | Built. Version 0.19.0, version code 10, played from the exported package. A round on a phone is missing |
 
 - **Gestures:** `scripts/pin_input.gd` is the whole state machine, in dp, without drawing. Nothing is pulled before the finger leaves. `Main._show_gesture` passes its tension to `Board.preview`. The engine gives no time stamps for touches, so `tick` counts at most 50 ms per frame and a quick tap on a stuttering phone stays a tap.
 - **Tension:** `scripts/tension.gd` lists what every pin holds (`LOADS`) and moves only `Sprite2D.offset` and the `swell` of liquids, never positions, so board scripts cannot fight with it. Add a line there for every new pin, or return paths from `Board.extra_loads`.
@@ -34,13 +34,15 @@ Read [the development brief](docs/campaign/expeditions.md), [the 20 room contrac
 - **Every new way is played** by `tests/check_routes.gd`: the examples of the brief, then from every position the rules can reach every ring once, with and without the fox, on the real scenes. It also checks that amber and fox look like what the rules say. `-- 110 part:1:2` splits it.
 - **The four discoveries** are `echo` (room 5), `mill` (room 10), `shunt` (room 15) and `haul` (room 20). Each room shows a carved sign: a fork, three beads, a bell, a coil. `Finale` shows the same four signs in the windows of the last arch, one pane per diamond. With four, the panes fold away and the miners and the fox walk along the far viaduct into the sun. The glass comes from `tools/art/campaign/mural.py`.
 - **No crossings:** the leads of neighbouring panes, ropes, rods, pipes and chains are laid so that no two of them form a cross. For that the inner rods of room 16 now start between pipe and neck, the rope of room 18 runs under the two rings, and the lift wheels of room 19 hang below the key rod. Keep it that way, it is a standing wish of the owner.
+- **Standing rods** always get the slim collar, `Board.add_pin`. A wide collar over a short shaft looked like a cross with a ring.
+- **After a win** a rod that lies behind the golden words fades back, `Main._show_outcome`.
 - **To look at a new way** use `tools/record.gd` with `with:riding`, `finds:N`, `finale` and `shot:PATH`.
 - **Readings of the brief where it leaves room:** the fox in the shelter of room 10 counts as safe for the third star. In room 20 `haul` needs the cable, so it is gone after a spent `parcel`. A room that is open but was never finished can be played on from the picker, so nobody has to win an older room again. The game keeps its English words, as before.
 - **Tests:** `tests/check_expedition_rules.gd` (all cases of the brief, all 124 old runs, every position against the old rules), `tests/check_expedition.gd` (accounting, banking, saves), `tests/check_exp_session.gd` (the same on the real screens with touches, killed after every pull).
 
 ## Status
 
-**The whole campaign, levels 1 to 20, is playable in one session**, version 0.18.0. The last playable position is 20, board 120, and it leads to the completion view. The plan is [docs/campaign/README.md](docs/campaign/README.md) with [acceptance.json](docs/campaign/acceptance.json). It supersedes every older level number in this file. All four work orders of the plan are built.
+**The whole campaign, levels 1 to 20, is playable in one session**, version 0.19.0. The last playable position is 20, board 120, and it leads to the completion view. The plan is [docs/campaign/README.md](docs/campaign/README.md) with [acceptance.json](docs/campaign/acceptance.json). It supersedes every older level number in this file. All four work orders of the plan are built.
 
 - **Position and board ID are two things.** `scripts/campaign.gd` holds the order. The HUD, the picker and Next use the position, 1 to 20. Rules, `pins.json`, scenes, art folders and `best_pulls` use the board ID, which never changes. To add a board: rules, pin coordinates, a scene, its line in `Campaign.SCENES`, its loss words in `Hud.LOSS_TEXT`.
 - **Entry points:** `scenes/main.tscn` starts the game. `scripts/main.gd` fits the layers, routes fingers and swaps boards. Set `Main.start_board` to open one board directly. `scripts/board.gd` is the base for every level: state, lock, hint, clock. `scripts/cave_board.gd` adds what the campaign boards share: lamp, chest light, lifted gate, the look back, the coins, the tossed helmet, thrown arcs and splashes. `scripts/level_*.gd` hold only choreography. The crocodile board still extends `Board` directly and was not changed.
@@ -78,16 +80,23 @@ godot --headless --path . --script logic/check_rules.gd
 godot --headless --path . --script tests/check_board.gd
 godot --headless --fixed-fps 60 --language he --path . --script tests/check_play.gd
 godot --headless --fixed-fps 60 --language he --path . --script tests/check_campaign.gd
+godot --headless --fixed-fps 60 --language he --path . --script tests/check_input.gd
+godot --headless --path . --script tests/check_expedition_rules.gd
+godot --headless --fixed-fps 60 --language he --path . --script tests/check_expedition.gd
+godot --headless --fixed-fps 60 --language he --path . --script tests/check_exp_session.gd
+godot --headless --fixed-fps 60 --path . --script tests/check_routes.gd
 ~~~
 
-0 failures in every suite for 0.18.0, the play suite in English and Hebrew.
+0 failures in every suite for 0.19.0, the play suite in English and Hebrew, the input suite at 60 and 10 frames a second. `check_routes.gd` (every new and old ring from every position, with and without the fox) and `check_campaign.gd -- each:ID` (every original ring from every position, by touch) passed for all twenty boards at 6, 9 and 60 frames a second, the routes also at 10.
+
+- The 23 new rings: the closest two that can be used together are 49.0 dp apart, `mill` and `wash` of board 110. `check_board.gd` checks all pairs.
 
 - `check_rules.gd` replays all 124 example runs of `acceptance.json`, checks par and all **112 rings** of the campaign (the closest two are 49.4 dp apart), and still the 23 rings of the first five boards.
 - `check_board.gd` also checks the pause screen and the completion view at 9:16 and at 20:9 in three languages.
 - `check_campaign.gd` plays the examples with real touches, plus fresh saves, the crocodile save from before the campaign, saves that stopped at levels 5, 9 and 15, damaged saves, Next, replay, the picker, the completion view, double taps, restarts in the middle of a motion and pause. Run its parts side by side, for example `-- board:108` and `-- progress`.
-- `-- every:113` plays every order of pulls that the rules allow. Board 16 has 37,782 orders, so `-- each:16` plays each of its 1,004 possible pulls from all 156 positions instead. For 0.18.0 the five new boards passed at 6, 9 and 60 frames a second, the fifteen older ones at 6.
+- `-- every:113` plays every order of pulls that the rules allow. Board 16 has 37,782 orders, so `-- each:16` plays each of its 1,004 possible pulls from all 156 positions instead. `every` was last run for 0.18.0, `each` for 0.19.0.
 - An error about a scene that fails to load after the last line only means that the test quit while the next board was loading.
-- The exported package was played in one session from a fresh save through all 20 boards to the completion view and back to level 1: OpenGL ES, Hebrew, 720 x 1600, real time on a desktop software renderer (over 100 ms a frame there, so it says nothing about the speed on a phone).
+- The exported package of 0.19.0 was played twice from level 1 through all 20 boards to the completion view: a fresh save with three stars everywhere, the fox at home and all four diamonds, and a finished save of 0.18.0 with the original solutions, which kept every old result. Both were started again afterwards with the same vault. OpenGL, Hebrew, 720 x 1600, a desktop software renderer at 12 simulated frames a second, so it says nothing about the speed on a phone.
 
 **No build since 0.13.3 has been confirmed on a phone.**
 
@@ -97,7 +106,7 @@ The miner exists in one crouched pose, so his legs and body stay crouched when h
 
 ### Next
 
-The campaign is complete. What is missing is a round on a real phone: speed, touch and the look of the dense boards. The APK is 48.3 MB with all twenty levels. The last five boards and the completion view added 2.0 MB.
+A round on a real phone: speed, the new pull with its notch, and the tap targets of rooms 10, 19 and 20, which are the most crowded. The numbers of `logic/balance.tres` were only checked by rule, nobody has played for gold yet. Then watch new players as the brief asks in its acceptance plan. The APK is 49.5 MB.
 
 ## First milestone, kept for reference
 

@@ -161,7 +161,7 @@ def board_118():
     for i in range(3): s.pic(f'Trap/Plank{i}', 'art/level_115/road.png', (458 + 32 * i, 1341), corner=False, region_enabled=True, region_rect=f'Rect2({32 * i}, 0, 32, 58)')
     s.rope('Scenery/BellChain', (216, 846), 40, .8); s.pic('Scenery/Bell', 'art/level_109/bell.png', (216, 872), .66, offset=(-75, -6))
     s.node('Links'); line(s, 'Links/KeyLine', 6.); line(s, 'Links/PlateLine', 6.)
-    for i, (x, y) in enumerate(((104, 1096), (268, 1096), (300, 1066), (790, 1066))): s.pic(f'Links/Turn{i}', 'art/shared/pulley.png', (x, y), .62, corner=False)
+    for i, (x, y) in enumerate(((104, 1096), (268, 1096), (300, 1066), (790, 1176))): s.pic(f'Links/Turn{i}', 'art/shared/pulley.png', (x, y), .62, corner=False)
     s.clip('Doorway', 240, 1118, 346, 1330); s.pic('Doorway/DoorwayInside/Door', 'art/level_14/door.png', (276, 1124), (.86, .49))
     s.pic('Links/Lockbox', 'art/level_118/lockbox.png', (104, 760), .86, offset=(-31, -57)); s.pic('Links/Pedal', 'art/level_114/treadle.png', (676, 742), (.72, 1.), offset=(-62, -4)); s.pic('Links/BrakeRod', 'art/level_106/latch.png', (652, 868), (.8, 3.7), corner=False)
     s.pic('Links/Plate', 'art/level_114/treadle.png', (790, 962), (.86, 1.), offset=(-62, -4)); s.pic('Links/Hook', 'art/level_106/latch.png', (850, 979), 1.25, offset=(-9, -36), rotation=1.5708)
@@ -190,7 +190,7 @@ def board_119():
     for i in range(5): a = math.radians(-36 - 72 * i); s.pic(f'Clock/Drum/Tooth{i}', 'art/level_113/tooth.png', (86 * math.cos(a), 86 * math.sin(a)), offset=(-26, -46), rotation=a + math.pi / 2)
     s.pic('Clock/Drum/Wheel', 'art/level_113/drum.png', (0, 0), corner=False); burning(s, 'Clock/Flame', (520, 410))
     crusher(s, 144, 862, 626)
-    [s.pic(f'Masonry/LiftTurn{i}', 'art/shared/pulley.png', (x, 336), .56, corner=False) for i, x in enumerate((673, 781))]; s.node('Lift', position=(727, 1180)); s.rope('Lift/ChainLeft', (-54, 4), 1000, scale=(.8, -.8)); s.rope('Lift/ChainRight', (54, 4), 1000, scale=(.8, -.8)); s.pic('Lift/LeafLeft', 'art/level_111/leaf.png', (-64, -10), (.57, .8)); s.pic('Lift/LeafRight', 'art/level_111/leaf.png', (64, -10), (-.57, .8)); s.pic('Lift/Collar', 'art/level_111/collar.png', (54, -350), .9, corner=False)
+    [s.pic(f'Masonry/LiftTurn{i}', 'art/shared/pulley.png', (x, 482), .56, corner=False) for i, x in enumerate((673, 781))]; s.node('Lift', position=(727, 1180)); s.rope('Lift/ChainLeft', (-54, 4), 1000, scale=(.8, -.8)); s.rope('Lift/ChainRight', (54, 4), 1000, scale=(.8, -.8)); s.pic('Lift/LeafLeft', 'art/level_111/leaf.png', (-64, -10), (.57, .8)); s.pic('Lift/LeafRight', 'art/level_111/leaf.png', (64, -10), (-.57, .8)); s.pic('Lift/Collar', 'art/level_111/collar.png', (54, -350), .9, corner=False)
     s.node('Treasure'); s.treasure(792, 640, .27, True); s.pic('Treasure/KeyGlow', 'art/shared/glow_soft.png', (0, 0), .62, 'add'); s.pic('Treasure/Key', 'art/level_14/key.png', (727, 362), .60, corner=False)
     s.node('Heroes'); s.node('Steam'); s.hero(140, 1180, .42, 165.); s.node('Pins'); s.node('Front'); s.save()
 
@@ -229,7 +229,7 @@ def board_111():
 
 
 def board_110():
-    s = Scene(110, gate_pins=['gate', 'shield'], pin_scales=dict(switch=.60, cart=.60, rocks=.62, shield=.58, water=.62, gate=.62, bridge=.60), gate_slot_y=640., ledge_y=1040., treasure_x=744., gate_lift=430., award_at=(590., 452.), coins_at=coins(784, 1150, .34),
+    s = Scene(110, gate_pins=['gate', 'shield'], pin_scales=dict(switch=.60, cart=.60, rocks=.62, shield=.58, water=.62, gate=.62, bridge=.60), gate_slot_y=640., ledge_y=1040., treasure_x=744., gate_lift=430., award_at=(566., 372.), coins_at=coins(784, 1150, .34),
               guard_at=(560, 985), alcove_at=(560, 984), guard_size=.44, alcove_size=.30, cart_stop=566., rock_seat=(0., -92.))
     s.node('Scenery'); s.pic('Scenery/Hall', 'art/level_110/hall.png', (0, 170), mat=None); s.light([(120, 902, 150), (806, 782, 170), (400, 780, 150)]); s.node('Treasure'); s.node('Heroes')
     s.node('Pipes'); s.pic('Pipes/Water', 'art/level_108/tank.png', (96, 379), (220 / 259., .86), 'tank:level=1.0'); s.pic('Pipes/Pipe', 'art/level_110/pipe.png', (352, 508)); s.script('Pipes/Stream', 'scripts/stream.gd', position=(570, 1122), size=(34., 118.))

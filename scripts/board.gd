@@ -137,6 +137,10 @@ func plan(secrets := false) -> Dictionary:
 
 ## Build a ring at a [ring_x, ring_y, tip_x, tip_y] tuple and put it into play.
 func add_pin(id: String, tuple: Array, size: float, layer: Node = _pin_layer, kit := "rod") -> Pin:
+	# Standing rods have the slim collar. The wide one above a short shaft would
+	# look like a cross with a ring.
+	if absf(float(tuple[3]) - float(tuple[1])) > absf(float(tuple[2]) - float(tuple[0])):
+		kit = "gate"
 	var item := Pin.new()
 	item.setup(id, tuple, kit, size)
 	layer.add_child(item)
