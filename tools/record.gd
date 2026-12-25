@@ -3,10 +3,12 @@ extends SceneTree
 ## frame checks. Use with Godot's movie writer:
 ## xvfb-run -a -s "-screen 0 1080x1920x24" godot --path . --resolution 1080x1920 \
 ##   --write-movie /tmp/win.avi --fixed-fps 60 --script tools/record.gd -- lava water gate
-## Tokens: board:ID opens that board (first token only), a pin ID taps its ring, drag:ID drags it,
-## hint, pause, restart, next, wait:SECONDS, shot:PATH, hold:ID:DP and drop,
-## fast:FACTOR, option:NAME. "done" anywhere starts from a save
-## with a best run on every board.
+## Tokens: board:ID opens that board (first token only), with:riding brings the fox
+## along, a pin ID taps its ring, drag:ID drags it, hint, pause, restart, next,
+## tap:NODE presses any button by its path under the game node, sheet:ID answers a
+## question, wait:SECONDS, shot:PATH, hold:ID:DP and drop, fast:FACTOR, option:NAME,
+## gold:N fills the pouch, vault:N the vault. "done" anywhere starts from a save with
+## a best run on every board.
 
 var main: Main
 var _held_at := Vector2.ZERO
@@ -14,7 +16,7 @@ var _held_at := Vector2.ZERO
 
 func _initialize() -> void:
 	Progress.path = "user://record_%d.cfg" % OS.get_process_id()
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
+	_forget()
 	if "done" in OS.get_cmdline_user_args():
 		for id: int in Campaign.ORDER:
 			Progress.record(id, preload("res://logic/rescue_rules.gd").shortest(preload("res://logic/rescue_rules.gd").initial(id)).size())
@@ -22,6 +24,8 @@ func _initialize() -> void:
 	for token in OS.get_cmdline_user_args():
 		if token.begins_with("board:"):
 			main.start_board = int(token.get_slice(":", 1))
+		elif token.begins_with("with:"):
+			main.start_with = token.get_slice(":", 1)
 	root.add_child(main)
 	_run()
 
@@ -36,7 +40,7 @@ func _run() -> void:
 	for token in OS.get_cmdline_user_args():
 		var parts := token.split(":")
 		match parts[0]:
-			"board", "done":
+			"board", "done", "with":
 				pass
 			"next":
 				await _tap(_button("hint"))
@@ -46,6 +50,19 @@ func _run() -> void:
 			"hint", "pause", "restart":
 				await _tap(_button(parts[0]))
 				await _wait(1.6)
+			"tap":
+				await _tap(root.get_screen_transform() * (main.get_node(parts[1]) as Node2D).global_position)
+				await _wait(0.6)
+			"sheet":
+				await _tap(root.get_screen_transform() * (main._sheet._buttons[parts[1]] as Node2D).global_position)
+				await _wait(0.6)
+			"gold", "vault":
+				if parts[0] == "gold":
+					main.trip.data.run.pouch = int(parts[1])
+				else:
+					main.trip.data.hauls = [mini(int(parts[1]), 150), clampi(int(parts[1]) - 150, 0, 150), clampi(int(parts[1]) - 300, 0, 150), clampi(int(parts[1]) - 450, 0, 150)]
+				main.apply_finishes()
+				main._hud.set_trip(main.trip, main.position_in_campaign)
 			"drag":
 				var pin := main.board.pin(parts[1])
 				await _drag(_screen(pin.home()), _screen(pin.home() + pin.pull_direction() * 90.0))
@@ -73,8 +90,14 @@ func _run() -> void:
 				await _tap(_screen(main.board.pin(token).home()))
 				await _until_idle()
 	await _wait(2.4)
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
+	_forget()
 	quit()
+
+
+func _forget() -> void:
+	SaveStore.forget(Expedition.file())
+	if FileAccess.file_exists(Progress.path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
 
 
 func _move(at: Vector2) -> void:

@@ -129,7 +129,7 @@ func _drop_him(pin_id: String, who: Miner) -> void:
 
 ## The beam looks for its new balance, one mark at a time.
 func _settle(open: Array, who: Miner) -> void:
-	_target = MARK * Rules.scale_tilt(open)
+	_target = MARK * Rules.Old.scale_tilt(open)
 	cue([[0.24, func() -> void:
 		knock(3.0)
 		_pawl.rotation = 0.12

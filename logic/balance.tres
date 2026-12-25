@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="Balance" format=3]
+
+[ext_resource type="Script" path="res://scripts/balance.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+revision = 1
+seed_gold = 25
+first_failure = 8
+later_failure = 12
+clue = 3
+reveal = 5
+survival = 15
+relic = 5
+third_star = 5
+finish_at = Array[int]([100, 250, 400, 550, 600])

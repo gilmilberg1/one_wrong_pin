@@ -9,8 +9,8 @@ Read [the development brief](docs/campaign/expeditions.md), [the 20 room contrac
 | Milestone | State |
 | --- | --- |
 | A, reversible pull and tap settings | Built. See the gesture notes below |
-| B, run, pouch, hints, stars, saves, HUD | In work |
-| C, rooms 6 to 10 with the fox | Open |
+| B, run, pouch, hints, stars, saves, HUD | Built. See the notes on trips below |
+| C, rooms 6 to 10 with the fox | In work |
 | D, the other fifteen rooms, four discoveries, mural | Open |
 | E, regression, package, handoff | Open. The public APK stays 0.18.0 until this is done |
 
@@ -20,6 +20,16 @@ Read [the development brief](docs/campaign/expeditions.md), [the 20 room contrac
 - **A gate in the hand** stays in front of the stone, `Board._slot_rise`. It slides behind it once it is pulled.
 - **Settings** are in the old save file, section `options`: `confirm_taps` and `calm_motion`. `Fx.calm` hides bursts and stops the shaking of the board.
 - `tests/check_input.gd` runs the gesture table of `expedition-cases.json` with real touches in English, Hebrew and Arabic at 9:16 and 20:9, and draws every pin of every board to its notch and back. Run it at 60 and at 10 frames a second.
+
+- **Rules:** `logic/expedition_rules.gd` wraps `rescue_rules.gd`, which is unchanged. It adds one or two controls per room (`EXTRA`), the relic, the diamond, the fox and the rerouted resources. Order matters, so events are stored in `marks` the moment they happen. `available` says which ring can be used now, `plan` is the hint search, `stars` the result of one attempt. Hints never name a control in `SECRET`.
+- **Session:** `scripts/expedition.gd` owns the trip, the pouch, stars, hauls and finds, and is the only place that awards or charges. Every change is one transaction on a copy that `scripts/save_store.gd` writes atomically with a checksum and a spare. `Main._judge` calls `trip.pull` before anything moves. The snapshot lies beside the old save as `progress_trip.json`. The old `progress.cfg` keeps its format, so an older build still reads it.
+- **Numbers** are in `logic/balance.tres` only. **Words** are in `scripts/copy.gd`, words for a loss in `Hud.LOSS_TEXT`.
+- **Beside a trip:** `data.aside` is a practice room or the fox rescue. It can never touch `data.run`. Replaying a won room is practice.
+- **After the app was closed** `Main._catch_up` plays the saved pulls again behind the shade, fast and silent, then shows the settled result. No pull is counted there, because the board has no `judge` yet.
+- **New screens:** `scripts/purse.gd` (gold, risk, way to the vault), `scripts/pause_menu.gd` (trips, stars, finishes, settings), `scripts/sheet.gd` (every question that has a price). `scripts/ui.gd` holds the shared pieces, all pinned to left-to-right.
+- **New rings:** `logic/expedition_pins.json` holds their places, `scripts/extras/board_ID.gd` their props and motion. `Extras.owns` takes a pull over from the board script, `Extras.follow` rides along with it. `scripts/relic.gd` is the amber.
+- **Readings of the brief where it leaves room:** the fox in the shelter of room 10 counts as safe for the third star. In room 20 `haul` needs the cable, so it is gone after a spent `parcel`. A room that is open but was never finished can be played on from the picker, so nobody has to win an older room again. The game keeps its English words, as before.
+- **Tests:** `tests/check_expedition_rules.gd` (all cases of the brief, all 124 old runs, every position against the old rules), `tests/check_expedition.gd` (accounting, banking, saves), `tests/check_exp_session.gd` (the same on the real screens with touches, killed after every pull).
 
 ## Status
 

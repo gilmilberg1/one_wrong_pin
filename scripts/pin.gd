@@ -23,6 +23,8 @@ const KITS := {
 
 ## Semantic ID, identical to the ID used by the rules and by pins.json.
 var pin_id := ""
+## A finish of the vault: rings of moonstone.
+static var moonstone := false
 ## Painted ring radius in board units.
 var ring_radius := 0.0
 var _kit: Dictionary
@@ -175,6 +177,7 @@ func _process(delta: float) -> void:
 	var target := (0.95 if _armed else 0.55) if _held else (0.25 + 0.75 * beat if _hint > 0.0 else 0.0)
 	_shine = lerpf(_shine, 1.0 if pulled else target, 1.0 - exp(-delta * 20.0))
 	_look.set_shader_parameter("shine", _shine + sin(_glint * PI) * 0.9)
+	_look.set_shader_parameter("stone", ring_radius * 1.12 if moonstone else 0.0)
 	position = _home + _out * (_slide + beat * 7.0)
 	_clip.place(_slide, _notch, _armed, _glint, pulled)
 

@@ -8,12 +8,13 @@ static var path := "user://progress.cfg"
 
 
 ## Store a finished run. Returns the fewest pulls so far for that board.
-static func record(board: int, pulls: int) -> int:
+## Practice passes opens = false: it may improve a best run, never open a level.
+static func record(board: int, pulls: int, opens := true) -> int:
 	var file := _open()
 	var best := mini(pulls, int(file.get_value("best_pulls", str(board), pulls)))
 	file.set_value("best_pulls", str(board), best)
 	var position := Campaign.position_of(board)
-	if position > 0 and position < Campaign.ORDER.size():
+	if opens and position > 0 and position < Campaign.ORDER.size():
 		file.set_value("campaign", "reached", maxi(reached(), position + 1))
 	file.save(path)
 	return best

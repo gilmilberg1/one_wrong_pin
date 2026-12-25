@@ -2,7 +2,7 @@ extends SceneTree
 ## Scene checks for the opening of every playable board.
 ## godot --headless --path . --script tests/check_board.gd
 
-const Rules = preload("res://logic/rescue_rules.gd")
+const Rules = preload("res://logic/expedition_rules.gd")
 ## Board units per dp on a 360 dp wide phone, the narrowest supported size.
 const UNITS_PER_DP := 941.0 / 360.0
 ## Layers that have to be separate, per board.
@@ -40,12 +40,13 @@ func check(ok: bool, message: String) -> void:
 
 
 func _initialize() -> void:
-	Progress.path = "user://test_board.cfg"
+	Progress.path = "user://test_board_%d.cfg" % OS.get_process_id()
 	for position in range(1, Campaign.last_playable() + 1):
 		await _board(Campaign.board_at(position), position)
 		await _languages(Campaign.board_at(position))
 	await _screens()
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
+	SaveStore.forget(Expedition.file())
+	SaveStore.forget(Progress.path)
 	print("Boards checked = ", Campaign.last_playable(), " | Board failures = ", errors)
 	quit(1 if errors else 0)
 
@@ -60,22 +61,42 @@ func _board(id: int, position: int) -> void:
 	var board: Board = main.board
 	check(board.level == id, "Scene of %d holds board %d" % [id, board.level])
 	check(main.get_node("Hud/Header/Title").text == "LEVEL %d" % position, "Wrong number on board %d" % id)
-	check(board.pins.size() == Rules.PINS[id].size(), "Pin count of %d differs from the rules" % id)
+	check(board.pins.size() == Rules.pins(id).size(), "Pin count of %d differs from the rules" % id)
+	var together := _together(id)
 	for pin in board.pins:
-		check(pin.pin_id in Rules.PINS[id], "Unknown pin " + pin.pin_id)
+		check(pin.pin_id in Rules.pins(id), "Unknown pin " + pin.pin_id)
 		check(PinInput.pin_at(board.pins, pin.home(), UNITS_PER_DP) == pin, "Hollow centre misses " + pin.pin_id)
 		var edge := pin.home() + Vector2(0, pin.ring_radius - 1.0)
 		check(PinInput.pin_at(board.pins, edge, UNITS_PER_DP) == pin, "Ring edge misses " + pin.pin_id)
 		var reach := PinInput.MIN_TOUCH_DP * 0.5 * UNITS_PER_DP
 		check(pin.home().x >= reach * 0.8 and pin.home().x <= 941.0 - reach * 0.8, "%s hangs over the screen edge" % pin.pin_id)
 		for other in board.pins:
-			if other != pin:
+			if other != pin and together.has(pin.pin_id + " " + other.pin_id):
 				var gap := pin.home().distance_to(other.home()) / UNITS_PER_DP
 				check(gap >= PinInput.MIN_TOUCH_DP, "%d: %s and %s are %.1f dp apart" % [id, pin.pin_id, other.pin_id, gap])
 	for path: String in LAYERS.get(id, []) + [WALLS.get(id, "Masonry/Walls"), "Treasure/Chest", "Heroes/Miner"]:
 		check(board.has_node(path), "Board %d misses layer %s" % [id, path])
 	main.queue_free()
 	await process_frame
+
+
+## Pairs of rings that a finger can ever find on the board at the same time.
+func _together(id: int) -> Dictionary:
+	var pairs := {}
+	for entry: String in ["none", "riding"]:
+		var queue: Array = [Rules.initial(id, entry)]
+		var seen := {}
+		while not queue.is_empty():
+			var s: Dictionary = queue.pop_back()
+			var ready: Array = Rules.pins(id).filter(func(pin: String) -> bool: return Rules.available(s, pin))
+			for a: String in ready:
+				for b: String in ready:
+					pairs[a + " " + b] = true
+				var next := Rules.apply_pin(s, a)
+				if next.status == "playing" and not seen.has(Rules.key(next)):
+					seen[Rules.key(next)] = true
+					queue.append(next)
+	return pairs
 
 
 ## The pause screen and the last screen, on a short phone and on a tall one, in
@@ -94,7 +115,7 @@ func _screens() -> void:
 			for i in 12:
 				await process_frame
 			main.set_paused(true)
-			var coins: Array[Node2D] = main._hud._picks.duplicate()
+			var coins: Array[Node2D] = main._hud.menu.picks.duplicate()
 			check(coins.size() == Campaign.ORDER.size(), "The pause screen shows %d levels" % coins.size())
 			_coins(coins + [main.get_node("Hud/Curtain/Paused/Rim")], size, 70.0)
 			main.set_paused(false)

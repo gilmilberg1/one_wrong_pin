@@ -10,8 +10,10 @@ signal settled
 signal won(pulls: int)
 signal lost(reason: String)
 
-const Rules := preload("res://logic/rescue_rules.gd")
+const Rules := preload("res://logic/expedition_rules.gd")
 const LAYOUT_PATH := "res://logic/pins.json"
+## Rings of the expeditions, in the same form. The older file keeps its 112.
+const EXTRA_LAYOUT_PATH := "res://logic/expedition_pins.json"
 const SLOT_RISE := 54.0
 
 @export var level := 13
@@ -26,6 +28,13 @@ const SLOT_RISE := 54.0
 
 var pins: Array[Pin] = []
 var state := {}
+## Who arrives with the miner, none or riding. Set it before the board is added.
+var passenger := "none"
+## Decides and stores a pull: takes the state and a pin ID, returns the next state,
+## or the same one when nothing may happen. Without it the rules alone decide.
+var judge := Callable()
+## The new control of this room, its relic and the ways it opens.
+var extras: Extras
 ## True while a pull is playing. Further pulls wait until the motion settles.
 var busy := false
 var pulls := 0
@@ -49,7 +58,7 @@ var _slot_rise := 0.0:
 
 
 func _ready() -> void:
-	state = Rules.initial(level)
+	state = Rules.initial(level, passenger)
 	var slot := Control.new()
 	slot.name = "GateSlot"
 	slot.layout_direction = Control.LAYOUT_DIRECTION_LTR
@@ -63,11 +72,11 @@ func _ready() -> void:
 	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT_PATH))
 	var tuples: Dictionary = layout.levels[str(level)]
 	for id: String in tuples:
-		var pin := Pin.new()
 		var is_gate := id in gate_pins
-		pin.setup(id, tuples[id], "gate" if is_gate else "rod", float(pin_scales.get(id, 1.0)))
-		(gates if is_gate else _pin_layer).add_child(pin)
-		pins.append(pin)
+		add_pin(id, tuples[id], float(pin_scales.get(id, 1.0)), gates if is_gate else _pin_layer, "gate" if is_gate else "rod")
+	extras = Extras.of(level)
+	add_child(extras)
+	extras.setup(self)
 	add_child(_tension)
 	_tension.setup(self)
 
@@ -84,7 +93,7 @@ func _process(delta: float) -> void:
 func pull(pin_id: String) -> bool:
 	if busy or state.status != "playing":
 		return false
-	var next := Rules.apply_pin(state, pin_id)
+	var next: Dictionary = judge.call(state, pin_id) if judge.is_valid() else Rules.apply_pin(state, pin_id)
 	if next == state:
 		return false
 	var previous := state
@@ -94,7 +103,12 @@ func pull(pin_id: String) -> bool:
 	create_tween().tween_property(self, "_slot_rise", 0.0, 0.07)
 	pulls += 1
 	pin_pulled.emit(pin_id)
-	await _play(previous, next, pin_id)
+	extras.refresh(next)
+	if extras.owns(previous, next, pin_id):
+		await extras.play(previous, next, pin_id)
+	else:
+		extras.follow(previous, next, pin_id)
+		await _play(previous, next, pin_id)
 	busy = false
 	_slot_rise = SLOT_RISE
 	settled.emit()
@@ -105,15 +119,29 @@ func pull(pin_id: String) -> bool:
 	return true
 
 
-## Pulse the first ring of a shortest solution. False when none is left.
+## Pulse the ring that the best plan starts with. False when no rescue is left.
 func hint() -> bool:
 	if busy or state.status != "playing":
 		return false
-	var path := Rules.shortest(state)
+	var path: Array = plan().path
 	if path.is_empty():
 		return false
 	pin(path[0]).pulse_hint()
 	return true
+
+
+## The best that can still be reached here, as ExpeditionRules.plan gives it.
+func plan(secrets := false) -> Dictionary:
+	return Rules.plan(state, secrets, Rules.pins(level).filter(func(id: String) -> bool: return pin(id) == null))
+
+
+## Build a ring at a [ring_x, ring_y, tip_x, tip_y] tuple and put it into play.
+func add_pin(id: String, tuple: Array, size: float, layer: Node = _pin_layer, kit := "rod") -> Pin:
+	var item := Pin.new()
+	item.setup(id, tuple, kit, size)
+	layer.add_child(item)
+	pins.append(item)
+	return item
 
 
 ## Show what a half-pulled pin holds, 0 at rest and 1 at the notch. Nothing here
@@ -124,8 +152,8 @@ func preview(held: Pin, amount: float) -> void:
 
 
 ## Things on this board that a new control holds, for the preview.
-func extra_loads(_pin_id: String) -> Array:
-	return []
+func extra_loads(pin_id: String) -> Array:
+	return extras.loads(pin_id)
 
 
 ## The ring was let go without a pull. Everything returns to rest.

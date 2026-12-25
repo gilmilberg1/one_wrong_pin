@@ -1,7 +1,9 @@
 class_name Main
 extends Node2D
-## Fits the layers to the phone, routes fingers to rings and buttons, and
-## starts a fresh board for every try. The board keeps one uniform scale. On
+## Fits the layers to the phone, routes fingers to rings and buttons, starts a
+## fresh board for every try, and owns the session that outlives the boards. It
+## asks before anything costs gold, but what things cost and earn is decided in
+## Expedition. The board keeps one uniform scale. On
 ## tall screens the ceiling follows the top edge, the side galleries follow the
 ## board, and a far viaduct fills the height between them.
 
@@ -16,15 +18,22 @@ const FAR_TOP := -400.0
 ## Row of the ceiling picture where its mist has faded out.
 const CEILING_MIST_END := 317.0
 const FINALE := "res://scenes/finale.tscn"
+## In the first two rooms the next ring pulses by itself after so many seconds.
+const TUTOR_AFTER := 5.0
+const TUTOR_ROOMS := 2
 
 ## Open one board directly by its ID, for tests. 0 continues the campaign.
 @export var start_board := 0
+## Who arrives with the miner in start_board, none or riding.
+@export var start_with := "none"
 ## Pretend a camera notch of this height in viewport units, for desktop tests.
 @export var test_notch := 0.0
 
 var board: Board
 ## Place in the campaign, 1 to 20. This is the number the player sees.
 var position_in_campaign := 1
+## The trip, its pouch, and what is played beside it.
+var trip := Expedition.new()
 
 var _scene: PackedScene
 var _touch := PinInput.new()
@@ -36,6 +45,12 @@ var _changing := false
 var _finale: Finale
 var _speed := PackedFloat32Array()
 var _last_frame := 0
+var _sheet := Sheet.new()
+## What each button of the open question does.
+var _answers := {}
+## True while the saved pulls of a room are played again behind the shade.
+var _catching_up := false
+var _idle := 0.0
 
 @onready var _far: Sprite2D = %Far
 @onready var _cave: Sprite2D = %Cave
@@ -55,14 +70,20 @@ func _ready() -> void:
 	_stage.process_mode = Node.PROCESS_MODE_PAUSABLE
 	get_viewport().size_changed.connect(_resized)
 	apply_options()
-	position_in_campaign = Campaign.position_of(start_board) if start_board > 0 else Progress.current()
+	add_child(_sheet)
+	trip.open()
+	if start_board > 0:
+		trip.jump(Campaign.position_of(start_board), start_with)
+	apply_finishes()
 	_open()
 
 
-## Load, draw every effect once behind the shade, then start with a clean board.
+## Load the room of the session, draw every effect once behind the shade, then
+## start with a clean board, or where the player left it.
 func _open() -> void:
 	_changing = true
-	_scene = load(Campaign.SCENES[Campaign.board_at(position_in_campaign)])
+	position_in_campaign = trip.place().seat
+	_scene = load(Campaign.SCENES[trip.board()])
 	_load_board()
 	board.warm_up()
 	_hud.warm_up()
@@ -71,25 +92,61 @@ func _open() -> void:
 	_load_board()
 	_hud.reset()
 	await get_tree().process_frame
+	await _catch_up()
 	_changing = false
 	_speed.clear()
 	create_tween().tween_property(_shade, "color:a", 0.0, 0.25)
 
 
-## Go to another position of the campaign.
-func go_to(position_to: int) -> void:
-	if _changing or not Campaign.is_playable(position_to):
+## Leave for the room where the session stands now.
+func _travel() -> void:
+	if _changing:
 		return
 	_changing = true
 	_let_go()
+	_sheet.hide()
 	var tween := create_tween()
 	tween.tween_property(_shade, "color:a", 1.0, 0.16)
 	await tween.finished
 	set_paused(false)
 	_close_finale()
-	position_in_campaign = position_to
-	Progress.set_current(position_to)
 	_open()
+
+
+## Play the saved pulls again, fast, silent and without any reward, so that every
+## prop stands where it stood. A finished try shows its settled result at once.
+func _catch_up() -> void:
+	var done: Array = trip.place().pulls.duplicate()
+	if not done.is_empty():
+		var calm := Fx.calm
+		Fx.calm = true
+		_catching_up = true
+		for pin_id: String in done:
+			await board.pull(pin_id)
+		_catching_up = false
+		Engine.time_scale = 1.0
+		Fx.calm = calm
+	_go_live()
+	if trip.place().status != "playing":
+		_show_outcome(true)
+
+
+## From here on every pull is stored and counted.
+func _go_live() -> void:
+	board.judge = _judge
+	board.won.connect(func(_pulls: int) -> void: _show_outcome(false))
+	board.lost.connect(func(_reason: String) -> void: _show_outcome(false))
+	_hud.set_trip(trip, position_in_campaign)
+	_idle = 0.0
+
+
+## The one place where a pull is accepted. It is saved before anything moves.
+func _judge(before: Dictionary, pin_id: String) -> Dictionary:
+	var next := trip.pull(before, pin_id)
+	_idle = 0.0
+	if trip.unsaved:
+		_ask_to_save()
+	return next
 
 
 ## After the last board: the way out, and every level to play again.
@@ -102,6 +159,7 @@ func show_finale() -> void:
 	tween.tween_property(_shade, "color:a", 1.0, 0.30)
 	await tween.finished
 	_finale = (load(FINALE) as PackedScene).instantiate()
+	_finale.trip = trip
 	add_child(_finale)
 	for layer: CanvasItem in [$Backdrop, _stage, $Foreground, _hud]:
 		layer.hide()
@@ -129,6 +187,16 @@ func apply_options() -> void:
 	Fx.calm = Progress.option("calm_motion")
 
 
+## Looks that the vault has unlocked. They change nothing else.
+func apply_finishes() -> void:
+	Miner.trimmed = trip.wears("pack")
+	Miner.steel = trip.wears("helmet")
+	Pin.moonstone = trip.wears("moonstone")
+	if board != null:
+		for who in board.find_children("*", "Miner", true, false):
+			(who as Miner).dress()
+
+
 ## A turned or folded phone moves every ring away from under the finger.
 func _resized() -> void:
 	_let_go()
@@ -137,8 +205,12 @@ func _resized() -> void:
 
 func _process(delta: float) -> void:
 	_measure()
+	if _catching_up:
+		# As fast as the longest frame that the springs of a board are tested with.
+		Engine.time_scale = clampf(0.16 * Engine.time_scale / maxf(delta, 0.001), 1.0, 14.0)
 	if not get_tree().paused:
 		_touch.tick(delta)
+		_tutor(delta)
 	if board != null:
 		board.position = _board_at + board.sway * board.scale
 
@@ -147,8 +219,19 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		_let_go()
 	# A call or a trip to the home screen should never cost the player anything.
-	if what == NOTIFICATION_APPLICATION_PAUSED and board != null and board.state.status == "playing":
+	if what == NOTIFICATION_APPLICATION_PAUSED and board != null and not _changing and _finale == null and board.state.status == "playing":
 		set_paused(true)
+
+
+## The first two rooms teach. Their next ring asks for attention by itself, free.
+func _tutor(delta: float) -> void:
+	if board == null or _changing or _finale != null or _sheet.visible or board.busy or _touch.is_active() or board.state.status != "playing":
+		_idle = 0.0
+		return
+	_idle += delta
+	if position_in_campaign <= TUTOR_ROOMS and _idle > TUTOR_AFTER:
+		_idle = 0.0
+		board.hint()
 
 
 ## Real time between frames while the game is moving, in milliseconds.
@@ -159,6 +242,18 @@ func _measure() -> void:
 		if _speed.size() > 3600:
 			_speed = _speed.slice(1800)
 	_last_frame = now
+
+
+## Best run, what a coin does, what is not known about an older save, and speed.
+func _small_print() -> String:
+	var id := trip.board()
+	var best := Progress.best(id)
+	var line := "TAP A LEVEL TO PRACTICE IT"
+	if best > 0:
+		line = "LEVEL %d · BEST %d %s · " % [position_in_campaign, best, "PULL" if best == 1 else "PULLS"] + line
+	if trip.data.before.has(str(id)) and trip.stars(id) == 1:
+		line += "\nFINISHED BEFORE THE TRIPS, OLDER STARS ARE NOT KNOWN"
+	return line + "\n" + _speed_report()
 
 
 ## What this phone really does: typical speed, worst frame, screen and chip.
@@ -177,19 +272,42 @@ func _speed_report() -> String:
 		ProjectSettings.get_setting("application/config/version")]
 
 
+## The restart button. In the middle of a scored try it costs, so it asks.
+func ask_restart() -> void:
+	if _changing:
+		return
+	var here := trip.place()
+	if trip.mode() != "scored" or here.status != "playing" or here.pulls.is_empty():
+		restart()
+		return
+	var cost := trip.at_stake()
+	var escort := trip.has_escort()
+	_ask("RESTART THIS ROOM?", "%d GOLD STAY IN THE POUCH" % (here.pouch - cost) if cost > 0 else "THE POUCH IS EMPTY, NOTHING TO LOSE", [
+		["restart", "RESTART · LOSE %d" % cost, true], ["no", "CANCEL", false],
+	], {"restart": restart}, "THE FOX GOES BACK TO CAMP" if escort else "", Hud.PAW if escort else null)
+
+
 ## Throw the old board away and start over. Its tweens and waiting steps are
 ## bound to it, so nothing of the previous try can reach the new one.
 func restart() -> void:
 	if _changing:
 		return
+	if not trip.retry():
+		_ask_to_save()
+		return
+	if trip.place().seat != position_in_campaign:
+		_travel()
+		return
 	_changing = true
 	_let_go()
+	_sheet.hide()
 	var tween := create_tween()
 	tween.tween_property(_shade, "color:a", 1.0, 0.10)
 	await tween.finished
 	set_paused(false)
 	_load_board()
 	_hud.reset()
+	_go_live()
 	_changing = false
 	create_tween().tween_property(_shade, "color:a", 0.0, 0.22)
 
@@ -206,7 +324,8 @@ func _let_go() -> void:
 func set_paused(on: bool) -> void:
 	_let_go()
 	if on:
-		_hud.set_details(_speed_report())
+		_hud.menu.refresh(trip, position_in_campaign)
+		_hud.set_details(_small_print())
 	get_tree().paused = on
 	_hud.set_paused(on)
 
@@ -216,25 +335,171 @@ func _load_board() -> void:
 		_stage.remove_child(board)
 		board.free()
 	board = _scene.instantiate()
+	board.passenger = trip.place().entry
 	_stage.add_child(board)
-	board.won.connect(_finished)
-	board.lost.connect(_hud.show_loss)
 	_hud.set_level(position_in_campaign)
 	_hud.set_award(board.award_at)
 	_fit()
 
 
-## Save the result under the board's own ID and offer the next position.
-func _finished(pulls: int) -> void:
-	var best := Progress.record(board.level, pulls)
-	var next := Campaign.next(position_in_campaign)
-	if next > 0:
-		Progress.set_current(next)
-		ResourceLoader.load_threaded_request(Campaign.SCENES[Campaign.board_at(next)])
-	var finale := position_in_campaign == Campaign.ORDER.size()
-	if finale:
+## Show the result that was stored with the last pull. A settled one, seen again
+## after the app was closed, is the same receipt without the flying gold.
+func _show_outcome(settled: bool) -> void:
+	var here := trip.place()
+	# An old board may still end its motion while the next try is on its way.
+	if here.status == "playing" or _changing and not settled:
+		return
+	var receipt: Dictionary = here.receipt
+	if here.status == "lost":
+		_hud.show_loss(board.state.reason, receipt, trip, _fox_waits())
+		return
+	var closing := ""
+	if trip.mode() == "practice" or trip.mode() == "rescue" and (receipt.carry != "riding" or here.seat == Expedition.FOX_START + 2):
+		closing = "BACK TO YOUR TRIP"
+	elif here.seat == Campaign.ORDER.size():
+		closing = "CAMPAIGN COMPLETE"
 		ResourceLoader.load_threaded_request(FINALE)
-	_hud.show_win(pulls, best, next > 0 or finale, finale)
+	else:
+		if trip.data.run.banked and trip.mode() == "scored":
+			closing = "NEXT: " + Expedition.TRIP_NAMES[trip.data.run.trip + 1]
+		ResourceLoader.load_threaded_request(Campaign.SCENES[Campaign.board_at(here.seat + 1)])
+	_hud.show_win(here.pulls.size(), Progress.best(board.level), receipt, trip, closing, _fox_waits())
+	if not settled and trip.mode() == "scored":
+		if receipt.relic and board.extras.relic != null:
+			_hud.collect(Hud.RELIC, board.extras.relic.global_position)
+			board.extras.relic.hide()
+
+
+## True when the fox could still be fetched for this room and is not here.
+func _fox_waits() -> bool:
+	if board.level not in ExpeditionRules.FOX_ROOMS or trip.mode() != "scored" or trip.data.reunion:
+		return false
+	if board.state.status == "lost":
+		return board.level != 108
+	return not ExpeditionRules.passengers_safe(board.state)
+
+
+## --- Questions ----------------------------------------------------------------
+
+## Ask over the board. actions holds what each button does, "no" only closes.
+func _ask(title: String, line: String, buttons: Array, actions: Dictionary, note := "", icon: Texture2D = null) -> void:
+	_let_go()
+	_answers = actions
+	_sheet.ask(title, line, buttons, note, icon)
+
+
+func _answer(id: String) -> void:
+	if id == "":
+		return
+	_sheet.hide()
+	if _answers.has(id):
+		_answers[id].call()
+
+
+## Nothing was charged and nothing was pulled. The same truth is written again.
+func _ask_to_save() -> void:
+	_ask("THIS COULD NOT BE SAVED", "NOTHING WAS COUNTED. FREE SOME SPACE ON THE PHONE", [["again", "TRY AGAIN", true], ["no", "CLOSE", false]], {
+		"again": func() -> void:
+			if not trip.save_again():
+				_ask_to_save(),
+	})
+
+
+## The bulb. A clue first, then the move itself, each with its price before it is
+## paid. A free look is never charged, and an empty hint costs nothing.
+func _hint() -> void:
+	if board.busy or board.state.status != "playing":
+		return
+	if position_in_campaign <= TUTOR_ROOMS:
+		board.hint()
+		return
+	var plan := board.plan()
+	if plan.goal == "none":
+		var scored := trip.mode() == "scored"
+		_hud.nudge_restart()
+		_ask("NO RESCUE IS LEFT", Copy.STUCK.get(board.level, "SOMETHING HERE IS SPENT"), [["restart", "RESTART · LOSE %d" % trip.at_stake() if scored else "RESTART", true], ["no", "KEEP LOOKING", false]], {"restart": restart})
+		return
+	var price := trip.hint_price()
+	var tag := "FREE" if trip.mode() != "scored" else ("%d GOLD" % price if price > 0 else "FREE, THE POUCH IS EMPTY")
+	var stars := "NO THIRD STAR IN THIS ROOM AFTER THAT" if trip.mode() == "scored" and trip.data.run.hint == 0 and trip.data.run.failures == 0 else ""
+	match int(trip.place().hint):
+		0:
+			_ask("SHOW A CLUE?", tag, [["clue", "SHOW" if price == 0 else "SHOW · %d" % price, true], ["no", "CANCEL", false]], {"clue": _buy_hint.bind(plan)}, stars)
+		1:
+			_show_clue(plan)
+		_:
+			board.hint()
+			var words := _left(plan)
+			if words != "":
+				_hud.tell(words)
+
+
+func _buy_hint(plan: Dictionary) -> void:
+	if not trip.buy_hint():
+		_ask_to_save()
+		return
+	if trip.mode() == "scored":
+		_hud.purse.change(trip.data.run.pouch, trip)
+	if trip.place().hint == 1:
+		_show_clue(plan)
+	else:
+		_hint()
+
+
+func _show_clue(plan: Dictionary) -> void:
+	var price := trip.hint_price()
+	_ask(Copy.clue(board.level, plan.goal), _left(plan), [["move", "SHOW MOVE" if price == 0 else "SHOW MOVE · %d" % price, false], ["no", "GOT IT", true]], {"move": _buy_hint.bind(plan)})
+
+
+## What a hint admits when the best is out of reach.
+func _left(plan: Dictionary) -> String:
+	var secret: bool = plan.goal == "exit" and board.plan(true).goal != "exit"
+	return Copy.left(plan.goal, board.state, secret)
+
+
+## Another trip costs the open pouch, so it asks when there is something to lose.
+func _begin_trip(index: int) -> void:
+	var begin := func() -> void:
+		if trip.start_trip(index):
+			_travel()
+		else:
+			_ask_to_save()
+	if not trip.has_open_trip():
+		begin.call()
+		return
+	var gold: int = trip.data.run.pouch
+	var escort: bool = ExpeditionRules.replay(Campaign.board_at(trip.data.run.seat), trip.data.run.entry, trip.data.run.pulls).fox == "riding"
+	_ask("START %s?" % Expedition.TRIP_NAMES[index], "THE %d GOLD IN YOUR POUCH STAY BEHIND" % gold if gold > 0 else "YOUR OPEN TRIP ENDS", [["yes", "START", true], ["no", "CANCEL", false]], {"yes": begin}, "THE FOX GOES BACK TO CAMP" if escort else "STARS AND BEST HAULS STAY", Hud.PAW if escort else null)
+
+
+## A coin of the picker. The open trip waits exactly as it is.
+func _pick(position_to: int) -> void:
+	if not Progress.is_open(position_to):
+		return
+	var beside := trip.mode() != "scored"
+	if position_to == trip.data.run.seat and trip.data.run.status == "playing":
+		if beside:
+			_go(trip.leave_aside())
+		else:
+			set_paused(false)
+	elif beside and position_to == trip.place().seat and trip.place().status == "playing":
+		set_paused(false)
+	elif position_to == Progress.reached() and trip.stars(Campaign.board_at(position_to)) == 0:
+		# The frontier. Nobody has to win an older room again to get on.
+		var gold: int = trip.data.run.pouch
+		var stays: bool = trip.data.run.trip == (position_to - 1) / Expedition.ROOMS and not trip.data.run.banked
+		_ask("GO ON AT LEVEL %d?" % position_to, "" if stays or not trip.has_open_trip() else "THE %d GOLD IN YOUR POUCH STAY BEHIND" % gold, [["go", "GO ON", true], ["try", "PRACTICE", false]], {
+			"go": func() -> void: _go(trip.resume_at(position_to)), "try": func() -> void: _go(trip.practise(position_to)),
+		})
+	else:
+		_go(trip.practise(position_to))
+
+
+func _go(saved: bool) -> void:
+	if saved:
+		_travel()
+	else:
+		_ask_to_save()
 
 
 ## Touch and mouse end up in the same three calls. Events that one makes up for
@@ -267,7 +532,7 @@ func _finger(at: Vector2, down: bool, finger: int) -> void:
 			_button = button
 			_button_finger = finger
 			_give(button, true)
-		elif _finale == null and not get_tree().paused and not board.busy and board.state.status == "playing":
+		elif button == "" and _finale == null and not get_tree().paused and not board.busy and board.state.status == "playing":
 			_touch.press(board.pins, _to_board(at), _units_per_dp(), finger)
 			_show_gesture()
 	elif finger == _button_finger:
@@ -284,11 +549,15 @@ func _finger(at: Vector2, down: bool, finger: int) -> void:
 
 
 func _button_at(at: Vector2) -> String:
+	if _sheet.visible:
+		return "sheet:" + _sheet.button_at(at, Hud.MIN_TOUCH_DP * 0.5 * _pixels_per_dp())
 	return _finale.button_at(at, _pixels_per_dp()) if _finale != null else _hud.button_at(at, _pixels_per_dp())
 
 
 func _give(button: String, down: bool) -> void:
-	if _finale != null:
+	if button.begins_with("sheet:"):
+		_sheet.press(button.get_slice(":", 1), down)
+	elif _finale != null:
 		_finale.press(button, down)
 	else:
 		_hud.press(button, down)
@@ -316,31 +585,44 @@ func _pull(pin: Pin) -> void:
 
 
 func _use(button: String) -> void:
-	if button.begins_with("level:"):
-		go_to(int(button.get_slice(":", 1)))
-		return
-	if button.begins_with("option:"):
-		var option := button.get_slice(":", 1)
-		Progress.set_option(option, not Progress.option(option))
-		apply_options()
-		_hud.set_paused(true)
-		return
-	match button:
-		"next" when position_in_campaign == Campaign.ORDER.size():
-			show_finale()
+	var id := button.get_slice(":", 1)
+	match button.get_slice(":", 0):
+		"sheet":
+			_answer(id)
+		"level":
+			_pick(int(id))
+		"trip":
+			_begin_trip(int(id))
+		"option":
+			Progress.set_option(id, not Progress.option(id))
+			apply_options()
+			_hud.menu.refresh(trip, position_in_campaign)
+		"finish":
+			trip.wear(id, not trip.wears(id))
+			apply_finishes()
+			_hud.set_trip(trip, position_in_campaign)
 		"next":
-			go_to(Campaign.next(position_in_campaign))
+			match trip.advance():
+				"done":
+					show_finale()
+				"":
+					_ask_to_save()
+				_:
+					_travel()
 		"again":
-			go_to(1)
+			_begin_trip(0)
+		"back":
+			_go(trip.leave_aside())
+		"fox":
+			_ask("BRING THE FOX FROM LEVEL 8?", "FOX RESCUE ONLY, NO GOLD AND NO STARS", [["yes", "GO", true], ["no", "CANCEL", false]], {"yes": func() -> void: _go(trip.rescue())}, "YOUR TRIP WAITS FOR YOU", Hud.PAW)
 		"cancel":
 			_let_go()
 		"pause":
 			set_paused(not get_tree().paused)
 		"restart":
-			restart()
+			ask_restart()
 		"hint":
-			if not board.hint() and not board.busy:
-				_hud.nudge_restart()
+			_hint()
 
 
 func _to_board(at: Vector2) -> Vector2:
@@ -393,6 +675,7 @@ func _fit() -> void:
 	_rocks_right.scale = Vector2.ONE * rock_scale
 	_rocks_right.position = view - _rocks_right.texture.get_size() * rock_scale
 	_hud.fit(view, fit, _safe_top(view), _board_at)
+	_sheet.fit(view, fit)
 	if _finale != null:
 		_finale.fit(view, fit, _safe_top(view))
 

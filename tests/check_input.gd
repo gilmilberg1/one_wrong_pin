@@ -23,7 +23,8 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
+	SaveStore.forget(Expedition.file())
+	SaveStore.forget(Progress.path)
 	await process_frame
 	await process_frame
 	fps = 1.0 / root.get_process_delta_time()
@@ -43,7 +44,8 @@ func _run() -> void:
 			await _close()
 	TranslationServer.set_locale("en")
 	await _loads()
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
+	SaveStore.forget(Expedition.file())
+	SaveStore.forget(Progress.path)
 	print("Input failures = ", errors, " | ", roundi(fps), " fps")
 	quit(1 if errors else 0)
 

@@ -2,7 +2,7 @@ extends SceneTree
 ## Plays board 13, campaign level 3, through the real scene with real input events.
 ## godot --headless --fixed-fps 60 --path . --script tests/check_play.gd
 
-const Rules = preload("res://logic/rescue_rules.gd")
+const Rules = preload("res://logic/expedition_rules.gd")
 
 var errors := 0
 var main: Main
@@ -16,8 +16,9 @@ func check(ok: bool, message: String) -> void:
 
 
 func _initialize() -> void:
-	Progress.path = "user://test_progress.cfg"
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
+	Progress.path = "user://test_play_%d.cfg" % OS.get_process_id()
+	SaveStore.forget(Expedition.file())
+	SaveStore.forget(Progress.path)
 	main = load("res://scenes/main.tscn").instantiate()
 	main.start_board = 13
 	root.add_child(main)
@@ -36,7 +37,8 @@ func _run() -> void:
 	await _hints()
 	await _mouse()
 	await _random_fingers()
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
+	SaveStore.forget(Expedition.file())
+	SaveStore.forget(Progress.path)
 	print("Play failures = ", errors)
 	quit(1 if errors else 0)
 
@@ -166,14 +168,22 @@ func _pause() -> void:
 
 
 func _hints() -> void:
-	for id: String in ["lava", "water", "gate"]:
+	var pulls := 0
+	while main.board.state.status == "playing":
+		var id: String = main.board.plan().path[0]
 		button("Hud/Footer")
 		await frames(4)
+		for answer: String in ["clue", "move"]:
+			if main._sheet.visible:
+				check(main.board.pins.all(func(pin: Pin) -> bool: return not pin.is_hinted()), "A question already shows a ring")
+				button("", main._sheet._buttons[answer])
+				await frames(4)
 		for pin in main.board.pins:
 			check(pin.is_hinted() == (pin.pin_id == id), "Hint should point at %s only" % id)
-		check(main.board.pulls == ["lava", "water", "gate"].find(id), "A hint must not cost a pull")
+		check(main.board.pulls == pulls, "A hint must not cost a pull")
 		await tap(id)
 		await settle()
+		pulls += 1
 	await restart()
 
 
@@ -201,7 +211,7 @@ func _random_fingers() -> void:
 		if rng.randf() < 0.06:
 			await restart()
 		var board := main.board
-		var id: String = Rules.PINS[13][rng.randi() % 3]
+		var id: String = Rules.Old.PINS[13][rng.randi() % 3]
 		var expected: Dictionary = board.state if board.busy else Rules.apply_pin(board.state, id)
 		await tap(id)
 		check(main.board.state == expected, "The board and the rules disagree")
@@ -223,6 +233,9 @@ func settle() -> void:
 
 func restart() -> void:
 	button("Hud/Header/Restart")
+	await frames(3)
+	if main._sheet.visible:
+		button("%Restart", main._sheet._buttons["restart"])
 	await frames(12)
 	for signal_name: String in ["won", "lost"]:
 		main.board.connect(signal_name, func(value: Variant) -> void: outcomes.append("won" if signal_name == "won" else value))
@@ -240,8 +253,8 @@ func tap(id: String) -> void:
 	await frames(1)
 
 
-func button(path: String) -> void:
-	var at: Vector2 = root.get_screen_transform() * (main.get_node(path) as Node2D).global_position
+func button(path: String, node: Node2D = null) -> void:
+	var at: Vector2 = root.get_screen_transform() * (node if node != null else main.get_node(path) as Node2D).global_position
 	touch(at, true, 7)
 	touch(at, false, 7)
 

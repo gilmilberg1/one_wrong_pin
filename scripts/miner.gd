@@ -100,6 +100,9 @@ var _materials: Array[ShaderMaterial] = []
 
 ## Painted parts, loaded once and kept between tries.
 static var _art := {}
+## Finishes of the vault: leather trim on the backpack, a steel helmet.
+static var trimmed := false
+static var steel := false
 
 var _figure := Node2D.new()
 var _body := Node2D.new()
@@ -232,8 +235,16 @@ func helmet_art() -> Texture2D:
 	return _paint("helmet")
 
 
+## Put the finishes on or off without waiting for the next room.
+func dress() -> void:
+	(_pack.get_child(0) as Sprite2D).texture = _paint("pack")
+	_helmet.texture = _paint("helmet")
+
+
 func _paint(art: String) -> Texture2D:
 	var path := folder + art + ".png"
+	if art == "pack" and trimmed or art == "helmet" and steel:
+		path = "res://art/expedition/%s_%s.png" % [folder.get_base_dir().get_file(), art]
 	if not _art.has(path):
 		_art[path] = load(path)
 	return _art[path]

@@ -2,6 +2,7 @@
 
 [ext_resource type="FontFile" path="res://art/fonts/EBGaramond-Bold.ttf" id="1"]
 [ext_resource type="Script" path="res://scripts/hud.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/pause_menu.gd" id="12"]
 [ext_resource type="Texture2D" path="res://art/shared/hud_rule.png" id="3"]
 [ext_resource type="Texture2D" path="res://art/shared/btn_pause.png" id="4"]
 [ext_resource type="Texture2D" path="res://art/shared/btn_restart.png" id="5"]
@@ -129,21 +130,6 @@ position = Vector2(870, 57)
 [node name="Footer" type="Node2D" parent="."]
 unique_name_in_owner = true
 
-[node name="RuleLeft" type="Sprite2D" parent="Footer"]
-texture = ExtResource("3")
-centered = false
-position = Vector2(-199, -15)
-region_enabled = true
-region_rect = Rect2(42, 0, 136, 32)
-
-[node name="RuleRight" type="Sprite2D" parent="Footer"]
-texture = ExtResource("3")
-centered = false
-position = Vector2(63, -15)
-flip_h = true
-region_enabled = true
-region_rect = Rect2(42, 0, 136, 32)
-
 [node name="Hint" type="Sprite2D" parent="Footer"]
 unique_name_in_owner = true
 texture = ExtResource("6")
@@ -191,7 +177,7 @@ vertical_alignment = 1
 [node name="Message" type="Node2D" parent="Footer"]
 unique_name_in_owner = true
 visible = false
-position = Vector2(0, -122)
+position = Vector2(0, -150)
 
 [node name="Shade" type="Sprite2D" parent="Footer/Message"]
 texture = ExtResource("10")
@@ -220,9 +206,9 @@ position = Vector2(470, 452)
 
 [node name="Shade" type="Sprite2D" parent="Arch/Award"]
 texture = ExtResource("10")
-modulate = Color(0.008, 0.014, 0.03, 0.96)
-position = Vector2(0, 8)
-scale = Vector2(3.5, 1.45)
+modulate = Color(0.008, 0.014, 0.03, 0.97)
+position = Vector2(0, 36)
+scale = Vector2(3.9, 2.1)
 
 [node name="Glow" type="Sprite2D" parent="Arch/Award"]
 texture = ExtResource("10")
@@ -245,11 +231,11 @@ vertical_alignment = 1
 [node name="Score" type="Label" parent="Arch/Award"]
 unique_name_in_owner = true
 layout_direction = 2
-offset_left = -260.0
+offset_left = -460.0
 offset_top = 34.0
-offset_right = 260.0
+offset_right = 460.0
 offset_bottom = 84.0
-text = "3 PULLS"
+text = "+25 GOLD"
 label_settings = SubResource("score")
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -265,58 +251,9 @@ layout_direction = 2
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-color = Color(0.012, 0.024, 0.045, 0.72)
+color = Color(0.012, 0.024, 0.045, 0.90)
 mouse_filter = 2
 
 [node name="Paused" type="Node2D" parent="Curtain"]
 unique_name_in_owner = true
-
-[node name="Word" type="Label" parent="Curtain/Paused"]
-layout_direction = 2
-offset_left = -300.0
-offset_top = -210.0
-offset_right = 300.0
-offset_bottom = -120.0
-text = "PAUSED"
-label_settings = SubResource("title")
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="Rim" type="Sprite2D" parent="Curtain/Paused"]
-texture = ExtResource("7")
-scale = Vector2(1.3, 1.3)
-
-[node name="Icon" type="Sprite2D" parent="Curtain/Paused"]
-texture = ExtResource("8")
-position = Vector2(4, 0)
-scale = Vector2(1.7, 1.7)
-
-[node name="Details" type="Label" parent="Curtain/Paused"]
-unique_name_in_owner = true
-layout_direction = 2
-offset_left = -440.0
-offset_top = 130.0
-offset_right = 440.0
-offset_bottom = 260.0
-label_settings = SubResource("score")
-horizontal_alignment = 1
-modulate = Color(1, 1, 1, 0.6)
-
-[node name="Pick" type="Node2D" parent="Curtain/Paused"]
-unique_name_in_owner = true
-visible = false
-
-[node name="Rim" type="Sprite2D" parent="Curtain/Paused/Pick"]
-texture = ExtResource("7")
-scale = Vector2(0.82, 0.82)
-
-[node name="Number" type="Label" parent="Curtain/Paused/Pick"]
-layout_direction = 2
-offset_left = -50.0
-offset_top = -36.0
-offset_right = 50.0
-offset_bottom = 32.0
-text = "1"
-label_settings = SubResource("message")
-horizontal_alignment = 1
-vertical_alignment = 1
+script = ExtResource("12")

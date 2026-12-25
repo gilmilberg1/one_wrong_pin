@@ -9,6 +9,9 @@ const STEP := Vector2(164.0, 136.0)
 const TOP := 64.0
 const LEDGE := -186.0
 
+## The session, set before the view opens.
+var trip: Expedition
+
 var _coins: Array[Node2D] = []
 var _time := 0.0
 

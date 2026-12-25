@@ -7,7 +7,7 @@ extends SceneTree
 ## plays every pull from every position instead, for a board with too many orders.
 ## "each:16:2:4" is the second of four parts of it.
 
-const Rules = preload("res://logic/rescue_rules.gd")
+const Rules = preload("res://logic/expedition_rules.gd")
 const ACCEPTANCE := "res://docs/campaign/acceptance.json"
 
 var errors := 0
@@ -57,20 +57,24 @@ func _fresh_player() -> void:
 		check(main.board.level == id, "Position %d opened board %d" % [position, main.board.level])
 		check(title() == "LEVEL %d" % position, "Position %d is titled %s" % [position, title()])
 		check(Progress.best(id) == 0, "Board %d has a result before it was played" % id)
-		for pin: String in Rules.shortest(main.board.state):
+		for pin: String in Rules.Old.shortest(main.board.state):
 			await tap(pin)
 			await settle()
 		await frames(45)
-		check(Progress.best(id) == Rules.shortest(Rules.initial(id)).size(), "The best run of %d was not saved" % id)
+		check(Progress.best(id) == Rules.Old.shortest(Rules.initial(id)).size(), "The best run of %d was not saved" % id)
 		check(main.get_node("Hud/Arch/Award").visible, "The award is missing on %d" % id)
 		if position == 1:
-			# Replay from the top button stays on the same board.
+			# Replay from the top button is practice on the same board, and leads back.
+			var gold: int = main.trip.data.run.pouch
 			button("Hud/Header/Restart")
 			await frames(20)
-			check(main.board.level == id and main.board.pulls == 0, "Replay left the board")
+			check(main.board.level == id and main.board.pulls == 0 and main.trip.mode() == "practice", "Replay left the board")
 			await tap("gate")
 			await settle()
 			await frames(45)
+			button("Hud/Footer")
+			await opened()
+			check(main.trip.mode() == "scored" and main.trip.data.run.pouch == gold and main.get_node("Hud/Arch/Award").visible, "Practice changed the trip")
 		if position < last:
 			check(Progress.current() == position + 1, "A restart of the app would not open %d" % (position + 1))
 			button("Hud/Footer")
@@ -82,10 +86,12 @@ func _fresh_player() -> void:
 	await frames(25)
 	check(main.board.level == Campaign.board_at(last) and main.board.state.status == "playing", "The last board does not replay")
 	_listen()
-	for pin: String in Rules.shortest(main.board.state):
+	for pin: String in Rules.Old.shortest(main.board.state):
 		await tap(pin)
 		await settle()
 	await frames(45)
+	button("Hud/Footer")
+	await opened()
 	button("Hud/Footer")
 	button("Hud/Footer")
 	await frames(80)
@@ -103,7 +109,7 @@ func _fresh_player() -> void:
 	await opened()
 	check(main._finale == null and title() == "LEVEL 7" and main.board.level == 17, "A coin of the completion view leads to %s" % title())
 	check(main.board.is_visible_in_tree() and main.get_node("Hud").visible, "The board stays hidden after the completion view")
-	await tap(Rules.shortest(main.board.state)[0])
+	await tap(Rules.Old.shortest(main.board.state)[0])
 	check(main.board.pulls == 1, "The board takes no pulls after the completion view")
 	await settle()
 	# The app comes back to the last place. From there to the view and round again.
@@ -114,11 +120,14 @@ func _fresh_player() -> void:
 	check(title() == "LEVEL 20", "The picker does not lead to the last board")
 	await stop()
 	await start()
-	check(title() == "LEVEL 20", "The app did not come back to the last place")
-	for pin: String in Rules.shortest(main.board.state):
+	check(title() == "LEVEL 20" and main.board.state.status == "playing", "The app did not come back to the last place")
+	for pin: String in Rules.Old.shortest(main.board.state):
 		await tap(pin)
 		await settle()
 	await frames(45)
+	button("Hud/Footer")
+	await opened()
+	check(main.trip.mode() == "scored" and main.board.state.status == "won", "The finished trip did not come back")
 	button("Hud/Footer")
 	await frames(80)
 	button("Finale/Again")
@@ -155,7 +164,7 @@ func _returning_player() -> void:
 		var old := ConfigFile.new()
 		for position in range(1, last + 1):
 			var id := Campaign.board_at(position)
-			old.set_value("best_pulls", str(id), Rules.shortest(Rules.initial(id)).size() + 1)
+			old.set_value("best_pulls", str(id), Rules.Old.shortest(Rules.initial(id)).size() + 1)
 		old.set_value("campaign", "reached", last + 1)
 		old.set_value("campaign", "current", last)
 		old.save(Progress.path)
@@ -165,15 +174,17 @@ func _returning_player() -> void:
 		button("Hud/Header/Pause")
 		await frames(3)
 		button("Hud/Curtain/Paused/Pick%d" % (last + 1))
+		await frames(3)
+		answer("go")
 		await opened()
 		check(title() == "LEVEL %d" % (last + 1) and main.board.level == Campaign.board_at(last + 1), "The next board of an old save does not open")
-		for pin: String in Rules.shortest(main.board.state):
+		for pin: String in Rules.Old.shortest(main.board.state):
 			await tap(pin)
 			await settle()
 		await frames(45)
 		for position in range(1, last + 1):
 			var id := Campaign.board_at(position)
-			check(Progress.best(id) == Rules.shortest(Rules.initial(id)).size() + 1, "Board %d lost its old result" % id)
+			check(Progress.best(id) == Rules.Old.shortest(Rules.initial(id)).size() + 1, "Board %d lost its old result" % id)
 		check(Progress.current() == last + 2, "The save does not move on from %d" % (last + 1))
 		await stop()
 	# A damaged or nonsense save starts the game instead of stopping it.
@@ -181,6 +192,10 @@ func _returning_player() -> void:
 		var file := FileAccess.open(Progress.path, FileAccess.WRITE)
 		file.store_string(text)
 		file.close()
+		for name: String in [Expedition.file(), Expedition.file() + ".old"]:
+			file = FileAccess.open(name, FileAccess.WRITE)
+			file.store_string(text)
+			file.close()
 		await start()
 		check(main.board != null and main.board.state.status == "playing", "A damaged save stops the game")
 		await stop()
@@ -201,8 +216,10 @@ func _picker() -> void:
 	button("Hud/Header/Pause")
 	await frames(3)
 	button("Hud/Curtain/Paused/Pick2")
+	await frames(3)
+	answer("try")
 	await opened()
-	check(not paused and title() == "LEVEL 2", "An open board cannot be picked")
+	check(not paused and title() == "LEVEL 2" and main.trip.mode() == "practice", "An open board cannot be picked")
 	await stop()
 
 
@@ -262,7 +279,7 @@ func _every(id: int) -> void:
 		var state: Dictionary = entry[0]
 		var path: Array = entry[1]
 		if state.status == "playing":
-			for pin: String in Rules.PINS[id]:
+			for pin: String in Rules.Old.PINS[id]:
 				if pin not in state.open:
 					open.append([Rules.apply_pin(state, pin), path + [pin]])
 			continue
@@ -294,7 +311,7 @@ func _each(id: int, part: int, parts: int) -> void:
 		if entry[0].status != "playing" or ways.has(key):
 			continue
 		ways[key] = entry
-		for pin: String in Rules.PINS[id]:
+		for pin: String in Rules.Old.PINS[id]:
 			if pin not in entry[0].open:
 				left[key + " " + pin] = true
 				queue.append([Rules.apply_pin(entry[0], pin), entry[1] + [pin]])
@@ -315,7 +332,7 @@ func _each(id: int, part: int, parts: int) -> void:
 			state = Rules.apply_pin(state, pin)
 			pin = ""
 			if state.status == "playing":
-				for other: String in Rules.PINS[id]:
+				for other: String in Rules.Old.PINS[id]:
 					if left.has(str(state.open, state.get("teeth", 0)) + " " + other) and (pin == "" or Rules.apply_pin(state, other).status == "playing"):
 						pin = other
 		runs.append([path, state])
@@ -342,7 +359,7 @@ func _each(id: int, part: int, parts: int) -> void:
 
 
 func _double_tap(id: int) -> void:
-	var first: String = Rules.shortest(Rules.initial(id))[0]
+	var first: String = Rules.Old.shortest(Rules.initial(id))[0]
 	for i in 2:
 		touch(ring(first), true)
 		touch(ring(first), false)
@@ -353,16 +370,29 @@ func _double_tap(id: int) -> void:
 
 
 func _hints(id: int) -> void:
+	# A fresh trip, so that every hint has its price.
+	await stop()
+	forget()
+	Progress.set_current(Campaign.position_of(id))
+	await start()
+	var best: Dictionary = main.board.plan().state
 	while main.board.state.status == "playing":
-		var want: String = Rules.shortest(main.board.state)[0]
+		var want: String = main.board.plan().path[0]
 		var pulls := main.board.pulls
 		button("Hud/Footer")
 		await frames(4)
+		for step: String in ["clue", "move"]:
+			if main._sheet.visible:
+				check(main.board.pins.all(func(pin: Pin) -> bool: return not pin.is_hinted()), "A question on %d already shows a ring" % id)
+				answer(step)
+				await frames(4)
 		for pin in main.board.pins:
 			check(pin.is_hinted() == (pin.pin_id == want), "Hint on %d should point at %s only" % [id, want])
 		check(main.board.pulls == pulls, "A hint costs a pull")
 		await tap(want)
 		await settle()
+	await frames(20)
+	check(main.trip.stars(id) == Rules.stars(best, id in [101, 102]), "Following the hints on %d earns %d stars" % [id, main.trip.stars(id)])
 	await restart()
 
 
@@ -387,7 +417,7 @@ func _restart_mid_motion(id: int, paths: Array) -> void:
 
 ## Compare everything that has a place before and after a long pause.
 func _pause(id: int) -> void:
-	await tap(Rules.shortest(Rules.initial(id))[0])
+	await tap(Rules.Old.shortest(Rules.initial(id))[0])
 	await frames(30)
 	button("Hud/Header/Pause")
 	await frames(3)
@@ -415,7 +445,7 @@ func _random_fingers(id: int) -> void:
 	for i in 70:
 		if main.board.state.status != "playing" and not main.board.busy or rng.randf() < 0.05:
 			await restart()
-		var pins: Array = Rules.PINS[id]
+		var pins: Array = Rules.Old.PINS[id]
 		var pin: String = pins[rng.randi() % pins.size()]
 		var expected: Dictionary = main.board.state if main.board.busy else Rules.apply_pin(main.board.state, pin)
 		await tap(pin)
@@ -426,7 +456,8 @@ func _random_fingers(id: int) -> void:
 
 
 func forget() -> void:
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
+	SaveStore.forget(Expedition.file())
+	SaveStore.forget(Progress.path)
 
 
 func start() -> void:
@@ -459,6 +490,9 @@ func _listen() -> void:
 
 func restart() -> void:
 	button("Hud/Header/Restart")
+	await frames(3)
+	if main._sheet.visible:
+		answer("restart")
 	await frames(12)
 	_listen()
 	await frames(4)
@@ -490,8 +524,13 @@ func tap(id: String) -> void:
 	await frames(1)
 
 
-func button(path: String) -> void:
-	var at: Vector2 = root.get_screen_transform() * (main.get_node(path) as Node2D).global_position
+## Press a button of the open question.
+func answer(id: String) -> void:
+	button("", main._sheet._buttons[id])
+
+
+func button(path: String, node: Node2D = null) -> void:
+	var at: Vector2 = root.get_screen_transform() * (node if node != null else main.get_node(path) as Node2D).global_position
 	touch(at, true, 7)
 	touch(at, false, 7)
 
