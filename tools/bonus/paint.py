@@ -193,6 +193,8 @@ def thumbs():
     """Small views of the three finished paintings for the pause screen."""
     for name, x, y, w in (('gorge', 130, 590, 500), ('volcano', 120, 300, 500), ('island', 170, 700, 440)):
         c = painting(name)[y:y + w * 9 // 20, x:x + w]; save('thumb_' + name, cv2.resize(c, (360, 162), interpolation=cv2.INTER_AREA))
+    for name, x, y, w in (('4-pier', 330, 330, 400), ('5-springs', 120, 960, 500), ('6-ice', 150, 1070, 460), ('7-jungle', 0, 780, 500), ('8-bridge', 30, 500, 480)):
+        c = cv2.imread(f'{OUT}/{name[2:]}.png')[y + ABOVE:y + ABOVE + w * 9 // 20, x:x + w]; save('thumb_' + name[2:], cv2.resize(c, (360, 162), interpolation=cv2.INTER_AREA))
 
 
 # --- The heroes apart from what they sit in ----------------------------------
@@ -240,24 +242,96 @@ def people():
     PLACES_NOW.update({k: PLACES[k] for k in ('miner_cart', 'miner_hands', 'cart_shell', 'miner_basket', 'balloon_shell')}); json.dump(PLACES_NOW, open(f'{ROOT}/logic/bonus_places.json', 'w'))
 
 
+def keyed(path):
+    """Colour and alpha of a sheet on flat magenta."""
+    im = cv2.imread(path).astype(np.float64); key = np.median(np.vstack([im[:12].reshape(-1, 3), im[-12:].reshape(-1, 3)]), 0)
+    far = np.sqrt(((im - key) ** 2).sum(2)); m = im[..., [0, 2]].min(2) - im[..., 1]; magenta = np.clip(m / max(key[[0, 2]].min() - key[1], 1), 0, 1)
+    a = np.clip((1 - magenta * 1.12), 0, 1); a = np.where(far < 40, 0, a); c = np.clip((im - key * (1 - a[..., None])) / np.maximum(a, .05)[..., None], 0, 255)
+    spill = np.maximum(np.minimum(c[..., 0], c[..., 2]) - c[..., 1] - 25, 0) * (a < .98); c[..., 0] -= spill; c[..., 2] -= spill
+    return c, a
+
+
+def lumps(a, cell):
+    """Parts of a sheet, gathered by cell(x, y) of their middles, x and y from 0 to 1."""
+    h, w = a.shape; core = cv2.morphologyEx((a > .5).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8)); n, lab, st, mid = cv2.connectedComponentsWithStats(core); cells = {}
+    for j in range(1, n):
+        if st[j][4] > w * h * 2e-5: cells.setdefault(cell(mid[j][0] / w, mid[j][1] / h), []).append(j)
+    o = {}
+    for key, js in cells.items(): k = np.isin(lab, js); ys, xs = np.where(k & (a > .1)); o[key] = (cv2.dilate(k.astype(np.uint8), np.ones((5, 5), np.uint8)), xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)
+    return o
+
+
+def lift(name, c, a, box, size):
+    k, x0, y0, x1, y1 = box; p = np.dstack([c * a[..., None], a])[y0:y1, x0:x1] * k[y0:y1, x0:x1, None]
+    p = cv2.resize(p, None, fx=size, fy=size, interpolation=cv2.INTER_AREA if size < 1 else cv2.INTER_CUBIC); al = np.clip(p[..., 3], 0, 1); save(name, p[..., :3] / np.maximum(al, .02)[..., None], al)
+
+
+def given(name):
+    """A picture of the owner, or a stand-in from BONUS_STANDIN while it is still to come."""
+    for folder in (f'{ROOT}/references/bonus', os.environ.get('BONUS_STANDIN', '')):
+        for end in ('jpg', 'png'):
+            if folder and os.path.exists(f'{folder}/{name}.{end}'): return f'{folder}/{name}.{end}'
+    print('no picture', name)
+
+
 def poses():
     """Six poses of a hero from a sheet on flat magenta, 3 by 2, in the order of
     BonusHero.POSES. All are scaled alike, so that the head keeps its size."""
     for name, tall in (('miner', 150), ('scout', 250)):
-        path = f'{ROOT}/references/bonus/poses-{name}.jpg'; path = path if os.path.exists(path) else path[:-3] + 'png'
-        if not os.path.exists(path): print('no', path); continue
-        im = cv2.imread(path).astype(np.float64); h, w = im.shape[:2]; key = np.median(np.vstack([im[:12].reshape(-1, 3), im[-12:].reshape(-1, 3)]), 0)
-        far = np.sqrt(((im - key) ** 2).sum(2)); m = im[..., [0, 2]].min(2) - im[..., 1]; magenta = np.clip(m / max(key[[0, 2]].min() - key[1], 1), 0, 1)
-        a = np.clip((1 - magenta * 1.12), 0, 1); a = np.where(far < 40, 0, a); c = np.clip((im - key * (1 - a[..., None])) / np.maximum(a, .05)[..., None], 0, 255); spill = np.maximum(np.minimum(c[..., 0], c[..., 2]) - c[..., 1] - 25, 0) * (a < .98); c[..., 0] -= spill; c[..., 2] -= spill
-        core = (a > .5).astype(np.uint8); n, lab, st, mid = cv2.connectedComponentsWithStats(cv2.morphologyEx(core, cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))); cells = [[] for _ in range(6)]
-        for j in range(1, n):
-            if st[j][4] > w * h * 2e-5: cells[min(int(mid[j][1] / (h / 2)), 1) * 3 + min(int(mid[j][0] / (w / 3)), 2)].append(j)
-        boxes = []
-        for js in cells: k = np.isin(lab, js); ys, xs = np.where(k & (a > .1)); boxes.append((k, xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
-        size = tall / np.median([q[4] - q[2] for q in boxes[:3]])
-        for i, (k, x0, y0, x1, y1) in enumerate(boxes):
-            k = cv2.dilate(k.astype(np.uint8), np.ones((5, 5), np.uint8)); p = np.dstack([c * a[..., None], a])[y0:y1, x0:x1] * k[y0:y1, x0:x1, None]; p = cv2.resize(p, None, fx=size, fy=size, interpolation=cv2.INTER_AREA); al = np.clip(p[..., 3], 0, 1); save(f'pose_{name}_{i + 1}', p[..., :3] / np.maximum(al, .02)[..., None], al)
+        path = given(f'poses-{name}')
+        if not path: continue
+        c, a = keyed(path); boxes = lumps(a, lambda x, y: min(int(y * 2), 1) * 3 + min(int(x * 3), 2)); size = tall / np.median([boxes[i][4] - boxes[i][2] for i in range(3)])
+        for i in range(6): lift(f'pose_{name}_{i + 1}', c, a, boxes[i], size)
+
+
+# --- The five later scenes ---------------------------------------------------
+
+def fill(im, holes, r=5):
+    """Paint small parts out: x0, y0, x1, y1."""
+    m = np.zeros(im.shape[:2], np.uint8)
+    for x0, y0, x1, y1 in holes: m[y0:y1, x0:x1] = 255
+    return np.where(m[..., None] > 0, cv2.inpaint(np.clip(im, 0, 255).astype(np.uint8), m, r, cv2.INPAINT_TELEA), im).astype(np.float64)
+
+
+def more_sky(im, tint=(.10, -.10, -.26)):
+    edge = low(im[:60], 12)[3]; edge = cv2.GaussianBlur(edge[None], (0, 0), 40)[0]; t = np.arange(ABOVE)[::-1, None, None] / ABOVE; sky = edge[None] * (1 + t * np.array(tint))
+    k = np.clip((np.arange(ABOVE) - ABOVE + 30) / 30., 0, 1)[:, None, None]; return sky * (1 - k) + (im[:1] * .6 + sky * .4) * k
+
+
+def bounce(strip, rows):
+    """strip read to and fro, so that it goes on without a seam."""
+    n = len(strip); y = np.arange(rows) % (2 * n); return strip[np.where(y < n, y, 2 * n - 1 - y)]
+
+
+def scenes():
+    """Backdrops of the five later scenes, painted without pins and heroes. No cross
+    may show, so window bars and the knobs of the railing are painted out."""
+    im = painting('4-pier-empty'); im = fill(im, [(x - 3, y - 2, x + 4, y + 3) for x, y in ((507, 204), (520, 196), (536, 192), (552, 191), (568, 190), (584, 191), (600, 192), (615, 197), (628, 205))], 3)
+    half = im[1238:1340, :378]; save('pier', sea(np.vstack([more_sky(im), im]), np.hstack([half, half[:, ::-1]]), BELOW, (-.08, -.14, -.2), 30))
+    im = painting('5-springs-empty'); save('springs', np.vstack([more_sky(im), im, bounce(im[1214:][::-1], BELOW) * np.linspace(1, .72, BELOW)[:, None, None]]))
+    p = im[1024:1150, 170:600]; save('spring', tile(p - low(p, 40) + 128, 34))
+    im = painting('6-ice-empty')
+    for x in (289, 437):       # both windows: glass without bars
+        g = im[1222:1242, x:x + 33]; bright = np.sort(g.reshape(-1, 3).sum(1))[-260]; tone = np.array([np.median(q[q.sum(1) > bright - 40], 0) if (q.sum(1) > bright - 40).any() else np.median(g[g.sum(2) > bright - 40], 0) for q in g]); tone = cv2.GaussianBlur(tone[:, None], (1, 9), 3)
+        m = np.zeros(im.shape[:2]); m[1223:1241, x + 1:x + 32] = 1; m = cv2.GaussianBlur(m, (0, 0), .8)[..., None]; full = im.copy(); full[1222:1242, x:x + 33] = tone; im = im * (1 - m) + full * m
+    snow = cv2.GaussianBlur(np.median(im[1300:1340, 200:560], (0, 1))[None, None] * np.ones((BELOW, W, 3)), (0, 0), 3); k = np.clip((np.arange(BELOW) - 12) / 70., 0, 1)[:, None, None]
+    save('ice', np.vstack([bounce(im[:112], ABOVE)[::-1], im, bounce(im[1244:][::-1], BELOW) * (1 - k) + snow * k * np.linspace(1, .86, BELOW)[:, None, None]]))
+    b, g, r = [cv2.GaussianBlur(im, (0, 0), 1.2)[..., i] for i in range(3)]; lake = ((b - r > 52) & (YY > 404) & (YY < 962) & (XX > 62) & (XX < 712)).astype(np.uint8); e = lambda q: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * q + 1,) * 2)
+    lake = cv2.morphologyEx(cv2.morphologyEx(lake, cv2.MORPH_CLOSE, e(13)), cv2.MORPH_OPEN, e(12)); n, lab, st, _ = cv2.connectedComponentsWithStats(lake); lake = (lab == 1 + np.argmax(st[1:, 4])).astype(np.float64)
+    save('ice_lake', np.vstack([np.zeros((ABOVE, W)), cv2.GaussianBlur(lake, (0, 0), 2.) * 255, np.zeros((BELOW, W))]))
+    im = painting('7-jungle-empty'); save('jungle', np.vstack([more_sky(im), im, bounce(im[1130:][::-1], BELOW) * np.linspace(1, .6, BELOW)[:, None, None]]))
+    im = painting('8-bridge-empty'); save('bridge', np.vstack([more_sky(im), im, bounce(im[1236:][::-1], BELOW) * np.linspace(1, .6, BELOW)[:, None, None]]))
+
+
+def props():
+    """What moves in them, from the sheet on magenta: the wave on the left, the others below each other."""
+    path = given('9-moving-pieces')
+    if not path: return
+    c, a = keyed(path); a[966:1000, 538:739] = 0       # planks that stick out under the bar of the sled looked like crosses
+    c[..., 2] = np.where(np.arange(c.shape[1]) < c.shape[1] / 2, np.minimum(c[..., 2], c[..., 1]), c[..., 2])     # no red in water
+    boxes = lumps(a, lambda x, y: 'wave' if x < .5 else ['boulder', 'log', 'raft', 'sled'][int(np.digitize(y, (.25, .45, .65)))])
+    for name, wide in (('wave', 520), ('boulder', 134), ('log', 236), ('raft', 214), ('sled', 112)): lift(name, c, a, boxes[name], wide / (boxes[name][3] - boxes[name][1]))
 
 
 if __name__ == '__main__':
-    for part in sys.argv[1:] or ['backdrops', 'sprites', 'people', 'poses', 'maps', 'thumbs']: globals()[part]()
+    for part in sys.argv[1:] or ['backdrops', 'sprites', 'people', 'poses', 'scenes', 'props', 'maps', 'thumbs']: globals()[part]()

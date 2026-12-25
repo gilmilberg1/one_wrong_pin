@@ -55,6 +55,12 @@ func _run() -> void:
 				main._hud.menu.show_bonus(true)
 				await main.open_bonus(int(parts[1]), true)
 				await _wait(0.3)
+			"bonuses":
+				if not main.get_tree().paused:
+					await _tap(_button("pause"))
+					await _wait(0.4)
+				main._hud.menu.show_bonus(true)
+				await _wait(0.3)
 			"try":
 				await _tap(_ring(parts[1]))
 				await _wait(0.5)

@@ -7,7 +7,8 @@ const Rules := preload("res://logic/bonus_rules.gd")
 const CARD := Vector2(424.0, 232.0)
 const FIRST := 296.0
 const STEP := 252.0
-const NAMES := {"gorge": "THE GORGE", "volcano": "THE VOLCANO", "island": "THE ISLAND"}
+const NAMES := {"gorge": "THE GORGE", "volcano": "THE VOLCANO", "island": "THE ISLAND",
+	"pier": "THE LIGHTHOUSE", "springs": "HOT SPRINGS", "ice": "FROZEN LAKE", "jungle": "THE JUNGLE", "bridge": "FIRE BRIDGE"}
 
 var cards: Array[Node2D] = []
 var back := Ui.Pill.new("BACK", Vector2(420.0, 84.0), 32)

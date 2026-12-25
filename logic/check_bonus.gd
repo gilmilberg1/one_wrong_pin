@@ -103,12 +103,31 @@ func _space(id: int, pins: Dictionary) -> void:
 	for i in names.size():
 		var a: Array = pins[names[i]]
 		for corner: Vector2 in [Rules.ring_of(a), Rules.tip_of(a)]:
-			check(Rect2(30, 290, 881, 900).has_point(corner), "Room %d: %s leaves the picture" % [id, names[i]])
+			check(Rect2(30, 290, 881, 965).has_point(corner), "Room %d: %s leaves the picture" % [id, names[i]])
+		for part: Array in Rules.room(id).get("long", []):
+			check(not _crosses(a, part), "Room %d: %s lies across a long part of the scenery" % [id, names[i]])
 		for j in i:
 			var b: Array = pins[names[j]]
 			var apart := Rules.ring_of(a).distance_to(Rules.ring_of(b))
 			check(apart >= 48.0 * DP, "Room %d: rings %s and %s are %.1f dp apart" % [id, names[i], names[j], apart / DP])
 			check(Geometry2D.segment_intersects_segment(Rules.ring_of(a), Rules.tip_of(a), Rules.ring_of(b), Rules.tip_of(b)) == null, "Room %d: %s and %s cross" % [id, names[i], names[j]])
+
+
+## A pin that sticks out on both sides of a bridge, a rope or a post reads as a
+## cross. It may end there or run along it.
+func _crosses(pin: Array, part: Array) -> bool:
+	var ring := Rules.ring_of(pin)
+	var tip := Rules.tip_of(pin)
+	var out := (ring - tip).normalized()
+	var from := Vector2(part[0], part[1])
+	var to := Vector2(part[2], part[3])
+	var side := (to - from).normalized().orthogonal()
+	var a := (tip - out * 8.0 - from).dot(side)
+	var b := (ring + out * Rules.RING - from).dot(side)
+	if a * b >= 0.0 or minf(absf(a), absf(b)) <= part[4] - 14.0 or absf(out.dot(side)) <= sin(deg_to_rad(25.0)):
+		return false
+	var at := (tip.lerp(ring, a / (a - b)) - from).dot((to - from).normalized())
+	return at > -25.0 and at < from.distance_to(to) + 25.0
 
 
 ## The jam without names, so that two rooms can be compared: the smallest text

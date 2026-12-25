@@ -1,7 +1,8 @@
 """Pin jams for the five new scenes that replace the repeated bonus rooms 4 to 8.
 Same search and same rule as jams.py, but what has to be clear is any capsule: the
 way of a runner, a shaft, a cable. Writes tools/bonus/next_rooms.json.
-Run: python3 tools/bonus/next_rooms.py SECONDS [ROOM ...]"""
+Run: python3 tools/bonus/next_rooms.py SECONDS [ROOM ...], or with the word apply to write
+what was found into logic/bonus.json only."""
 import json, math, os, random, sys, time
 from multiprocessing import Pool
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -10,19 +11,18 @@ from jams import apart, fits, graph, layers, knots, orders, RING, ROD
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'next_rooms.json')
 # id: scene, pins, decoys, least depth, seconds, zone, clear capsules (x, y, x, y, half width), way the mover goes
 ROOMS = {
-    4: ('pier', 7, 1, 4, 25, (120, 560, 885, 1235), [(320, 1200, 690, 560, 52)], (370, -640)),
-    5: ('springs', 7, 0, 4, 25, (250, 600, 885, 1190), [(655, 600, 655, 1190, 78)], (0, 1)),
-    6: ('ice', 8, 2, 5, 26, (90, 650, 850, 1250), [(470, 660, 470, 1260, 78)], (0, 1)),
-    7: ('jungle', 8, 1, 5, 28, (70, 560, 880, 1050), [(335, 540, 335, 1100, 142)], (0, 1)),
-    8: ('bridge', 7, 0, 5, 28, (70, 500, 880, 1330), [(330, 730, 830, 1080, 72)], (730, 510)),
+    4: ('pier', 7, 1, 4, 25, (110, 600, 885, 1235), [(330, 1185, 700, 640, 52)], (370, -545)),
+    5: ('springs', 7, 0, 4, 25, (250, 610, 858, 1190), [(670, 640, 670, 1060, 84)], (0, 1)),
+    6: ('ice', 7, 1, 4, 26, (95, 725, 850, 1240), [(470, 715, 470, 1190, 78)], (0, 1)),
+    7: ('jungle', 7, 1, 4, 28, (72, 545, 862, 995), [(225, 530, 225, 1080, 142)], (0, 1)),
+    8: ('bridge', 7, 0, 5, 28, (72, 500, 880, 1245), [(290, 845, 415, 925, 66), (415, 925, 671, 1078, 66)], (597, 417)),
 }
 # where the hero or its vehicle waits: no pin may cover it
-KEEP = {4: (110, 1070, 270, 1320), 5: (565, 420, 745, 585), 6: (365, 420, 575, 645), 7: (190, 420, 480, 545), 8: (80, 500, 300, 740)}
-
+KEEP = {4: (120, 1065, 290, 1320), 5: (575, 440, 765, 628), 6: (365, 455, 575, 700), 7: (70, 400, 380, 512), 8: (80, 510, 285, 750)}
 # long parts of the scenery (x, y, x, y, half width): bridge, stairs, ropes, posts. A pin may end on one
 # or run along it, but never lie across it, because that reads as a cross, and the owner wants none.
-LONG = {4: [(262, 1268, 690, 545, 46), (105, 1290, 105, 1420, 14)], 5: [(62, 300, 62, 1180, 22), (880, 300, 880, 1180, 22), (165, 352, 165, 1080, 4), (655, 352, 655, 420, 4)],
-        6: [], 7: [(35, 400, 35, 1250, 34), (905, 400, 905, 1250, 34)], 8: [(150, 668, 510, 952, 56), (510, 952, 868, 1172, 56), (118, 530, 118, 670, 12), (822, 1020, 822, 1160, 12), (905, 1145, 905, 1285, 12)]}
+LONG = {4: [(262, 1262, 704, 630, 46)], 5: [(50, 410, 50, 1110, 20), (890, 410, 890, 1110, 20), (153, 423, 153, 1060, 4), (670, 423, 670, 460, 4)],
+        6: [], 7: [(35, 400, 35, 1100, 30), (915, 400, 915, 1100, 34)], 8: [(116, 682, 415, 925, 50), (415, 925, 713, 1099, 50), (87, 570, 87, 682, 10), (668, 971, 668, 1021, 9), (737, 1058, 737, 1189, 9)]}
 
 
 def crosses(room, p):
@@ -87,7 +87,7 @@ def search(job):
 
 
 if __name__ == '__main__':
-    want = [int(a) for a in sys.argv[2:]] or list(ROOMS)
+    want = [] if sys.argv[1] == 'apply' else [int(a) for a in sys.argv[2:]] or list(ROOMS)
     with Pool(4) as pool: found = pool.map(search, [(r, s, float(sys.argv[1])) for r in want for s in range(4)], chunksize=1)
     old = json.load(open(OUT)) if os.path.exists(OUT) else {}
     for r in want:
@@ -95,3 +95,7 @@ if __name__ == '__main__':
         print(r, ROOMS[r][0], round(s, 1), 'pins', len(ps), 'needed', len(needed(r, ps, g)), 'layers', [len(f) for f in la], 'orders', orders(g), 'way', [i + 1 for f in la for i in f])
         old[str(r)] = {'scene': ROOMS[r][0], 'seconds': ROOMS[r][4], 'pins': {f'p{i + 1}': [*p[0], *p[1]] for i, p in enumerate(ps)}, 'holds': [f'p{i + 1}' for i, p in enumerate(ps) if holds(r, p)]}
     json.dump(old, open(OUT, 'w'), indent=1)
+    # rooms 4 to 8 of the game
+    path = os.path.join(os.path.dirname(OUT), '..', '..', 'logic', 'bonus.json'); game = json.load(open(path))
+    for r, v in old.items(): room = game['rooms'][int(r) - 1]; room.update(world=v['scene'], seconds=v['seconds'], pins=v['pins'], holds=v['holds'], long=[list(q) for q in LONG[int(r)]])
+    open(path, 'w').write('{"rooms": [\n' + ',\n'.join('  ' + json.dumps(q) for q in game['rooms']) + '\n]}\n')

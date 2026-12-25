@@ -33,7 +33,19 @@ const WORDS := {
 	"gorge": ["LAVA RISES IN THE GORGE", "CLEAR THE WAY UP FOR THE BALLOON", "UP AND AWAY!", "THE LAVA\nWAS FASTER"],
 	"volcano": ["LAVA RUNS DOWN THE HILL", "CLEAR THE WAY DOWN TO THE WATER", "SPLASHDOWN!", "THE LAVA\nCAUGHT THE CART"],
 	"island": ["THE TIDE IS COMING IN", "CLEAR THE WAY TO THE BOAT", "ALL ABOARD!", "THE SEA\nTOOK THE BEACH"],
+	"pier": ["A GIANT WAVE IS COMING", "CLEAR THE STAIRS TO THE LIGHTHOUSE", "HIGH AND DRY!", "THE WAVE\nWAS FASTER"],
+	"springs": ["THE HOT SPRING BOILS OVER", "DROP THE BOULDER TO PULL HIM UP", "WHAT A LIFT!", "THE SPRING\nBOILED OVER"],
+	"ice": ["THE ICE IS BREAKING", "CLEAR THE WAY FOR THE SLED", "SLED HOME!", "THE ICE\nBROKE AWAY"],
+	"jungle": ["THE RIVER PULLS TO THE FALLS", "DROP THE LOG TO HOLD THE RAFT", "WELL CAUGHT!", "THE RAFT\nWENT OVER"],
+	"bridge": ["THE BRIDGE IS BURNING", "CLEAR THE WAY ACROSS", "SAFE ACROSS!", "THE FIRE\nWAS FASTER"],
 }
+## Rows of the golden words and of the coins, in units.
+const ROWS := {
+	"gorge": [560.0, 900.0], "volcano": [440.0, 1230.0], "island": [640.0, 380.0], "pier": [860.0, 560.0],
+	"springs": [760.0, 640.0], "ice": [760.0, 1250.0], "jungle": [760.0, 1200.0], "bridge": [560.0, 1100.0],
+}
+## Worlds where water is the danger, not heat.
+const WET := ["island", "pier", "springs", "ice", "jungle"]
 
 ## Tests of the campaign alone switch the offer after a level off.
 static var offered := true
@@ -91,6 +103,8 @@ var _warm: Node2D
 ## The painted point that _hero turns about.
 var _pivot := Vector2.ZERO
 var _hands: Sprite2D
+## The later scenes, each in a file of its own.
+var _world: BonusWorld
 
 
 static func words(of_world: String) -> Array:
@@ -111,6 +125,10 @@ func _ready() -> void:
 			_build_volcano()
 		"island":
 			_build_island()
+		_:
+			_world = load("res://scripts/bonus/%s.gd" % world).new()
+			_world.r = self
+			_world.build()
 	_build_pins()
 	_build_frame()
 	_reset()
@@ -142,7 +160,7 @@ func _shader(look: ShaderMaterial, file: String, values := {}) -> ShaderMaterial
 
 
 func _build_scenery() -> void:
-	var look := _shader(ShaderMaterial.new(), "scenery", {"ripples": _load("water"), "water_from": {"gorge": 5000.0, "volcano": 930.0, "island": -ABOVE}[world]})
+	var look := _shader(ShaderMaterial.new(), "scenery", {"ripples": _load("water"), "water_from": {"gorge": 5000.0, "volcano": 930.0, "island": -ABOVE, "pier": 636.0, "jungle": 905.0}.get(world, 5000.0), "lava_from": 440.0 if world == "bridge" else 5000.0})
 	# Mirrored neighbours fill a screen that is wider than the painting.
 	for side: int in [-1, 1, 0]:
 		var back := _pic(world, Vector2(756.0 * side, -ABOVE), _scene, look)
@@ -274,7 +292,7 @@ func _build_pins() -> void:
 func _build_frame() -> void:
 	_alarm.layout_direction = Control.LAYOUT_DIRECTION_LTR
 	_alarm.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_alarm.material = _shader(_alarm_look, "alarm", {"tint": Color(0.0, 0.42, 0.80, 0.75) if world == "island" else Color(1.0, 0.22, 0.02, 0.75)})
+	_alarm.material = _shader(_alarm_look, "alarm", {"tint": Color(0.0, 0.42, 0.80, 0.75) if world in WET else Color(1.0, 0.22, 0.02, 0.75)})
 	add_child(_alarm)
 	add_child(_header)
 	add_child(_footer)
@@ -357,6 +375,8 @@ func _reset() -> void:
 	_tint("soot", 0.0)
 	_tint("heat", 0.0)
 	_figure.reset()
+	if _world != null:
+		_world.reset()
 	_word.hide()
 	_ripple.hide()
 	_buttons.hint.modulate = Color.WHITE
@@ -489,6 +509,8 @@ func _win() -> void:
 			await _pause_for(0.7)
 		"island":
 			await _run_to_the_boat()
+		_:
+			await _world.win()
 	_say(WORDS[world][2])
 	for k in 5:
 		Fx.coins(_scene, Vector2(190.0 + k * 140.0, _cheer_row()), 12)
@@ -498,11 +520,11 @@ func _win() -> void:
 
 
 func _word_row() -> float:
-	return {"gorge": 560.0, "volcano": 440.0, "island": 640.0}[world]
+	return ROWS[world][0]
 
 
 func _cheer_row() -> float:
-	return {"gorge": 900.0, "volcano": 1230.0, "island": 380.0}[world]
+	return ROWS[world][1]
 
 
 func _run_to_the_boat() -> void:
@@ -525,7 +547,9 @@ func _lose() -> void:
 		if not pin.pulled:
 			create_tween().tween_property(pin, "modulate:a", 0.35, 0.5)
 	_jolt = 1.0
-	if world == "island":
+	if _world != null:
+		_world.lose()
+	elif world == "island":
 		Fx.spray(_scene, _hero.position + Vector2(0, -20), Vector2(70, 8), 50, 0.9)
 	else:
 		Fx.sparks(_scene, _hero.position + Vector2(0, 0 if world == "volcano" else 380), Vector2(60, 10), 34, 0.5, 1.1)
@@ -587,6 +611,8 @@ func _process(delta: float) -> void:
 			_move_cart(delta)
 		"island":
 			_move_scout()
+		_:
+			_world.move(delta)
 	_show_danger()
 
 
@@ -700,6 +726,11 @@ func _move_scout() -> void:
 
 ## Where the lava or the water stands now.
 func _show_danger() -> void:
+	match world:
+		"gorge", "volcano", "island":
+			pass
+		_:
+			_world.show_danger()
 	match world:
 		"gorge":
 			# The pool meets the basket at the end, wherever the balloon hangs by then.
