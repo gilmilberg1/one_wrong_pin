@@ -58,6 +58,11 @@ func ask(title: String, line: String, buttons: Array, note := "", icon: Texture2
 	create_tween().tween_property(_panel, "scale", Vector2.ONE * _unit, 0.20).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
+## Change the golden line of the open question.
+func note(words: String) -> void:
+	_note.text = words
+
+
 func fit(view: Vector2, art_scale: float) -> void:
 	_unit = art_scale
 	_panel.scale = Vector2.ONE * art_scale

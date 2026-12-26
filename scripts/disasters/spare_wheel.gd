@@ -44,7 +44,7 @@ func _play() -> void:
 	miner.lids = 0.0
 	miner.stare = Vector2(9, 6)
 	look(1.5, Vector2(290, 1170), 0.36)
-	await wait(0.34)
+	await wait(0.16)
 	await _the_wheel()
 
 
@@ -85,10 +85,10 @@ func _the_wheel() -> void:
 		var flat := lerpf(0.95, 0.30, t)
 		wheel.scale.y = stand * (flat + 0.10 * (1.0 - t) * sin(t * t * 60.0))
 		wheel.rotation = 0.24 * (1.0 - t) * cos(t * t * 60.0)
-		wheel.position.y = 1246.0 - reach * absf(wheel.scale.y / stand), 0.0, 1.0, 0.62)
+		wheel.position.y = 1246.0 - reach * absf(wheel.scale.y / stand), 0.0, 1.0, 0.52)
 	for i in 6:
-		sound("clink", -5.0 - i * 1.2, 1.0 + 0.05 * i, 0.60 * sqrt(i / 6.0))
-	await wait(0.62)
+		sound("clink", -5.0 - i * 1.2, 1.0 + 0.05 * i, 0.50 * sqrt(i / 6.0))
+	await wait(0.52)
 	hit(20, 0.5)
 	punchline()
 	await wait(0.16)
@@ -96,6 +96,6 @@ func _the_wheel() -> void:
 	miner.stare = Vector2.ZERO
 	miner.says = "sad"
 	sound("sigh", -4.0)
-	await wait(0.55)
+	await wait(0.44)
 	look(1.0, Vector2(290, 1170), 0.24)
 	await wait(0.14)

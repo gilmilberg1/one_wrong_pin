@@ -92,7 +92,7 @@ func _hang_the_helmet() -> void:
 	board._press.add_child(hat)
 	hat.position = board._press.to_local(front.to_global(miner.position + Vector2(6, -150)))
 	hat.z_index = 3
-	throw(hat, board._press.to_local(front.to_global(Vector2(TIP + board._travel - 26.0, PEG + 6.0))), 0.62, 150.0, -1.0)
+	throw(hat, board._press.to_local(front.to_global(Vector2(TIP + board._travel - 26.0, PEG + 24.0))), 0.62, 150.0, -1.0)
 	board.cue([[0.62, func() -> void:
 		sound("clink", -2.0)
 		glide(hat, "rotation", hat.rotation + 0.30, 0.09)

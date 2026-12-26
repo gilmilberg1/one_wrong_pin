@@ -14,7 +14,8 @@ func _play() -> void:
 	sound("creak")
 	await wait(0.24)
 	_drop_the_planks()
-	if giant.get_parent() == board._den:
+	var laughed: bool = giant.get_parent() == board._den
+	if laughed:
 		# From his doorway he saw it all, and comes out to laugh.
 		giant.feel(Giant.Mood.SMUG)
 		giant.duck = 0.0
@@ -24,25 +25,25 @@ func _play() -> void:
 		giant.reparent(board._bridge.get_parent())
 		glide(giant, "position", Vector2(464.0, 1160.0), 0.44)
 		sound("croc_laugh", -4.0, 0.62)
-		await wait(0.44)
+		await wait(0.40)
 		giant.hurry = 0.0
 	else:
 		giant.feel(Giant.Mood.SMUG)
 	look(1.22, Vector2(380, 900), 0.34)
 	miner.lids = 0.0
 	miner.stare = Vector2(8, 5)
-	await wait(0.46)
+	await wait(0.10 if laughed else 0.46)
 	Sound.music(false, 0.05)
 	# Down. At us. Down again.
 	glide(giant, "lunge", Vector2(-4, 20), 0.12)
 	giant.stare = Vector2(-1, 6)
 	sound("hm", -2.0, 0.7)
-	await wait(0.34)
+	await wait(0.26)
 	glide(giant, "lunge", Vector2.ZERO, 0.10)
 	giant.feel(Giant.Mood.STARTLED)
 	giant.stare = Vector2.ZERO
 	sound("blink", 0.0, 0.8)
-	await wait(0.36)
+	await wait(0.32)
 	board.slow(0.4, 0.22)
 	giant.jolt(-0.7)
 	await wait(0.09)
@@ -117,8 +118,8 @@ func _up_again() -> void:
 	miner.says = "grin"
 	miner.stare = Vector2.ZERO
 	sound("uh_oh", -3.0)
-	await wait(0.40)
+	await wait(0.32)
 	giant.stare = Vector2.ZERO
-	await wait(0.34)
+	await wait(0.26)
 	look(1.0, Vector2(340, 1210), 0.24)
 	await wait(0.12)

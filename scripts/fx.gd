@@ -28,6 +28,8 @@ static func warm_up(parent: Node, at: Vector2) -> void:
 static func steam(parent: Node, at: Vector2, extents: Vector2, count: int, seconds: float, tint := Color.WHITE, size := 1.0, rise := 1.0) -> CPUParticles2D:
 	var p := _base(parent, at, count, seconds)
 	p.texture = STEAM
+	if count >= 18:
+		Sound.some("hiss", -4.0, 1.0, 500)
 	p.material = _strip(4, false)
 	p.lifetime = 1.5
 	p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
@@ -93,6 +95,7 @@ static func spray(parent: Node, at: Vector2, extents: Vector2, count: int, speed
 static func coins(parent: Node, at: Vector2, count: int) -> CPUParticles2D:
 	var p := _base(parent, at, count, 0.12)
 	p.texture = COIN
+	Sound.some("coins", 0.0, 1.0, 800)
 	p.material = _strip(8, true)
 	p.lifetime = 1.5
 	p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE

@@ -59,7 +59,7 @@ func play(previous: Dictionary, next: Dictionary, pin_id: String) -> void:
 	if next.status == "lost":
 		_unpin(pin_id)
 		_open()
-		await board._caught(pin_id)
+		await board.stage(CoatRack.new())
 		return
 	if pin_id == "echo":
 		await _strike()

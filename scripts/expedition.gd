@@ -47,6 +47,7 @@ func open() -> void:
 		# The app may have died between this snapshot and the older file.
 		_tell_progress(data.run)
 	data.bonus = _sound_bonus(data.get("bonus"))
+	data.album = Album.sound_pages(data.get("album"))
 
 
 ## --- Reading ------------------------------------------------------------------
@@ -155,6 +156,7 @@ func pull(before: Dictionary, pin: String) -> Dictionary:
 	if next.status == "lost":
 		_close(here, "lost", _charge(here) if draft.aside.is_empty() else 0)
 		here.receipt.fox_lost = before.fox in ["riding", "available"] and here.entry == "riding"
+		_collect(draft, here, next)
 	elif next.status == "won":
 		if draft.aside.is_empty():
 			_award(draft, next)
@@ -165,6 +167,24 @@ func pull(before: Dictionary, pin: String) -> Dictionary:
 	if next.status == "won":
 		_tell_progress(place())
 	return next
+
+
+## A disaster that is new goes into the album with the pull that caused it, scored
+## or practised. It is never taken out and never pays anything.
+func _collect(draft: Dictionary, here: Dictionary, next: Dictionary) -> void:
+	var tape := Album.recipe(next.level, here.entry, here.pulls, next.reason)
+	if not tape.is_empty() and not draft.album.has(tape.id):
+		draft.album[tape.id] = tape
+		here.receipt.disaster = tape.id
+
+
+## The long version of a disaster has been seen on the board.
+func saw_encore(id: String) -> bool:
+	if not data.album.has(id) or data.album[id].get("variant") == "encore":
+		return true
+	var draft := data.duplicate(true)
+	draft.album[id].variant = "encore"
+	return _commit(draft)
 
 
 ## Start the room again. After a mistake that is free, the mistake was paid for.
@@ -470,7 +490,7 @@ func _tell_progress(here: Dictionary) -> void:
 func _carry_over() -> Dictionary:
 	var fresh := {
 		"last_id": 0, "stars": {}, "before": {}, "finds": {}, "hauls": [0, 0, 0, 0], "shelter": false, "reunion": false,
-		"plain": [], "aside": {}, "bonus": _sound_bonus(null),
+		"plain": [], "aside": {}, "bonus": _sound_bonus(null), "album": {},
 	}
 	for id in Campaign.ORDER:
 		if Progress.best(id) > 0:
@@ -492,6 +512,7 @@ func _mend(saved: Dictionary) -> Dictionary:
 	if sound.hauls.size() != TRIPS:
 		sound.hauls = [0, 0, 0, 0]
 	sound.bonus = _sound_bonus(saved.get("bonus"))
+	sound.album = Album.sound_pages(saved.get("album"))
 	var run: Variant = saved.get("run")
 	if run is Dictionary and _has(run, ["trip", "seat", "pouch"]) and Campaign.is_playable(run.seat) and run.trip == (run.seat - 1) / ROOMS:
 		sound.run = _trip(sound, run.trip, run.seat)

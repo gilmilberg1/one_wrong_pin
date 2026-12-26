@@ -110,6 +110,17 @@ func _run() -> void:
 			"shot":
 				await RenderingServer.frame_post_draw
 				root.get_texture().get_image().save_png(token.substr(5))
+			"use":
+				# Any named button of the game, without looking for its place.
+				main._use(token.substr(4))
+				await _wait(0.8)
+			"tape":
+				await main.open_tape(Album.recipe(int(parts[1]), "none", Array(parts[2].split(",")), parts[3]), parts[4] if parts.size() > 4 else "quick")
+				# Frame numbers for tools/film.py.
+				print("FILM from ", Engine.get_process_frames())
+				while main.board.busy:
+					await process_frame
+				print("FILM to ", Engine.get_process_frames())
 			"option":
 				Progress.set_option(parts[1], true)
 				main.apply_options()

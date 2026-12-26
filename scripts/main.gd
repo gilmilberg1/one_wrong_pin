@@ -48,7 +48,15 @@ var _bonus: BonusRoom
 var _bonus_picked := false
 ## Tries of the bonus room so far. On the way there are two.
 var _bonus_tries := 0
+## The recipe that is played again, or empty, and how it is presented. A replay has a
+## board of its own and never asks the trip anything. See Album.
+var _tape := {}
+var _tape_show := "quick"
+## After a replay: the pause screen with the album open.
+var _to_album := false
 var _speed := PackedFloat32Array()
+## Times of the last gestures for the small print, in milliseconds.
+var _watch := Stopwatch.new()
 var _last_frame := 0
 var _sheet := Sheet.new()
 ## What each button of the open question does.
@@ -105,6 +113,10 @@ func _open() -> void:
 	_hud.reset()
 	await get_tree().process_frame
 	await _catch_up()
+	if _to_album:
+		_to_album = false
+		set_paused(true)
+		_hud.menu.show_album(true)
 	_changing = false
 	_speed.clear()
 	create_tween().tween_property(_shade, "color:a", 0.0, 0.25)
@@ -145,6 +157,7 @@ func _catch_up() -> void:
 
 ## From here on every pull is stored and counted.
 func _go_live() -> void:
+	Sound.silent_board = not Show.enhanced and board.level == 13
 	Sound.hushed = false
 	Sound.fresh()
 	Sound.music(true)
@@ -156,7 +169,11 @@ func _go_live() -> void:
 	board.won.connect(func(_pulls: int) -> void:
 		Show.won(board.level)
 		_show_outcome(false))
-	board.lost.connect(func(_reason: String) -> void: _show_outcome(false))
+	board.lost.connect(func(reason: String) -> void:
+		if board.variant == "encore":
+			trip.saw_encore(Album.id_of(board.level, reason))
+		_show_outcome(false))
+	_watch.follow(board)
 	_hud.set_trip(trip, position_in_campaign)
 	_idle = 0.0
 
@@ -296,6 +313,7 @@ func _may_try() -> bool:
 
 
 func _bonus_won(left: float) -> void:
+	Sound.play("win", -4.0)
 	var id := _bonus.id
 	var prize := BonusRoom.Rules.prize(Expedition.BALANCE, left)
 	var fresh := trip.bonus_won(id) == 0
@@ -316,6 +334,7 @@ func _bonus_won(left: float) -> void:
 
 
 func _bonus_lost() -> void:
+	Sound.play("lose", -7.0)
 	var buttons := [["leave", "BACK" if _bonus_picked else "GO ON", not _may_try()]]
 	if _may_try():
 		buttons.push_front(["again", "TRY AGAIN", true])
@@ -335,6 +354,112 @@ func _pause_bonus() -> void:
 			_bonus.conceal(false),
 		"leave": _leave_bonus,
 	})
+
+
+## --- The disaster album -------------------------------------------------------
+
+## Play a found disaster again on a board of its own. The trip waits untouched.
+func open_tape(tape: Dictionary, variant := "") -> void:
+	if _changing or not Album.is_playable(tape):
+		return
+	_changing = true
+	_let_go()
+	_sheet.hide()
+	var tween := create_tween()
+	tween.tween_property(_shade, "color:a", 1.0, 0.16)
+	await tween.finished
+	set_paused(false)
+	_hud.hide()
+	Sound.hushed = true
+	_tape = tape
+	_tape_show = variant if variant != "" else String(tape.get("variant", "quick"))
+	_scene = load(Campaign.SCENES[tape.board])
+	_load_board()
+	board.warm_up()
+	for i in 4:
+		await get_tree().process_frame
+	_load_board()
+	await get_tree().process_frame
+	var calm := Fx.calm
+	Fx.calm = true
+	_catching_up = true
+	for pin_id: String in tape.pulls.slice(0, -1):
+		await board.pull(pin_id)
+	_catching_up = false
+	Fx.calm = calm
+	board.presenter = func(_reason: String) -> String: return _tape_show
+	Sound.silent_board = false
+	Sound.hushed = false
+	Sound.fresh()
+	Sound.music(true)
+	_changing = false
+	create_tween().tween_property(_shade, "color:a", 0.0, 0.25)
+	board.lost.connect(func(_reason: String) -> void: _tape_is_over())
+	board.pin_pulled.connect(func(pin_id: String) -> void: _release_sound(pin_id))
+	await board.wait(0.55)
+	board.pull(tape.pulls[-1])
+
+
+func _tape_is_over() -> void:
+	Sound.hushed = false
+	var entry: Dictionary = Album.ENTRIES[Album.index_of(_tape.id)]
+	var other := "quick" if _tape_show == "encore" else "encore"
+	var both: bool = _tape.get("variant") == "encore"
+	_ask(entry.title, "DISASTER %d OF %d" % [Album.index_of(_tape.id) + 1, Album.ENTRIES.size()], [
+		["again", "AGAIN" if not both else ("LONG ONE" if other == "encore" else "SHORT ONE"), false], ["send", "SEND CLIP", true], ["leave", "BACK", false],
+	], {"again": open_tape.bind(_tape, other if both else _tape_show), "send": _send_tape, "leave": _leave_tape})
+
+
+## Only this button ever opens the share sheet of the phone.
+func _send_tape() -> void:
+	var title: String = Album.ENTRIES[Album.index_of(_tape.id)].title
+	var went := Share.send(Album.slug(_tape.id, _tape_show), title)
+	_tape_is_over()
+	if went == "nothing":
+		_sheet.note("THIS PHONE COULD NOT SHARE IT")
+	elif went != "clip":
+		_sheet.note("NO CLIP ON THIS PHONE, SO IT SENDS A %s" % ("PICTURE" if went == "still" else "LINK"))
+
+
+func _leave_tape() -> void:
+	if _changing:
+		return
+	_changing = true
+	_let_go()
+	_sheet.hide()
+	var tween := create_tween()
+	tween.tween_property(_shade, "color:a", 1.0, 0.16)
+	await tween.finished
+	_tape = {}
+	_hud.show()
+	_to_album = true
+	_open()
+
+
+## A page of the album: play it again, or look for it in a free practice.
+func _turn_page(index: int) -> void:
+	var id: String = Album.ENTRIES[index].id
+	var seat := Campaign.position_of(Album.board_of(id))
+	if trip.data.album.has(id):
+		if Album.is_playable(trip.data.album[id]):
+			open_tape(trip.data.album[id])
+		else:
+			_ask(Album.ENTRIES[index].title, "THIS ONE IS FROM AN OLDER GAME. ONLY ITS PICTURE IS LEFT", [["no", "CLOSE", true]], {})
+	elif Progress.is_open(seat):
+		_ask("LOOK FOR IT IN LEVEL %d?" % seat, "PRACTICE COSTS NOTHING, AND IT COUNTS", [["go", "PRACTICE", true], ["no", "CANCEL", false]], {
+			"go": func() -> void: _go(trip.practise(seat)),
+		})
+	else:
+		_ask("LEVEL %d IS NOT OPEN YET" % seat, "THIS DISASTER WAITS FOR YOU THERE", [["no", "CLOSE", true]], {})
+
+
+## Level 3 as it was or as it is now, from the same start, in a free practice.
+func _compare() -> void:
+	Progress.set_option("original_show", not Progress.option("original_show"))
+	Progress.set_option("timing", true)
+	apply_options()
+	Show.forget()
+	_go(trip.practise(Campaign.position_of(13)))
 
 
 ## Read the player's settings again after one changed.
@@ -364,6 +489,7 @@ func _resized() -> void:
 
 func _process(delta: float) -> void:
 	_measure()
+	_watch.look(board)
 	if _catching_up or board != null and board.skipped and board.busy and not get_tree().paused:
 		# As fast as the longest frame that the springs of a board are tested with.
 		Engine.time_scale = clampf(0.16 * Engine.time_scale / maxf(delta, 0.001), 1.0, 14.0)
@@ -400,16 +526,18 @@ func _look_closer() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		_let_go()
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_RESUMED:
+		Sound.sleep(what == NOTIFICATION_APPLICATION_PAUSED)
 	# A call or a trip to the home screen should never cost the player anything.
 	if what == NOTIFICATION_APPLICATION_PAUSED and _bonus != null:
 		_pause_bonus()
-	elif what == NOTIFICATION_APPLICATION_PAUSED and board != null and not _changing and _finale == null and board.state.status == "playing":
+	elif what == NOTIFICATION_APPLICATION_PAUSED and board != null and not _changing and _finale == null and _tape.is_empty() and board.state.status == "playing":
 		set_paused(true)
 
 
 ## The first two rooms teach. Their next ring asks for attention by itself, free.
 func _tutor(delta: float) -> void:
-	if board == null or _changing or _finale != null or _bonus != null or _sheet.visible or board.busy or _touch.is_active() or board.state.status != "playing":
+	if board == null or _changing or _finale != null or _bonus != null or not _tape.is_empty() or _sheet.visible or board.busy or _touch.is_active() or board.state.status != "playing":
 		_idle = 0.0
 		return
 	_idle += delta
@@ -437,7 +565,7 @@ func _small_print() -> String:
 		line = "LEVEL %d · BEST %d %s · " % [position_in_campaign, best, "PULL" if best == 1 else "PULLS"] + line
 	if trip.data.before.has(str(id)) and trip.stars(id) == 1:
 		line += "\nFINISHED BEFORE TRIPS · OLDER STARS UNKNOWN"
-	return line + "\n" + _speed_report()
+	return line + "\n" + _speed_report() + _watch.report()
 
 
 ## What this phone really does: typical speed, worst frame, screen and chip.
@@ -476,6 +604,7 @@ func ask_restart() -> void:
 func restart() -> void:
 	if _changing:
 		return
+	_watch.asked()
 	if not trip.retry():
 		_ask_to_save()
 		return
@@ -492,6 +621,7 @@ func restart() -> void:
 	_load_board()
 	_hud.reset()
 	_go_live()
+	_watch.retried()
 	_changing = false
 	create_tween().tween_property(_shade, "color:a", 0.0, 0.22)
 
@@ -509,6 +639,7 @@ func _let_go() -> void:
 func set_paused(on: bool) -> void:
 	_let_go()
 	_hud.menu.show_bonus(false)
+	_hud.menu.show_album(false)
 	if on:
 		_hud.menu.refresh(trip, position_in_campaign)
 		_hud.set_details(_small_print(), _speed_report().get_slice(" ·", 0))
@@ -526,7 +657,7 @@ func _load_board() -> void:
 		_stage.remove_child(board)
 		board.free()
 	board = _scene.instantiate()
-	board.passenger = trip.place().entry
+	board.passenger = trip.place().entry if _tape.is_empty() else _tape.entry
 	_stage.add_child(board)
 	_hud.set_level(position_in_campaign)
 	_hud.set_award(board.award_at)
@@ -547,7 +678,11 @@ func _show_outcome(settled: bool) -> void:
 		if not settled and not board.skipped:
 			Sound.play("lose", -7.0)
 		_hud.show_loss(board.state.reason, receipt, trip, _fox_waits())
+		if Album.has_room(board.level):
+			_hud.show_album(trip.data.album.size(), not settled and receipt.has("disaster"))
 		return
+	if not settled:
+		Sound.play("win", -4.0)
 	var closing := ""
 	if trip.mode() == "practice" or trip.mode() == "rescue" and (receipt.carry != "riding" or here.seat == Expedition.FOX_START + 2):
 		closing = "BACK TO YOUR TRIP"
@@ -569,6 +704,7 @@ func _show_outcome(settled: bool) -> void:
 		if receipt.relic and board.extras.relic != null:
 			_hud.collect(Hud.RELIC, board.extras.relic.global_position)
 			board.extras.relic.hide()
+			create_tween().tween_callback(Sound.play.bind("coins", -4.0)).set_delay(0.55)
 
 
 ## True when the fox could still be fetched for this room and is not here.
@@ -729,7 +865,7 @@ func _finger(at: Vector2, down: bool, finger: int) -> void:
 	if down:
 		var button := _button_at(at)
 		# Whoever has seen this loss before may tap it away.
-		if button == "" and _bonus == null and _finale == null and not get_tree().paused and board.skip():
+		if button == "" and not _sheet.visible and _bonus == null and _finale == null and not get_tree().paused and board.skip():
 			Sound.stop()
 			Sound.hushed = true
 			return
@@ -743,7 +879,8 @@ func _finger(at: Vector2, down: bool, finger: int) -> void:
 		elif _bonus != null:
 			if button == "" and not get_tree().paused and _bonus.can_touch():
 				_touch.press(_bonus.pins, _to_board(at), _units_per_dp(), finger)
-		elif button == "" and _finale == null and not get_tree().paused and not board.busy and board.state.status == "playing":
+		elif button == "" and _finale == null and _tape.is_empty() and not get_tree().paused and not board.busy and board.state.status == "playing":
+			_watch.touched()
 			_touch.press(board.pins, _to_board(at), _units_per_dp(), finger)
 			_show_gesture()
 	elif finger == _button_finger:
@@ -763,13 +900,17 @@ func _button_at(at: Vector2) -> String:
 	if _sheet.visible:
 		var id := _sheet.button_at(at, Hud.MIN_TOUCH_DP * 0.5 * _pixels_per_dp())
 		# A tap beside a question in a bonus room must not start or end anything.
-		return "sheet:" + ("" if _bonus != null and id == "no" and not _answers.has("no") else id)
+		return "sheet:" + ("" if (_bonus != null or not _tape.is_empty()) and id == "no" and not _answers.has("no") else id)
+	if not _tape.is_empty():
+		return ""
 	if _bonus != null:
 		return _bonus.button_at(at, _pixels_per_dp())
 	return _finale.button_at(at, _pixels_per_dp()) if _finale != null else _hud.button_at(at, _pixels_per_dp())
 
 
 func _give(button: String, down: bool) -> void:
+	if down:
+		Sound.play("tap")
 	if button.begins_with("sheet:"):
 		_sheet.press(button.get_slice(":", 1), down)
 	elif _bonus != null:
@@ -829,7 +970,8 @@ func _pull(pin: Pin) -> void:
 	if pin == null or get_tree().paused:
 		return
 	if _bonus != null:
-		_bonus.pull(pin.pin_id)
+		if _bonus.pull(pin.pin_id):
+			Sound.play("pin_out", -2.0, 1.18)
 	else:
 		board.pull(pin.pin_id)
 
@@ -858,6 +1000,15 @@ func _use(button: String) -> void:
 				open_bonus(trip.bonus_due())
 			else:
 				_advance()
+		"disasters":
+			_hud.menu.show_album(not _hud.menu.album_is_open())
+		"album":
+			set_paused(true)
+			_hud.menu.show_album(true)
+		"page":
+			_turn_page(int(id))
+		"compare":
+			_compare()
 		"bonuses":
 			_hud.menu.show_bonus(not _hud.menu.get_node("Page").visible)
 		"bonus":

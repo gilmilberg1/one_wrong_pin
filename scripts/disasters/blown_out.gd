@@ -26,7 +26,7 @@ func _play() -> void:
 	_smoke = Fx.steam(front, Vector2(250, 1148), Vector2(8, 4), 12, 30.0, Color(0.50, 0.47, 0.45), 0.36, 0.6)
 	_smoke.local_coords = true
 	_smoke.lifetime = 0.9
-	look(1.8, Vector2(205, 1080), 0.40)
+	look(2.15, Vector2(215, 1090), 0.40)
 	await wait(0.22)
 	# Down, at us, down again.
 	miner.lids = 0.0
@@ -109,5 +109,5 @@ func _play() -> void:
 	await wait(0.34)
 	miner.stare = Vector2.ZERO
 	await wait(0.34)
-	look(1.0, Vector2(205, 1080), 0.22)
+	look(1.0, Vector2(215, 1090), 0.22)
 	await wait(0.10)

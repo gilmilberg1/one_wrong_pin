@@ -194,6 +194,8 @@ func pin(pin_id: String) -> Pin:
 
 ## Give the board a short knock, in art units.
 func knock(strength: float) -> void:
+	if level != 13 and strength >= 2.0:
+		Sound.some("thud_far", clampf(strength - 9.0, -9.0, 0.0), 1.25 - strength * 0.03)
 	if not Fx.calm:
 		_shake = maxf(_shake, strength)
 

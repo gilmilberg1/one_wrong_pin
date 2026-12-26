@@ -4,7 +4,7 @@ extends Node2D
 ## has unlocked, and the settings. It shows an Expedition and answers which button
 ## lies under a finger. What a button does is decided in Main.
 
-const HEIGHT := 1400.0
+const HEIGHT := 1490.0
 const FIRST_ROW := 156.0
 const ROW := 204.0
 const FIRST_COIN := -372.0
@@ -13,6 +13,10 @@ const COIN_SIZE := 0.78
 const VAULT_ROW := FIRST_ROW + 4 * ROW + 6.0
 ## Settings: name in the save, words on the pill.
 const TOGGLES := [["confirm_taps", "CONFIRM TAPS"], ["calm_motion", "CALM MOTION"]]
+## The same for what can be heard and felt. They are saved the other way round, so
+## that a save without them has everything on.
+const SENSES := [["no_effects", "SOUND"], ["no_music", "MUSIC"], ["no_touch", "VIBRATION"]]
+const THIRD := Vector2(280.0, 84.0)
 const FINISH_NAMES := {
 	"clasp": "BRASS CLASP", "pack": "LEATHER TRIM", "moonstone": "MOONSTONE RINGS",
 	"helmet": "STEEL HELMET", "cart": "GOLDEN CART",
@@ -45,10 +49,15 @@ var _vault := Ui.label("", 36, Ui.GOLD, HORIZONTAL_ALIGNMENT_LEFT, 460.0)
 var _next := Ui.label("", 30, Ui.CREAM, HORIZONTAL_ALIGNMENT_RIGHT, 460.0)
 var _details := Ui.label("", 31, Ui.CREAM, HORIZONTAL_ALIGNMENT_CENTER, 900.0)
 ## Turns the vault over to the small print and back. It always shows the speed.
-var _more := Ui.Pill.new("", Vector2(420.0, 84.0), 29)
+var _more := Ui.Pill.new("", THIRD, 27)
+## Level 3 as it was, or as it is, in a free practice. Only beside the small print.
+var _compare := Ui.Pill.new("", Vector2(572.0, 84.0), 29)
 var _speed := ""
 ## The door to the bonus rooms, and the page behind it.
-var _bonuses := Ui.Pill.new("BONUS ROOMS", Vector2(420.0, 84.0), 29)
+var _bonuses := Ui.Pill.new("BONUS ROOMS", THIRD, 27)
+## The disaster album.
+var _disasters := Ui.Pill.new("DISASTERS", THIRD, 27)
+var _album := AlbumPage.new()
 var _page := BonusPage.new()
 var _heading: Label
 ## What was visible before the page covered it.
@@ -77,22 +86,38 @@ func _ready() -> void:
 	for i in TOGGLES.size():
 		var pill := Ui.Pill.new("", Vector2(420.0, 84.0), 29)
 		pill.name = "Toggle_" + TOGGLES[i][0]
-		pill.position = Vector2((i - 0.5) * 444.0, VAULT_ROW + 232.0)
+		pill.position = Vector2((i - 0.5) * 444.0, VAULT_ROW + 330.0)
 		add_child(pill)
 		_toggles[TOGGLES[i][0]] = pill
+	for i in SENSES.size():
+		var pill := Ui.Pill.new("", THIRD, 27)
+		pill.name = "Toggle_" + SENSES[i][0]
+		pill.position = Vector2((i - 1) * 292.0, VAULT_ROW + 232.0)
+		add_child(pill)
+		_toggles[SENSES[i][0]] = pill
 	_details.size.y = 250.0
 	_details.position = Vector2(-450.0, VAULT_ROW - 66.0)
 	add_child(_details)
 	_more.name = "Details"
-	_more.position = Vector2(222.0, VAULT_ROW + 330.0)
+	_more.position = Vector2(292.0, VAULT_ROW + 428.0)
 	add_child(_more)
 	_bonuses.name = "Bonuses"
-	_bonuses.position = Vector2(-222.0, VAULT_ROW + 330.0)
+	_compare.name = "Compare"
+	_compare.position = Vector2(-146.0, VAULT_ROW + 428.0)
+	add_child(_compare)
+	_disasters.name = "Disasters"
+	_disasters.position = Vector2(0.0, VAULT_ROW + 428.0)
+	_disasters.lit = true
+	add_child(_disasters)
+	_bonuses.position = Vector2(-292.0, VAULT_ROW + 428.0)
 	_bonuses.lit = true
 	add_child(_bonuses)
 	_page.name = "Page"
 	_page.hide()
 	add_child(_page)
+	_album.name = "Album"
+	_album.hide()
+	add_child(_album)
 	show_details(false)
 
 
@@ -154,8 +179,17 @@ func refresh(trip: Expedition, shown: int) -> void:
 		var on := Progress.option(entry[0])
 		_toggles[entry[0]].lit = on
 		_toggles[entry[0]].words.text = "%s  ·  %s" % [entry[1], "ON" if on else "OFF"]
+	for entry: Array in SENSES:
+		var on := not Progress.option(entry[0])
+		_toggles[entry[0]].lit = on
+		_toggles[entry[0]].words.text = "%s  ·  %s" % [entry[1], "ON" if on else "OFF"]
+	var before := Progress.option("original_show")
+	_compare.lit = before
+	_compare.words.text = "LEVEL 3  ·  " + ("AS IT WAS BEFORE" if before else "THE NEW SHOW")
 	if trip == null:
 		return
+	_disasters.words.text = "DISASTERS  %d/%d" % [trip.data.album.size(), Album.ENTRIES.size()]
+	_album.refresh(trip)
 	var beside := trip.mode() != "scored"
 	_back.visible = beside
 	_back.words.text = "CONTINUE TRIP · LEVEL %d" % trip.data.run.seat
@@ -212,7 +246,10 @@ func set_details(text: String, speed := "") -> void:
 func show_details(on: bool) -> void:
 	_details.visible = on
 	_more.lit = on
-	_more.words.text = "BACK TO THE VAULT" if on else "DETAILS" + ("  ·  " + _speed if _speed != "" else "")
+	_compare.visible = on
+	_bonuses.visible = not on
+	_disasters.visible = not on
+	_more.words.text = "THE VAULT" if on else (_speed + "  ·  MORE" if _speed != "" else "DETAILS")
 	for item: CanvasItem in [_vault, _next]:
 		item.visible = not on
 	for id: String in _finishes:
@@ -221,19 +258,32 @@ func show_details(on: bool) -> void:
 
 ## Turn the whole screen over to the bonus rooms, or back.
 func show_bonus(on: bool) -> void:
-	if on == _page.visible:
+	_turn(_page, "BONUS ROOMS", on)
+
+
+## The same for the disaster album.
+func show_album(on: bool) -> void:
+	_turn(_album, "DISASTERS", on)
+
+
+func album_is_open() -> bool:
+	return _album.visible
+
+
+func _turn(page: Node2D, title: String, on: bool) -> void:
+	if on == page.visible:
 		return
-	_heading.text = "BONUS ROOMS" if on else "PAUSED"
+	_heading.text = title if on else "PAUSED"
 	if on:
 		for item: CanvasItem in get_children():
-			if item not in [_resume, _heading, _page]:
+			if item not in [_resume, _heading, page]:
 				_covered[item] = item.visible
 				item.hide()
 	else:
 		for item: CanvasItem in _covered:
 			item.visible = _covered[item]
 		_covered.clear()
-	_page.visible = on
+	page.visible = on
 
 
 ## Name of the button under a point, or an empty string. reach is the smallest
@@ -246,6 +296,12 @@ func button_at(point: Vector2, reach: float) -> String:
 		return "pause"
 	if _page.visible:
 		return _page.button_at(at, room)
+	if _album.visible:
+		return _album.button_at(at, room)
+	if _disasters.holds(at, room):
+		return "disasters"
+	if _compare.holds(at, room):
+		return "compare"
 	if _bonuses.holds(at, room):
 		return "bonuses"
 	if _back.holds(at, room):
@@ -277,6 +333,12 @@ func target(button: String) -> Node2D:
 			return _back
 		"details":
 			return _more
+		"disasters":
+			return _album.back if _album.visible else _disasters
+		"page":
+			return _album.cards[int(id)]
+		"compare":
+			return _compare
 		"bonuses":
 			return _page.back if _page.visible else _bonuses
 		"bonus":

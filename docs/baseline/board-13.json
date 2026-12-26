@@ -1,0 +1,119 @@
+{
+  "board": 13,
+  "commit": "3db21ab",
+  "machine": "desktop, headless, fixed 60 fps, no real phone",
+  "traces": [
+    {
+      "pulls": [
+        "gate"
+      ],
+      "steps": [
+        {
+          "open": [
+            "gate"
+          ],
+          "pull": "gate",
+          "reason": "crocodile",
+          "seconds": 3.6,
+          "status": "lost"
+        }
+      ]
+    },
+    {
+      "pulls": [
+        "water"
+      ],
+      "steps": [
+        {
+          "open": [
+            "water"
+          ],
+          "pull": "water",
+          "reason": "solid_plug_above_crocodile",
+          "seconds": 2.72,
+          "status": "lost"
+        }
+      ]
+    },
+    {
+      "pulls": [
+        "lava",
+        "gate"
+      ],
+      "steps": [
+        {
+          "open": [
+            "lava"
+          ],
+          "pull": "lava",
+          "reason": "",
+          "seconds": 2.72,
+          "status": "playing"
+        },
+        {
+          "open": [
+            "gate",
+            "lava"
+          ],
+          "pull": "gate",
+          "reason": "hot_trench",
+          "seconds": 3.17,
+          "status": "lost"
+        }
+      ]
+    },
+    {
+      "pulls": [
+        "lava",
+        "pan",
+        "water",
+        "gate"
+      ],
+      "steps": [
+        {
+          "open": [
+            "lava"
+          ],
+          "pull": "lava",
+          "reason": "",
+          "seconds": 2.72,
+          "status": "playing"
+        },
+        {
+          "open": [
+            "lava",
+            "pan"
+          ],
+          "pull": "pan",
+          "reason": "",
+          "seconds": 2.18,
+          "status": "playing"
+        },
+        {
+          "open": [
+            "lava",
+            "pan",
+            "water"
+          ],
+          "pull": "water",
+          "reason": "",
+          "seconds": 2.92,
+          "status": "playing"
+        },
+        {
+          "open": [
+            "gate",
+            "lava",
+            "pan",
+            "water"
+          ],
+          "pull": "gate",
+          "reason": "",
+          "seconds": 3.77,
+          "status": "won"
+        }
+      ]
+    }
+  ],
+  "version": "0.21.0"
+}

@@ -33,6 +33,7 @@ func play() -> void:
 	_playing = true
 	visible = true
 	_look.set_shader_parameter("frame", 0.0)
+	Sound.some("lava_pour" if lava else "water_pour", -2.0)
 
 
 ## Fade 1 to 0 and hide at the end.

@@ -41,3 +41,14 @@ These replace pieces that were assembled or drawn in code. Use the named referen
 **Dinner bell and cage door, level 9.** Use 14.png as the image reference. One heavy old golden bell with worn engraved rings and a clapper, hanging straight, seen from the front. Beside it, clearly apart, one raised cage door made only of five upright dark iron bars with spear points at the bottom, joined by one iron beam at the very top. The bars never cross anything. Painterly premium fantasy game render.
 
 **Crocodile, turning and eating, level 9.** The exact same plump green crocodile as in 13.png. Character sheet, three full figures with the whole tail, all four legs visible, on dry ground. Figure one is caught in the middle of turning around, body curved, head towards us. Figure two lies facing right and holds a blue fish in its jaws, eyes half shut with delight. Figure three stands facing left behind nothing at all, mouth pressed forward as if against invisible bars, furious and comical. Painterly premium fantasy game render, crisp silhouettes.
+
+## Poses that would lift the funny defeats most
+
+The game works without them. The scenes of 0.22.0 bend and squeeze the existing painting. Each picture: the exact same character as in 12-style.png or 13.png, full body, plain flat magenta background, no shadow, no text, no cross shapes.
+
+1. **Miner, double take:** standing upright, whole body leaning back, eyes wide, both hands open beside his head.
+2. **Miner, deadpan:** standing upright, arms hanging, looking straight at us, half-closed eyes, soot on his face.
+3. **Miner, blowing:** on one leg, holding his other boot with both hands, cheeks full of air, lips pursed.
+4. **Miner, scream:** running on the spot, arms thrown up, mouth wide open, knees high.
+5. **Crocodile, posing:** head and shoulders turned to us, very pleased with himself, one eyebrow up, mouth closed in a smile.
+6. **Giant, astonished:** arms no longer folded but flung out for balance, mouth round, looking down.

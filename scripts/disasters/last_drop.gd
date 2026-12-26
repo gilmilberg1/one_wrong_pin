@@ -43,7 +43,7 @@ func _play() -> void:
 	miner.lids = 0.0
 	miner.stare = Vector2(4, -9)
 	glide(miner, "tall", 1.0, 0.16)
-	look(1.75, Vector2(235, 1010), 0.34)
+	look(2.1, Vector2(215, 1040), 0.34)
 	await wait(0.30)
 	# One jump, one knock against the ring that holds the whole thing up.
 	miner.strap = 1.0
@@ -93,5 +93,5 @@ func _play() -> void:
 	for i in 3:
 		board.cue([[i * 0.24, func() -> void: croc.jaw = 0.35], [i * 0.24 + 0.12, func() -> void: croc.jaw = 0.9]])
 	await wait(0.50)
-	look(1.0, Vector2(235, 1010), 0.22)
+	look(1.0, Vector2(215, 1040), 0.22)
 	await wait(0.12)

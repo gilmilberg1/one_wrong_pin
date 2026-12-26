@@ -128,6 +128,8 @@ var _over := false
 var _cancel := Ui.Pill.new("CANCEL", Vector2(230.0, 84.0), 34)
 ## The way back to room 8 for a fox that was left behind.
 var _fox := Ui.Pill.new("BRING THE FOX", Vector2(296.0, 84.0), 27)
+## The disaster album, after a defeat in one of its rooms.
+var _album := Ui.Pill.new("", Vector2(300.0, 84.0), 27)
 ## A win with another board behind it. The round button then leads there.
 var _has_next := false
 var _time := 0.0
@@ -174,6 +176,10 @@ func _ready() -> void:
 	_fox.add_child(Ui.picture(PAW, Vector2(-116, 0), 0.8))
 	_fox.hide()
 	_footer.add_child(_fox)
+	_album.name = "Album"
+	_album.position = Vector2(286.0, 0.0)
+	_album.hide()
+	_footer.add_child(_album)
 	Ui.place(_debit, Vector2(0, 46))
 	_message.add_child(_debit)
 	# The words of a win may lie on gears, chains and bricks. A soft night behind them.
@@ -240,7 +246,7 @@ func button_at(point: Vector2, pixels_per_dp: float) -> String:
 		return "restart"
 	if _curtain.visible:
 		return menu.button_at(point, reach)
-	for pill: Ui.Pill in [_cancel, _fox]:
+	for pill: Ui.Pill in [_cancel, _fox, _album]:
 		if pill.holds(_footer.to_local(point), reach / unit):
 			return pill.name.to_lower()
 	if point.distance_to(_footer.global_position) < maxf(84.0 * unit, reach):
@@ -250,7 +256,7 @@ func button_at(point: Vector2, pixels_per_dp: float) -> String:
 
 ## A button gives under the finger and springs back.
 func press(button: String, down: bool) -> void:
-	var target: Node2D = {"pause": _pause, "restart": _retry if _over and not _has_next else _restart, "hint": _hint, "next": _retry, "cancel": _cancel, "fox": _fox}.get(button)
+	var target: Node2D = {"pause": _pause, "restart": _retry if _over and not _has_next else _restart, "hint": _hint, "next": _retry, "cancel": _cancel, "fox": _fox, "album": _album}.get(button)
 	var rest := 1.0
 	if _curtain.visible and button != "restart":
 		target = menu.target(button)
@@ -277,7 +283,7 @@ func set_paused(on: bool) -> void:
 
 ## Draw the hidden screens once too. See Board.warm_up.
 func warm_up() -> void:
-	for node: CanvasItem in [_retry, _message, _award, _resume, _next_icon, _closing, _fox, _cancel]:
+	for node: CanvasItem in [_retry, _message, _award, _resume, _next_icon, _closing, _fox, _cancel, _album]:
 		node.show()
 	_curtain.show()
 
@@ -300,6 +306,7 @@ func reset() -> void:
 	_award.hide()
 	_retry.hide()
 	_fox.hide()
+	_album.hide()
 	show_selection(false)
 	_hint.show()
 	_hint.scale = Vector2.ONE
@@ -338,6 +345,24 @@ func show_loss(reason: String, receipt := {}, trip: Expedition = null, with_fox 
 	if with_fox:
 		purse.hide_way()
 	_pop(_message)
+
+
+## The way into the album. fresh stamps a page that has just been found.
+func show_album(found: int, fresh: bool) -> void:
+	purse.hide_way()
+	_album.lit = fresh
+	_album.words.text = ("NEW DISASTER  %d/%d" if fresh else "DISASTERS  %d/%d") % [found, Album.ENTRIES.size()]
+	_album.show()
+	_album.scale = Vector2.ONE
+	if fresh:
+		_album.modulate.a = 0.0
+		_album.scale = Vector2.ONE * 2.2
+		_album.rotation = -0.20
+		var tween := create_tween().set_parallel()
+		tween.tween_property(_album, "modulate:a", 1.0, 0.10).set_delay(0.25)
+		tween.tween_property(_album, "scale", Vector2.ONE, 0.16).set_delay(0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tween.tween_property(_album, "rotation", 0.0, 0.16).set_delay(0.25)
+		tween.tween_callback(Sound.play.bind("stamp")).set_delay(0.40)
 
 
 ## Celebrate above the board and lead on. The button at the top still replays.

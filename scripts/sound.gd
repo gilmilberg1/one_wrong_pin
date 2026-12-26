@@ -27,6 +27,9 @@ static var touch_on := true
 ## What was played, newest last, for the tests: [name, board or null].
 static var log: Array = []
 static var pulses: Array = []
+## Room 3 as it was in 0.21.0 had no sound. Main sets this for the comparison.
+static var silent_board := false
+static var _heard := {}
 
 static var _me: Sound
 static var _files := {}
@@ -56,6 +59,7 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if _me == self:
 		_me = null
+		_files.clear()
 
 
 func _process(delta: float) -> void:
@@ -81,7 +85,7 @@ static func apply_options() -> void:
 
 ## Let something be heard now. volume is on top of the balance above.
 static func play(what: String, volume := 0.0, pitch := 1.0) -> void:
-	if hushed:
+	if hushed or silent_board:
 		return
 	log.append(what)
 	if log.size() > 400:
@@ -99,6 +103,16 @@ static func play(what: String, volume := 0.0, pitch := 1.0) -> void:
 	voice.volume_db = LEVELS.get(what, 0.0) + volume - 3.0
 	voice.pitch_scale = pitch
 	voice.play()
+
+
+## The same for things that happen many times at once, like falling stones: one of
+## them is heard within the given milliseconds.
+static func some(what: String, volume := 0.0, pitch := 1.0, gap := 140) -> void:
+	var now := Time.get_ticks_msec()
+	if hushed or now - int(_heard.get(what, -10000)) < gap:
+		return
+	_heard[what] = now
+	play(what, volume, pitch)
 
 
 ## Cut off every effect, for a restart.
@@ -126,7 +140,7 @@ static func fresh() -> void:
 
 
 static func _pulse(ms: int, strength: float) -> void:
-	if hushed or not touch_on:
+	if hushed or silent_board or not touch_on:
 		return
 	pulses.append(ms)
 	if pulses.size() > 100:

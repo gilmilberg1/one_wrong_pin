@@ -1,5 +1,24 @@
 # One Wrong Pin · Agent handoff
 
+## The show and the disaster album, built in 0.22.0
+
+Milestones M0, M1 and M2 of [docs/roadmap.md](docs/roadmap.md). A wrong pin is meant to be a funny reward. Milestone M3 and later belong to Codex on `codex/m3-fix-my-fail`. The rules, what a defeat costs in a scored try, and the ways to win are unchanged.
+
+- **A defeat is a scene of its own:** `scripts/disasters/`, one file each on `Disaster` (`wait`, `glide`, `look` for the camera, `throw`, `puff`, `shout`, `sound`, `hit`, `punchline`). A board calls `await stage(LastStep.new())`. Everything runs on the board's tweens, so restart and pause need no extra care. Scenes: `borrowed_helmet`, `last_drop`, `blown_out` (board 13, after the director's brief of the owner), `last_step` (15), `coat_rack` (14), `spare_wheel` (106).
+- **Three presentations, `Board.variant`:** `quick` is the normal one and adds less than 1.5 seconds. `encore` is a long one of about 11 seconds, only on board 13 and only when the same defeat happens three times in a row (`toothy_bridge`, `flushed`, `hot_seat`). `original` is 0.21.0 (`original_loss`, do not polish it), chosen by the pill LEVEL 3 beside the small print of the pause screen, which opens a free practice. `Board.presenter` picks one after the rules have decided.
+- **Puppets:** `clown.gd` extends the miner and `diner.gd` the crocodile. Every extra is a number that rests at neutral. `tools/poses.gd` draws a contact sheet.
+- **Memory of this session:** `scripts/show.gd`, never saved. After the same defeat twice, the next try starts with a silent precaution (`Level13.greet`). The first pull is never delayed, and a touch ends any idle act at once.
+- **Camera and time:** `Board.zoom` and `focus`, `Board.slow(share, seconds)`. `Main` applies both, only after a pull was accepted, and a restart resets them. Calm motion has no slow motion and only a hint of a close-up. A tap during a decided defeat runs it to its end (`Board.skip`).
+- **Sound:** `scripts/sound.gd`, all effects and the music are made by `tools/audio/make.py`, see [audio/README.md](audio/README.md) for the licence. Say `Sound.play("chomp")` at the moment it is seen. `Sound.some` keeps crowds of one sound down. `Sound.hushed` holds behind the shade. One strong pulse per outcome (`Sound.thump`), a light one at the notch. Three switches on the pause screen. **Nobody has listened to any of it.** Only levels, peaks and the loop seam were measured.
+- **Album:** `scripts/album.gd` has the six pages and the recipe, `scripts/album_page.gd` the screen. `Expedition.pull` puts a new page into the same transaction as the pull, scored or practised, in the optional part `album` of the snapshot. Saves without it are complete.
+- **Recipe, version 1:** `{"v": 1, "id": "13:crocodile", "board": 13, "entry": "none", "pulls": ["gate"], "variant": "quick", "ending": "crocodile", "rules": 1}`. The ID is board:reason. `Album.is_playable` runs it through the rules. Raise `Album.RULES` when old pulls may lead elsewhere.
+- **Replay:** `Main.open_tape(recipe, variant)` plays it on a board of its own. That board has no judge, so it cannot touch trip, gold, stars, fox or memory. `check_album.gd` compares the save file byte by byte.
+- **Signals for others:** `Board.pin_pulled`, `settled`, `won`, `lost` as before, and `moment(name)` with `grip`, `notch`, `release`, `impact`, `punchline`, `over`.
+- **Clips:** `scripts/share.gd` hands a clip from `clips/` to the share sheet of Android, only on a tap. The clips are filmed on a desktop from the same recipes by `tools/film.py`. **Film again after any change to a scene**, and run `--import` after it, because it also makes the pictures of the album. A phone does not record anything itself. It puts the clip into Movies through MediaStore, which needs Android 10. Without that it sends the picture, then the words with the link.
+- **M0:** the four runs of 0.21.0 are in [docs/baseline/board-13.json](docs/baseline/board-13.json). `scripts/stopwatch.gd` measures touch to answer, slowest frame and retry, shows them in the small print and writes `user://timing.csv` once the comparison was used.
+- **Tests:** `tests/check_album.gd` covers all of the above.
+- **Weak:** the figures are still the owner's few painted poses, bent and squeezed. Poses that would help most are at the end of ART_PROMPTS.md. The share sheet, the vibration and the sound have never run on a phone.
+
 ## Bonus rooms, built in 0.20.0, eight scenes since 0.21.0
 
 Eight fast rooms in daylight, asked for by the owner on Dec 25. Lava, fire or water moves towards the hero, slim pins at many angles block each other, and the right order saves him. No scene repeats, that is a wish of the owner: 1 gorge with a balloon, 2 volcano with a cart, 3 island with a boat, 4 lighthouse with a giant wave from the side, 5 hot spring that rises under a lift with a boulder at the other end of the rope, 6 frozen lake that breaks behind a sled, 7 jungle river that pulls a raft to the falls until a log drops in, 8 plank bridge that burns from one end. They follow campaign positions 3, 5, 8, 10, 13, 15, 18 and 20. All eight are also open from the start under pause, BONUS ROOMS.
@@ -61,7 +80,7 @@ Read [the development brief](docs/campaign/expeditions.md), [the 20 room contrac
 
 ## Status
 
-**The whole campaign, levels 1 to 20, is playable in one session**, version 0.21.0. The last playable position is 20, board 120, and it leads to the completion view. The plan is [docs/campaign/README.md](docs/campaign/README.md) with [acceptance.json](docs/campaign/acceptance.json). It supersedes every older level number in this file. All four work orders of the plan are built.
+**The whole campaign, levels 1 to 20, is playable in one session**, version 0.22.0. The last playable position is 20, board 120, and it leads to the completion view. The plan is [docs/campaign/README.md](docs/campaign/README.md) with [acceptance.json](docs/campaign/acceptance.json). It supersedes every older level number in this file. All four work orders of the plan are built.
 
 - **Position and board ID are two things.** `scripts/campaign.gd` holds the order. The HUD, the picker and Next use the position, 1 to 20. Rules, `pins.json`, scenes, art folders and `best_pulls` use the board ID, which never changes. To add a board: rules, pin coordinates, a scene, its line in `Campaign.SCENES`, its loss words in `Hud.LOSS_TEXT`.
 - **Entry points:** `scenes/main.tscn` starts the game. `scripts/main.gd` fits the layers, routes fingers and swaps boards. Set `Main.start_board` to open one board directly. `scripts/board.gd` is the base for every level: state, lock, hint, clock. `scripts/cave_board.gd` adds what the campaign boards share: lamp, chest light, lifted gate, the look back, the coins, the tossed helmet, thrown arcs and splashes. `scripts/level_*.gd` hold only choreography. The crocodile board still extends `Board` directly and was not changed.
@@ -106,6 +125,7 @@ godot --headless --path . --script tests/check_expedition_rules.gd
 godot --headless --fixed-fps 60 --language he --path . --script tests/check_expedition.gd
 godot --headless --fixed-fps 60 --language he --path . --script tests/check_exp_session.gd
 godot --headless --fixed-fps 60 --path . --script tests/check_routes.gd
+godot --headless --fixed-fps 60 --language he --path . --script tests/check_album.gd
 ~~~
 
 0 failures in every suite for 0.19.0, the play suite in English and Hebrew, the input suite at 60 and 10 frames a second. For 0.20.0 and 0.21.0 all suites passed again at 60 frames a second, without the `each` and `every` runs. `check_routes.gd` (every new and old ring from every position, with and without the fox) and `check_campaign.gd -- each:ID` (every original ring from every position, by touch) passed for all twenty boards at 6, 9 and 60 frames a second, the routes also at 10.
