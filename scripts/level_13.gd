@@ -42,6 +42,10 @@ var _front: Node2D
 var _simmer: CPUParticles2D
 
 
+func _init() -> void:
+	cave = preload("res://art/cave_13/cave.png")
+
+
 func _ready() -> void:
 	super()
 	_front = $Front

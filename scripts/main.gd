@@ -15,6 +15,8 @@ const SPARE_ABOVE := 0.60
 ## Board row of the first pixel row of the cave layers.
 const CAVE_TOP := 180.0
 const FAR_TOP := -400.0
+## First row of the painted cave that is drawn again in front, just above its surface.
+const PAINTED_LAKE := 1376.0
 ## Row of the ceiling picture where its mist has faded out.
 const CEILING_MIST_END := 317.0
 const FINALE := "res://scenes/finale.tscn"
@@ -67,6 +69,9 @@ var _idle := 0.0
 ## The speed of time that the board asked for last, and whether it is rushed now.
 var _pace := 1.0
 var _running := false
+## The painted cave of a room that has one, and the same from its lake down in front.
+var _painting := Sprite2D.new()
+var _painting_front := Sprite2D.new()
 ## What the finger did last, for sound and touch.
 var _feel := ""
 
@@ -90,6 +95,19 @@ func _ready() -> void:
 	add_child(Sound.new())
 	apply_options()
 	add_child(_sheet)
+	for picture: Sprite2D in [_painting, _painting_front]:
+		picture.centered = false
+		picture.material = ShaderMaterial.new()
+		picture.material.shader = preload("res://shaders/cave.gdshader")
+		picture.hide()
+	_painting_front.material.set_shader_parameter("front", true)
+	# Further down the front one covers the other, so that is never drawn.
+	_painting.region_enabled = true
+	_painting.region_rect = Rect2(0, 0, 756, PAINTED_LAKE + 28.0)
+	_painting_front.region_enabled = true
+	_painting_front.region_rect = Rect2(0, PAINTED_LAKE, 756, 1844 - PAINTED_LAKE)
+	$Backdrop.add_child(_painting)
+	$Foreground.add_child(_painting_front)
 	trip.open()
 	if start_board > 0:
 		trip.jump(Campaign.position_of(start_board), start_with)
@@ -507,6 +525,9 @@ func _process(delta: float) -> void:
 	if board != null:
 		board.position = _board_at + board.sway * board.scale
 		_look_closer()
+		if board.cave != null:
+			for picture: Sprite2D in [_painting, _painting_front]:
+				picture.material.set_shader_parameter("daylight", board.daylight)
 
 
 ## Move the picture as the camera of the board asks, never past its edges.
@@ -661,6 +682,12 @@ func _load_board() -> void:
 	_stage.add_child(board)
 	_hud.set_level(position_in_campaign)
 	_hud.set_award(board.award_at)
+	var painted := board.cave != null
+	for picture: Sprite2D in [_painting, _painting_front]:
+		picture.texture = board.cave
+		picture.visible = painted
+	for common: CanvasItem in [_far, _cave, _ceiling, _lake, _glint, _rocks_left, _rocks_right]:
+		common.visible = not painted
 	_fit()
 
 
@@ -1100,6 +1127,12 @@ func _fit() -> void:
 	_rocks_left.position = Vector2(0.0, view.y - _rocks_left.texture.get_height() * rock_scale)
 	_rocks_right.scale = Vector2.ONE * rock_scale
 	_rocks_right.position = view - _rocks_right.texture.get_size() * rock_scale
+	# The painting is 756 pixels for the width of a board, with 230 more rows above.
+	var pixel := Vector2(wide, fit) * ART_SIZE.x / 756.0
+	_painting.scale = pixel
+	_painting.position = Vector2(0.0, top - 230.0 * pixel.y)
+	_painting_front.scale = pixel
+	_painting_front.position = _painting.position + Vector2(0.0, PAINTED_LAKE * pixel.y)
 	_hud.fit(view, fit, _safe_top(view), _board_at)
 	_sheet.fit(view, fit)
 	if _finale != null:

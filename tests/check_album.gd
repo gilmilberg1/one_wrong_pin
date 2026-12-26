@@ -196,7 +196,8 @@ func _skip() -> void:
 		print("  skipped after %.1f s, %d frames" % [when / 60.0, count])
 		check(count < 130, "Skipping the collapse takes %d frames" % count)
 		await frames(3)
-		check(main.board._miner.ring.visible and is_equal_approx(main.board.zoom, 1.0), "The collapse did not end after a skip")
+		var scene: Collapse = main.board.find_children("*", "Collapse", true, false)[0]
+		check(scene.man.shown == "blank" and scene.beast.shown == "laugh" and is_equal_approx(main.board.zoom, 1.45), "The collapse did not end after a skip")
 	Show.forget()
 
 
@@ -271,7 +272,8 @@ func _cold_start() -> void:
 		await settle()
 		check(main.board.state.reason == entry.id.get_slice(":", 1), "%s does not replay" % entry.id)
 		await frames(20)
-		check(is_equal_approx(main.board.zoom, 1.0) and main.board.pace == 1.0, "%s leaves the camera behind" % entry.id)
+		# The collapse stays with its two figures, above the question that follows.
+		check(is_equal_approx(main.board.zoom, 1.45 if entry.id == "13:crocodile" else 1.0) and main.board.pace == 1.0, "%s leaves the camera behind" % entry.id)
 	check(kept() == before, "Replays after a cold start changed the save")
 	check(Share.send("13_crocodile", "x") == "nothing", "This machine has no share sheet")
 	for entry: Dictionary in Album.ENTRIES.slice(0, 3):

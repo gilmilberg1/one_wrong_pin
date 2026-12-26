@@ -55,6 +55,11 @@ var skipped := false
 var zoom := 1.0
 var focus := Vector2(470.0, 836.0)
 
+## A painted cave of its own instead of the common one, and how much daylight falls
+## into it: 0 while there is a puzzle in front of it, 1 when nothing is.
+var cave: Texture2D
+var daylight := 0.0
+
 var _clock := 0.0
 var _shake := 0.0
 var _tension := Tension.new()
