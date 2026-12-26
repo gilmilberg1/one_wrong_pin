@@ -81,6 +81,7 @@ func _ready() -> void:
 		trip.jump(Campaign.position_of(start_board), start_with)
 	apply_finishes()
 	_open()
+	add_child(preload("res://scripts/fix_my_fail/entry.gd").new())
 
 
 ## Load the room of the session, draw every effect once behind the shade, then

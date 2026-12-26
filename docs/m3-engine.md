@@ -1,6 +1,19 @@
-# FIX MY FAIL • M3 engine handoff
+# FIX MY FAIL • M3 handoff
 
-Branch `codex/m3-fix-my-fail` starts at [0838ea7](https://github.com/gilmilberg1/one_wrong_pin/commit/0838ea7aa4630c61dbc0139381ea0aa5319b3a32). The engine and a command-line demo work without a game scene. The existing game still opens normally. No changes to M1/M2, the campaign, the HUD, the miner, saves, assets, or project settings. No in-game button, Android build, remote links or web sharing yet.
+Branch `codex/m3-fix-my-fail` starts at [0838ea7](https://github.com/gilmilberg1/one_wrong_pin/commit/0838ea7aa4630c61dbc0139381ea0aa5319b3a32). Main adds [one layer](../scripts/fix_my_fail/entry.gd) at the end of its ready method. All other implementation files are M3-specific. The campaign, pause menu, board scripts, saves, art, audio, exports and M2 interfaces remain under their existing owners.
+
+## Play on one phone
+
+1. Pause a campaign room and tap **FIX MY FAIL** below the existing menu. The first incident is the fox in room 9. Prev and Next browse all 22 incidents. The second and third are the pan in room 3 and a distant exchange in room 13.
+2. Watch the missed rescue. Hold a move card to see its ring and load on the intact board. Let go over the card to select it. Tap two cards to preview their new order. Tap a selected card again or choose Undo to change your mind.
+3. Press Play for one attempt. The room plays until a win, loss or blocked card. Use Original and My swap to compare, Retry for another free attempt, or Exit to return to the still-paused campaign.
+4. After a campaign win that missed an objective, pause before leaving the room. **CHALLENGE A FRIEND** appears only for an eligible incident. Pass the phone to the next player. No account, upload, link or device sharing is involved.
+
+## Integration
+
+- [Screen](../scripts/fix_my_fail/screen.gd) owns hit testing and [the illustrated strip](../scripts/fix_my_fail/cards.gd). [Projector](../scripts/fix_my_fail/projector.gd) builds disposable instances of the original scenes. It checks each state against a trace, suspends the scene during local pause, and restores the frozen campaign's shader clock on exit. The live board remains paused. No replay connects a judge or reward listeners.
+- The M2 disaster format (for example `13:crocodile`) is independent of M3. A fatal replay is never a near-win. The integration test checks the example against the reducer and refuses it as a swap invitation, regardless of variant. M3 does not consume a moment signal. If M2 later observes every board globally, restrict recording and rewards to the live expedition. Check for duplicate sound and haptics on the combined build.
+- To integrate, preserve the single `add_child(preload("res://scripts/fix_my_fail/entry.gd").new())` in Main's ready method after opening the first room. Fetch both branches and merge normally. Keep Claude's other Main edits. The layer expects the existing pause menu, Page, sheet, safe top and board clock.
 
 ## Try the fox room
 
@@ -15,7 +28,7 @@ godot --headless --path . --script tests/fix_my_fail/check.gd
 
 On board 109 the original basket drops too early. The fox retreats to camp. Swap the fish and basket to deliver both passengers with the amber. The challenge reaches three local stars. No money or campaign stars change. CLI exit codes are 0 for preview, list or success, 1 for a legal submitted miss, and 2 for invalid input.
 
-## Contract for the future screen
+## Session API
 
 - Preload [session.gd](../logic/fix_my_fail/session.gd) and instantiate it separately from the live game. The mechanics use [ExpeditionRules](../logic/expedition_rules.gd) exclusively. Leave scoring, saves, callbacks, rendering and audio outside this module.
 - Start with `start_catalog("swap-09-1")`, then `swap-03-1` and `swap-13-1`. They teach the basket, pan and a non-adjacent swap. Empty string means success. An error leaves a previous live attempt intact. Use `Session.Catalog.ids()` for the full list.
@@ -36,4 +49,12 @@ Use `Challenge.evaluate(recipe)` to check eligibility before showing a local han
 
 Godot 4.8 stable, headless Linux. [Automated checks](../tests/fix_my_fail/check.gd) cover 22 incidents from ten positions, 215 possible pairs, including 22 unique fixes, 152 losses, 28 partial wins, 9 early exits and 4 unavailable moves. They also verify invalid input, stale attempts, replay isolation, repeat submissions, pause, resume, retry and personal candidates. The engine has no dependency on session storage, network or gameplay nodes. This test cannot assess clarity on a real phone.
 
-Next, build an isolated illustrated-card scene for the fox challenge following [M3 in the roadmap](roadmap.md). Agree on a read-only replay adapter with the M2 owner before connecting any shared scene. Recheck the tests on the combined branch and on device. Keep this handoff local to M3 while the M1/M2 agent owns the root status file.
+Run the [integration suite](../tests/fix_my_fail/screen.gd) after import. It boots Main with isolated test saves, sends touch events through the viewport, runs every incident and correction on the campaign scenes, compares save bytes and verifies the local handoff.
+
+~~~sh
+godot --headless --path . --import
+godot --headless --path . --fixed-fps 60 --script tests/fix_my_fail/screen.gd
+godot --headless --path . --fixed-fps 10 --script tests/fix_my_fail/screen.gd
+~~~
+
+Remaining QA includes an Android device, the merged M0–M2 build and an unprompted phone handoff. Check the pause entry at the bottom of a short screen, hold highlights, readability of six-card rooms, backgrounding during a pull and returning to the exact paused campaign. M4 web links and video sharing are outside this mode.
