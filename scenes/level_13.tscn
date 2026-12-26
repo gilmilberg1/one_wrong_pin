@@ -15,8 +15,8 @@
 [ext_resource type="Texture2D" path="res://art/shared/chest.png" id="13"]
 [ext_resource type="Texture2D" path="res://art/level_13/plug.png" id="14"]
 
-[ext_resource type="Script" path="res://scripts/crocodile.gd" id="20"]
-[ext_resource type="Script" path="res://scripts/miner.gd" id="21"]
+[ext_resource type="Script" path="res://scripts/diner.gd" id="20"]
+[ext_resource type="Script" path="res://scripts/clown.gd" id="21"]
 [ext_resource type="Script" path="res://scripts/baked_fluid.gd" id="22"]
 [ext_resource type="Texture2D" path="res://art/fluids/lava_drop.png" id="23"]
 [ext_resource type="Texture2D" path="res://art/fluids/water_drop.png" id="24"]

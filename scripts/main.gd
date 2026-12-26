@@ -355,6 +355,21 @@ func _process(delta: float) -> void:
 		_tutor(delta)
 	if board != null:
 		board.position = _board_at + board.sway * board.scale
+		_look_closer()
+
+
+## Move the picture as the camera of the board asks, never past its edges.
+func _look_closer() -> void:
+	var near := maxf(board.zoom, 1.0)
+	var at := Vector2.ZERO
+	if near > 1.001:
+		var view := get_viewport_rect().size
+		var point := _board_at + board.focus * board.scale
+		at = point - point * near + (view * Vector2(0.5, 0.57) - point) * clampf((near - 1.0) * 2.4, 0.0, 1.0)
+		at = at.clamp(view * (1.0 - near), Vector2.ZERO)
+	for layer: Node2D in [$Backdrop, _stage, $Foreground]:
+		layer.scale = Vector2.ONE * near
+		layer.position = at
 
 
 func _notification(what: int) -> void:

@@ -40,6 +40,10 @@ var busy := false
 var pulls := 0
 ## Offset of a short knock. Main adds it to the board position.
 var sway := Vector2.ZERO
+## Camera for a scene: how close it is, and the board point it looks at. Main moves
+## the whole picture behind the header with it. At 1 the board stands as always.
+var zoom := 1.0
+var focus := Vector2(470.0, 836.0)
 
 var _clock := 0.0
 var _shake := 0.0
