@@ -17,6 +17,8 @@ Milestones M0, M1 and M2 of [docs/roadmap.md](docs/roadmap.md). A wrong pin is m
 - **Clips:** `scripts/share.gd` hands a clip from `clips/` to the share sheet of Android, only on a tap. The clips are filmed on a desktop from the same recipes by `tools/film.py`. **Film again after any change to a scene**, and run `--import` after it, because it also makes the pictures of the album. A phone does not record anything itself. It puts the clip into Movies through MediaStore, which needs Android 10. Without that it sends the picture, then the words with the link.
 - **M0:** the four runs of 0.21.0 are in [docs/baseline/board-13.json](docs/baseline/board-13.json). `scripts/stopwatch.gd` measures touch to answer, slowest frame and retry, shows them in the small print and writes `user://timing.csv` once the comparison was used.
 - **Tests:** `tests/check_album.gd` covers all of the above.
+- **For the branch of Codex:** its commit 53d5adf merges without a conflict in the text, but its two pills on the pause screen stand at 1360, where the new bottom row is (`VAULT_ROW + 428`, the page now ends at 1490). They also have to hide while `menu.album_is_open()` or the small print is shown.
+- **State of the tests for 0.22.0:** all suites passed at 60 frames a second, `check_album.gd` also at 10 and 6, the campaign and the album also on the files of the exported package. A save made by 0.21.0 opened with its gold, stars and lost try unchanged. Desktop only.
 - **Weak:** the figures are still the owner's few painted poses, bent and squeezed. Poses that would help most are at the end of ART_PROMPTS.md. The share sheet, the vibration and the sound have never run on a phone.
 
 ## Bonus rooms, built in 0.20.0, eight scenes since 0.21.0
