@@ -9,7 +9,8 @@ extends Node2D
 ## the shade, when the app comes back to a settled loss, so nothing here may count
 ## on a frame being short.
 
-var board: Level13
+## The board it plays on. Untyped, because each scene knows its own room.
+var board
 var miner: Clown
 var croc: Diner
 ## In front of everything on the board.
@@ -19,13 +20,13 @@ var glass: CanvasLayer
 var _pane: Node2D
 
 
-func run(on: Level13) -> void:
+func run(on: Board) -> void:
 	_meet(on)
 	await _play()
 
 
 ## Everything the scene will ever draw, once, behind the shade. See Board.warm_up.
-func rehearse(on: Level13) -> void:
+func rehearse(on: Board) -> void:
 	_meet(on)
 
 
@@ -33,11 +34,11 @@ func _play() -> void:
 	pass
 
 
-func _meet(on: Level13) -> void:
+func _meet(on: Board) -> void:
 	board = on
-	miner = on._miner
-	croc = on._croc
-	front = on._front
+	miner = board._miner
+	croc = board.get("_croc") as Diner
+	front = board._front
 
 
 func _process(_delta: float) -> void:
@@ -139,8 +140,16 @@ func sound(what: String, volume := 0.0, pitch := 1.0, delay := 0.0) -> void:
 		board.cue([[delay, Sound.play.bind(what, volume, pitch)]])
 
 
-func buzz(ms: int, strength := 1.0) -> void:
-	Sound.buzz(ms, strength)
+## The hit of the scene: the one strong pulse in the hand, and a knock.
+func hit(ms := 70, strength := 9.0) -> void:
+	board.moment.emit("impact")
+	Sound.thump(ms)
+	board.knock(strength)
+
+
+## The joke has landed. From here on it only rings out.
+func punchline() -> void:
+	board.moment.emit("punchline")
 
 
 ## Letters with a thick dark rim, larger towards the end.

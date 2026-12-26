@@ -23,7 +23,7 @@ var _turning := 0.0
 var _pace := 0.0
 
 
-func rehearse(on: Level13) -> void:
+func rehearse(on: Board) -> void:
 	super(on)
 	_make_flood()
 	_water.set_shader_parameter("surface", 1000.0)
@@ -104,7 +104,6 @@ func _wait_for_it() -> void:
 	croc.gaze = Vector2(-1, -7)
 	# It gives a little. They both know now.
 	sound("crack", -1.0)
-	buzz(30, 0.5)
 	board.knock(3.0)
 	glide(board._plug, "position:y", board._plug.position.y + 9.0, 0.05)
 	puff(Vector2(470, 896), Vector2(110, 3), 7, 0.08, Color(0.62, 0.58, 0.54), 0.45, -0.4, board._steam)
@@ -144,8 +143,7 @@ func _pop() -> void:
 	croc.pupil = 0.4
 	glide(croc, "flat", 1.0, 0.05)
 	sound("bonk", 2.0)
-	buzz(110)
-	board.knock(13.0)
+	hit(110, 13.0)
 	shout("BONK!", Vector2(470, 1010), 1.25, -0.10, 0.36)
 	puff(Vector2(456, 1330), Vector2(170, 10), 14, 0.08, Color(0.66, 0.60, 0.54), 0.8)
 	miner.feel(Miner.Mood.SHOUT)
@@ -155,7 +153,6 @@ func _pop() -> void:
 	# And then all the water.
 	_make_flood()
 	sound("flood", 0.0)
-	buzz(500, 0.35)
 	glide(board._water_plug, "position:y", 1000.0, 0.45, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
 	board._water_plug.fade_out(0.45)
 	board._water_drop.position.y = 420.0
@@ -195,7 +192,6 @@ func _whirl() -> void:
 	glide(self, "_pace", 15.0, 0.5)
 	glide(_water, "shader_parameter/whirl", 1.0, 0.6, 0.05)
 	sound("flush", 1.0)
-	buzz(900, 0.45)
 	var long := 1.95
 	_rise(1130.0, 0.9, 0.2)
 	_rise(BOTTOM, 0.75, 1.25)
@@ -207,7 +203,6 @@ func _whirl() -> void:
 	miner.hide()
 	croc.hide()
 	sound("glorp", 1.0)
-	buzz(60)
 	drops(DRAIN + Vector2(0, -6), Vector2(8, 3), 16, 0.6)
 	glide(self, "_pace", 0.0, 0.2)
 	await wait(0.10)
@@ -345,7 +340,6 @@ func _come_up() -> void:
 	miner.stare = Vector2.ZERO
 	miner.show()
 	sound("surface", 0.0)
-	buzz(60, 0.6)
 	drops(Vector2(470, LAKE), Vector2(170, 4), 30, 0.9)
 	glide(croc, "position:y", LAKE + 46.0, 0.42, 0.0, Tween.TRANS_BACK, Tween.EASE_OUT)
 	glide(_shore, "modulate:a", 1.0, 0.2)
@@ -354,6 +348,7 @@ func _come_up() -> void:
 	# He has swallowed some of it.
 	miner.lids = 0.3
 	sound("squirt", 0.0)
+	punchline()
 	_spit(front.to_local(miner.to_global(Vector2(-52, -226))), 0.62)
 	miner.gape = 1.1
 	# It lands on somebody's nose.

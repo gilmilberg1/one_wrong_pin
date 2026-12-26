@@ -125,8 +125,7 @@ func _snap() -> void:
 	miner.spin = 0.0
 	miner.legless = true
 	sound("chomp")
-	buzz(70)
-	board.knock(10.0)
+	hit(70, 10.0)
 	shout("SNAP!", Vector2(430, 1040), 1.0, -0.09, 0.32)
 	puff(Vector2(330, 1230), Vector2(40, 10), 8, 0.08, Color(0.75, 0.72, 0.66), 0.5)
 	glide(croc, "head_move", Vector2(0, 4), 0.26, 0.05, Tween.TRANS_BACK, Tween.EASE_OUT)
@@ -198,7 +197,6 @@ func _burp() -> void:
 	glide(croc, "queasy", 0.0, 0.6, 0.3)
 	glide(croc, "head_move", Vector2(26, 10), 0.08)
 	sound("burp", 2.0)
-	buzz(260, 0.8)
 	board.knock(12.0)
 	shout("BUUURP!", Vector2(440, 1010), 1.25, 0.08, 0.62)
 	puff(Vector2(330, 1240), Vector2(20, 26), 16, 0.18, Color(0.70, 0.86, 0.45), 0.95, 1.3)
@@ -251,7 +249,6 @@ func _burp() -> void:
 	hat.queue_free()
 	croc.wear(true)
 	sound("bonk", -3.0, 1.35)
-	buzz(30)
 	glide(croc, "head_move", Vector2(0, 16), 0.06)
 	glide(croc, "head_move", Vector2(0, 0), 0.4, 0.07, Tween.TRANS_ELASTIC, Tween.EASE_OUT)
 	croc.lid = 0.0
@@ -262,6 +259,7 @@ func _burp() -> void:
 	sound("ding", -4.0, 1.0, 0.05)
 	await wait(0.26)
 	# He likes it.
+	punchline()
 	croc.lid = 0.5
 	croc.gaze = Vector2(-2, 0)
 	glide(croc, "head_move", Vector2(-8, -26), 0.35, 0.0, Tween.TRANS_BACK, Tween.EASE_OUT)

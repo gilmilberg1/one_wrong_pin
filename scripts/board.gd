@@ -9,6 +9,9 @@ signal pin_pulled(pin_id: String)
 signal settled
 signal won(pulls: int)
 signal lost(reason: String)
+## A visible moment of the show, for sound, touch, tests and whoever films it:
+## grip, notch, release, impact, punchline, over. It never changes the puzzle.
+signal moment(name: String)
 
 const Rules := preload("res://logic/expedition_rules.gd")
 const LAYOUT_PATH := "res://logic/pins.json"
@@ -40,6 +43,13 @@ var busy := false
 var pulls := 0
 ## Offset of a short knock. Main adds it to the board position.
 var sway := Vector2.ZERO
+## Chooses how a loss is shown: takes the reason, returns original, quick or encore.
+var presenter := Callable()
+var variant := "quick"
+## Speed of time on this board, 1 as always. Main applies it.
+var pace := 1.0
+## The player has seen enough of this loss. Main runs it to its end at once.
+var skipped := false
 ## Camera for a scene: how close it is, and the board point it looks at. Main moves
 ## the whole picture behind the header with it. At 1 the board stands as always.
 var zoom := 1.0
@@ -107,6 +117,9 @@ func pull(pin_id: String) -> bool:
 	create_tween().tween_property(self, "_slot_rise", 0.0, 0.07)
 	pulls += 1
 	pin_pulled.emit(pin_id)
+	moment.emit("release")
+	if state.status == "lost" and presenter.is_valid():
+		variant = presenter.call(state.reason)
 	extras.refresh(next)
 	if extras.owns(previous, next, pin_id):
 		await extras.play(previous, next, pin_id)
@@ -115,6 +128,9 @@ func pull(pin_id: String) -> bool:
 		await _play(previous, next, pin_id)
 	busy = false
 	_slot_rise = SLOT_RISE
+	pace = 1.0
+	zoom = 1.0
+	moment.emit("over")
 	settled.emit()
 	if state.status == "won":
 		won.emit(pulls)
@@ -188,6 +204,34 @@ func warm_up() -> void:
 	for node: Node in find_children("*", "CanvasItem", true, false):
 		(node as CanvasItem).show()
 	Fx.warm_up(self, Vector2(470, 700))
+
+
+## The loss he has just learned from, see Show.lesson. Set before greet.
+var lesson := ""
+
+
+## The board is in view and may be played. Rooms with a character say hello here,
+## and nothing of it may ever delay or steer the first pull.
+func greet() -> void:
+	pass
+
+
+## Slow motion: time runs at a share of its speed for so many real seconds.
+func slow(share: float, seconds: float) -> void:
+	if Fx.calm:
+		return
+	pace = share
+	var tween := create_tween()
+	tween.tween_interval(seconds * share)
+	tween.tween_callback(func() -> void: pace = 1.0)
+
+
+## Run through the rest of a loss that is already decided. Nothing else changes.
+func skip() -> bool:
+	if not busy or state.status != "lost" or skipped:
+		return false
+	skipped = true
+	return true
 
 
 ## Show the way from one state to the next. Levels override this coroutine.

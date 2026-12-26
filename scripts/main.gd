@@ -56,6 +56,8 @@ var _answers := {}
 ## True while the saved pulls of a room are played again behind the shade.
 var _catching_up := false
 var _idle := 0.0
+## What the finger did last, for sound and touch.
+var _feel := ""
 
 @onready var _far: Sprite2D = %Far
 @onready var _cave: Sprite2D = %Cave
@@ -74,6 +76,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_stage.process_mode = Node.PROCESS_MODE_PAUSABLE
 	get_viewport().size_changed.connect(_resized)
+	add_child(Sound.new())
 	apply_options()
 	add_child(_sheet)
 	trip.open()
@@ -87,6 +90,7 @@ func _ready() -> void:
 ## start with a clean board, or where the player left it.
 func _open() -> void:
 	_changing = true
+	Sound.hushed = true
 	position_in_campaign = trip.place().seat
 	_scene = load(Campaign.SCENES[trip.board()])
 	_load_board()
@@ -130,7 +134,6 @@ func _catch_up() -> void:
 		for pin_id: String in done:
 			await board.pull(pin_id)
 		_catching_up = false
-		Engine.time_scale = 1.0
 		Fx.calm = calm
 	_go_live()
 	if trip.place().status != "playing":
@@ -139,8 +142,17 @@ func _catch_up() -> void:
 
 ## From here on every pull is stored and counted.
 func _go_live() -> void:
+	Sound.hushed = false
+	Sound.fresh()
+	Sound.music(true)
 	board.judge = _judge
-	board.won.connect(func(_pulls: int) -> void: _show_outcome(false))
+	board.presenter = func(reason: String) -> String: return Show.lost(board.level, reason)
+	board.lesson = Show.lesson(board.level)
+	board.greet()
+	board.pin_pulled.connect(func(pin_id: String) -> void: _release_sound(pin_id))
+	board.won.connect(func(_pulls: int) -> void:
+		Show.won(board.level)
+		_show_outcome(false))
 	board.lost.connect(func(_reason: String) -> void: _show_outcome(false))
 	_hud.set_trip(trip, position_in_campaign)
 	_idle = 0.0
@@ -326,6 +338,8 @@ func _pause_bonus() -> void:
 func apply_options() -> void:
 	_touch.confirm_taps = Progress.option("confirm_taps")
 	Fx.calm = Progress.option("calm_motion")
+	Show.enhanced = not Progress.option("original_show")
+	Sound.apply_options()
 
 
 ## Looks that the vault has unlocked. They change nothing else.
@@ -347,9 +361,11 @@ func _resized() -> void:
 
 func _process(delta: float) -> void:
 	_measure()
-	if _catching_up:
+	if _catching_up or board != null and board.skipped and board.busy and not get_tree().paused:
 		# As fast as the longest frame that the springs of a board are tested with.
 		Engine.time_scale = clampf(0.16 * Engine.time_scale / maxf(delta, 0.001), 1.0, 14.0)
+	else:
+		Engine.time_scale = board.pace if board != null and _bonus == null else 1.0
 	if not get_tree().paused:
 		_touch.tick(delta)
 		_tutor(delta)
@@ -473,6 +489,7 @@ func restart() -> void:
 
 ## End any gesture without a pull and let the board settle back.
 func _let_go() -> void:
+	_feel = ""
 	_touch.cancel()
 	if board != null:
 		board.relax()
@@ -491,6 +508,8 @@ func set_paused(on: bool) -> void:
 
 
 func _load_board() -> void:
+	Sound.stop()
+	Engine.time_scale = 1.0
 	if board != null:
 		_stage.remove_child(board)
 		board.free()
@@ -510,7 +529,11 @@ func _show_outcome(settled: bool) -> void:
 	if here.status == "playing" or _changing and not settled:
 		return
 	var receipt: Dictionary = here.receipt
+	Sound.hushed = false
+	Sound.music(true)
 	if here.status == "lost":
+		if not settled and not board.skipped:
+			Sound.play("lose", -7.0)
 		_hud.show_loss(board.state.reason, receipt, trip, _fox_waits())
 		return
 	var closing := ""
@@ -693,6 +716,11 @@ func _finger(at: Vector2, down: bool, finger: int) -> void:
 		return
 	if down:
 		var button := _button_at(at)
+		# Whoever has seen this loss before may tap it away.
+		if button == "" and _bonus == null and _finale == null and not get_tree().paused and board.skip():
+			Sound.stop()
+			Sound.hushed = true
+			return
 		# While one finger holds a ring, a second one can only pause.
 		if _touch.is_active() and button != "pause":
 			return
@@ -750,12 +778,39 @@ func _finger_moved(at: Vector2, finger: int) -> void:
 func _show_gesture() -> void:
 	if _bonus != null:
 		return
+	_feel_gesture()
 	var held := _touch.pin if _touch.pin != null else _touch.selected
 	if held == null:
 		board.relax()
 	else:
 		board.preview(held, maxf(_touch.tension(), 0.45 if held == _touch.selected else 0.0))
 	_hud.show_selection(_touch.selected != null)
+
+
+## What the hand hears and feels: the grip, metal under strain, the notch.
+func _feel_gesture() -> void:
+	var now := ""
+	if _touch.is_active():
+		now = {PinInput.Phase.PRESSED: "grip", PinInput.Phase.PULLING: "strain", PinInput.Phase.ARMED: "notch"}.get(_touch.phase, "")
+	if now == _feel:
+		return
+	var before := _feel
+	_feel = now
+	match now:
+		"grip":
+			Sound.play("ring_touch")
+			board.moment.emit("grip")
+		"strain" when before == "grip":
+			Sound.play("grip")
+		"notch":
+			Sound.play("ring_arm")
+			Sound.tick()
+			board.moment.emit("notch")
+
+
+func _release_sound(pin_id: String) -> void:
+	Sound.fresh()
+	Sound.play("pin_out", 0.0, 1.0 if board.pin(pin_id).ring_radius > 40.0 else 1.18)
 
 
 func _pull(pin: Pin) -> void:

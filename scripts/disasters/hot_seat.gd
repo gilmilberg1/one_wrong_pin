@@ -13,7 +13,7 @@ var _smears: Array[Line2D] = []
 var _guest: Diner
 
 
-func rehearse(on: Level13) -> void:
+func rehearse(on: Board) -> void:
 	super(on)
 	miner.burn = 1.0
 	_visitor(Vector2(700, 1480))
@@ -104,7 +104,6 @@ func _rocket() -> void:
 	await wait(0.13)
 	glide(miner, "press", Vector2(0.86, 1.18), 0.08)
 	sound("rocket", 0.0)
-	buzz(40)
 	if _smoke != null:
 		_smoke.emitting = false
 	_smoke = Fx.steam(front, miner.position, Vector2(8, 8), 34, 30.0, Color(0.34, 0.31, 0.30), 0.60, 0.25)
@@ -127,7 +126,6 @@ func _rocket() -> void:
 		glide(miner, "spin", turned, stop[1], 0.0, Tween.TRANS_LINEAR)
 		await wait(stop[1])
 		sound(stop[2], -2.0, stop[3])
-		buzz(24, 0.6)
 		board.knock(6.0)
 		_star(stop[0] + Vector2(signf(way.x) * 40.0, -90))
 		miner.press = Vector2(0.72, 1.25)
@@ -179,8 +177,7 @@ func _splat() -> void:
 	miner.press = Vector2(1.34, 0.80)
 	glide(miner, "press", Vector2(1.13, 0.96), 0.40, 0.0, Tween.TRANS_ELASTIC, Tween.EASE_OUT)
 	sound("splat", 2.0)
-	buzz(180)
-	board.knock(16.0)
+	hit(160, 16.0)
 	shout("SPLAT!", Vector2(500, 420), 1.7, -0.08, 0.75, screen)
 	_smear()
 	var fog := Ui.picture(preload("res://art/shared/glow_soft.png"), Vector2(600, 700), 0.1)
@@ -206,7 +203,6 @@ func _splat() -> void:
 	for step: Array in [[70.0, 0.22, 1.0], [130.0, 0.26, 0.92], [330.0, 0.42, 0.84]]:
 		at += step[0]
 		sound("squeak", -2.0, step[2])
-		buzz(20, 0.4)
 		glide(miner, "position:y", at, step[1], 0.0, Tween.TRANS_QUAD, Tween.EASE_IN_OUT)
 		await wait(step[1] + 0.10)
 	sound("slide_down", -2.0)
@@ -214,7 +210,6 @@ func _splat() -> void:
 	await wait(0.44)
 	miner.hide()
 	sound("thud_far", -2.0)
-	buzz(60, 0.6)
 	board.knock(5.0)
 
 
@@ -291,7 +286,6 @@ func _well_done() -> void:
 	await wait(0.05)
 	boot.queue_free()
 	sound("chomp", -1.0, 1.1)
-	buzz(50)
 	board.knock(5.0)
 	_guest.gaze = Vector2.INF
 	_guest.mood = Crocodile.Mood.FULL
@@ -305,6 +299,7 @@ func _well_done() -> void:
 	glide(_guest, "head_move", Vector2(6, -22), 0.35, 0.0, Tween.TRANS_BACK, Tween.EASE_OUT)
 	glide(_guest, "head_turn", 0.07, 0.35)
 	sound("mmm", -1.0)
+	punchline()
 	puff(Vector2(520, 1360), Vector2(4, 4), 3, 0.12, Color(0.6, 0.58, 0.56), 0.35, 0.6)
 	await wait(0.80)
 	look(1.0, Vector2(610, 1340), 0.35)

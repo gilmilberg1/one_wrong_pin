@@ -23,6 +23,12 @@ var straddle := 0.0
 var sprint := 0.0
 ## Stands up straight, 0 to 1.
 var tall := 0.0
+## The boot in front held up, 0 to 1, as if to look at its sole.
+var lift := 0.0
+## Fire light and smoke on that boot, 0 to 1.
+var hot_boot := 0.0
+## One hand at the strap of the helmet, 0 to 1.
+var strap := 0.0
 ## The whole figure turned around its belt.
 var spin := 0.0
 ## The whole figure squeezed or stretched from the ground.
@@ -52,6 +58,7 @@ var legless := false:
 ## His hair, once the helmet is gone. It stands on end.
 var _hair: Sprite2D
 var _fire: Sprite2D
+var _glow_boot: Sprite2D
 
 
 func _ready() -> void:
@@ -68,6 +75,11 @@ func _ready() -> void:
 	_head.add_child(_hair)
 	_head.move_child(_hair, 0)
 	_hair.hide()
+	_glow_boot = Sprite2D.new()
+	_glow_boot.texture = preload("res://art/shared/glow_soft.png")
+	_glow_boot.material = Fx._add()
+	_figure.add_child(_glow_boot)
+	_glow_boot.hide()
 	_fire = Sprite2D.new()
 	var blank := Image.create(8, 8, false, Image.FORMAT_RGBA8)
 	blank.fill(Color.WHITE)
@@ -120,7 +132,14 @@ func _apply() -> void:
 	if straddle > 0.0 and _walk == 0.0:
 		_legs.pose(0, boot_l - feet, straddle * 0.7, Vector2(-46.0, -14.0) * straddle)
 		_legs.pose(1, boot_r - feet, -straddle * 0.7, Vector2(46.0, -14.0) * straddle)
+	if lift > 0.0:
+		_legs.pose(1, boot_r - feet, -0.55 * lift, Vector2(20.0, -58.0) * lift)
 	_head.rotation += nod
+	if strap > 0.0:
+		_raised_r.visible = strap > 0.35
+		_arm_r.visible = not _raised_r.visible
+		_raised_r.rotation = lerpf(_raised_r.rotation, -1.05, strap)
+		_raised_fore.rotation = lerpf(_raised_fore.rotation, -2.62 + 0.10 * sin(_time * 24.0), strap)
 	if spread > 0.0:
 		_arm_l.rotation = lerpf(_arm_l.rotation, 1.75, spread)
 		_fore_l.rotation = lerpf(_fore_l.rotation, -4.3, spread)
@@ -128,6 +147,12 @@ func _apply() -> void:
 		_raised_r.visible = true
 		_raised_r.rotation = -lerpf(1.32, 1.75, spread)
 		_raised_fore.rotation = lerpf(-2.75, -4.3, spread)
+	_glow_boot.visible = hot_boot > 0.01
+	if _glow_boot.visible:
+		var beat := hot_boot * (0.85 + 0.15 * sin(_time * 21.0))
+		_glow_boot.position = boot_r - feet + Vector2(22.0, 22.0) + Vector2(20.0, -58.0) * lift
+		_glow_boot.scale = Vector2(0.42, 0.26) * (0.8 + 0.4 * beat)
+		_glow_boot.modulate = Color(1.0, 0.36, 0.06) * beat
 	# Around the belt, so that a somersault stays in one place.
 	var belt := hips - feet
 	_figure.scale *= press

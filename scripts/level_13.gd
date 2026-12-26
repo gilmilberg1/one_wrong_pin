@@ -48,7 +48,7 @@ func _ready() -> void:
 
 func warm_up() -> void:
 	super()
-	for scene: Disaster in [Flushed.new(), ToothyBridge.new(), HotSeat.new()]:
+	for scene: Disaster in [Flushed.new(), HotSeat.new(), BorrowedHelmet.new(), BlownOut.new()]:
 		add_child(scene)
 		scene.rehearse(self)
 	for fluid: BakedFluid in [_lava_drop, _water_drop, _water_plug]:
@@ -75,19 +75,28 @@ func _play(_previous: Dictionary, next: Dictionary, pin_id: String) -> void:
 		"lava":
 			await _release_lava()
 		"water" when next.status == "lost":
-			await _stage_disaster(Flushed.new())
+			await _lose("Flushed")
 		"water":
 			await _cool_the_trench()
 		"gate" when next.status == "won":
 			await _cross()
 		"gate" when next.reason == "crocodile":
-			await _stage_disaster(ToothyBridge.new())
+			await _lose("ToothyBridge")
 		"gate":
-			await _stage_disaster(HotSeat.new())
+			await _lose("HotSeat")
 
 
-## A wrong pin is the reward here. Each way to lose is a small scene of its own.
-func _stage_disaster(scene: Disaster) -> void:
+## Each way to lose is a small scene of its own, short at first. Whoever does the same
+## three times in a row gets the long one. The old presentation stays for comparison.
+func _lose(long: String) -> void:
+	var scene: Disaster
+	match variant:
+		"original":
+			scene = OriginalLoss.new()
+		"encore":
+			scene = {"Flushed": Flushed, "ToothyBridge": ToothyBridge, "HotSeat": HotSeat}[long].new()
+		_:
+			scene = {"Flushed": LastDrop, "ToothyBridge": BorrowedHelmet, "HotSeat": BlownOut}[long].new()
 	scene.name = "Disaster"
 	add_child(scene)
 	await scene.run(self)
