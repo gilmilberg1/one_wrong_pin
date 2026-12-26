@@ -196,7 +196,7 @@ func _skip() -> void:
 		print("  skipped after %.1f s, %d frames" % [when / 60.0, count])
 		check(count < 130, "Skipping the collapse takes %d frames" % count)
 		await frames(3)
-		check(main.board._miner.undress == 1.0 and main.board._miner.ring.visible and is_equal_approx(main.board.zoom, 1.0), "The collapse did not end after a skip")
+		check(main.board._miner.ring.visible and is_equal_approx(main.board.zoom, 1.0), "The collapse did not end after a skip")
 	Show.forget()
 
 

@@ -59,7 +59,7 @@ func _ready() -> void:
 
 func warm_up() -> void:
 	super()
-	for scene: Disaster in [Flushed.new(), HotSeat.new(), Collapse.new(), BlownOut.new()]:
+	for scene: Disaster in [Whirlpool.new(), HotPack.new(), Collapse.new(), BlownOut.new()]:
 		add_child(scene)
 		scene.rehearse(self)
 	for fluid: BakedFluid in [_lava_drop, _water_drop, _water_plug]:
@@ -249,15 +249,15 @@ func _play(_previous: Dictionary, next: Dictionary, pin_id: String) -> void:
 		"lava":
 			await _release_lava()
 		"water" when next.status == "lost":
-			await _lose("Flushed")
+			await _lose("Water")
 		"water":
 			await _cool_the_trench()
 		"gate" when next.status == "won":
 			await _cross()
 		"gate" when next.reason == "crocodile":
-			await _lose("ToothyBridge")
+			await _lose("Gate")
 		"gate":
-			await _lose("HotSeat")
+			await _lose("Heat")
 
 
 ## Each way to lose is a small scene of its own, short at first. Whoever does the same
@@ -268,9 +268,9 @@ func _lose(long: String) -> void:
 		"original":
 			scene = OriginalLoss.new()
 		"encore":
-			scene = {"Flushed": Flushed, "ToothyBridge": ToothyBridge, "HotSeat": HotSeat}[long].new()
+			scene = {"Water": Whirlpool, "Gate": ToothyBridge, "Heat": HotPack}[long].new()
 		_:
-			scene = {"Flushed": LastDrop, "ToothyBridge": Collapse, "HotSeat": BlownOut}[long].new()
+			scene = {"Water": LastDrop, "Gate": Collapse, "Heat": BlownOut}[long].new()
 	await stage(scene)
 
 

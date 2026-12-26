@@ -2,7 +2,7 @@ class_name ToothyBridge
 extends Disaster
 ## The gate first. The crocodile lies down as a bridge and whistles, the miner
 ## tests it and is delighted, and lunch is served. But the miner tastes awful, will
-## not be swallowed, and pushes the mouth open from inside. One burp later the
+## not be swallowed, and pushes the mouth open from inside. One cough later the
 ## crocodile has a new helmet, and that he likes.
 
 const EDGE := 214.0
@@ -96,7 +96,7 @@ func _play() -> void:
 	await wait(0.15)
 	await _snap()
 	await _regret()
-	await _burp()
+	await _spit_out()
 
 
 ## A few innocent notes.
@@ -183,23 +183,24 @@ func _regret() -> void:
 	await wait(0.14)
 
 
-func _burp() -> void:
+func _spit_out() -> void:
 	croc.gaze = Vector2(0, -4)
 	glide(croc, "queasy", 1.0, 0.45)
 	glide(croc, "puffed", 1.0, 0.50, 0.0, Tween.TRANS_BACK)
 	glide(croc, "jaw", 0.28, 0.42)
 	look(1.12, Vector2(430, 1100), 0.45)
-	sound("rumble_belly", -1.0)
+	sound("strain", -3.0, 0.8)
 	miner.stare = Vector2(0, 8)
 	await wait(0.48)
 	croc.jaw = -0.62
 	glide(croc, "puffed", 0.0, 0.10)
 	glide(croc, "queasy", 0.0, 0.6, 0.3)
 	glide(croc, "head_move", Vector2(26, 10), 0.08)
-	sound("burp", 2.0)
+	sound("ptoo", 3.0, 0.8)
+	sound("sneeze", -3.0, 0.9)
 	board.knock(12.0)
-	shout("BUUURP!", Vector2(440, 1010), 1.25, 0.08, 0.62)
-	puff(Vector2(330, 1240), Vector2(20, 26), 16, 0.18, Color(0.70, 0.86, 0.45), 0.95, 1.3)
+	shout("PTOOO!", Vector2(440, 1010), 1.25, 0.08, 0.62)
+	puff(Vector2(330, 1240), Vector2(20, 26), 16, 0.18, Color(0.86, 0.95, 0.98), 0.80, 1.3)
 	drops(Vector2(330, 1240), Vector2(20, 14), 26, 1.0)
 	hand_over(miner, board.get_node("Heroes"))
 	miner.scale = Vector2.ONE * miner.size

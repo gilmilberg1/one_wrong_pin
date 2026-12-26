@@ -1,8 +1,8 @@
-class_name HotSeat
+class_name HotPack
 extends Disaster
-## Lava, then the gate. It is so nice and warm there that he turns round and warms
-## his seat, until it catches fire. He goes off like a rocket, bounces through the
-## whole room and ends flat on the inside of the phone's glass. Only a boot comes
+## Lava, then the gate. It is nice and warm there, he turns round to look at us, and
+## the pack on his back catches fire. It takes him along like a rocket through the
+## whole room and he ends flat on the inside of the phone's glass. Only the pack comes
 ## back, well done, and the crocodile has been waiting for exactly that.
 
 const EDGE := 214.0
@@ -32,7 +32,7 @@ func _play() -> void:
 	miner.walk_to(EDGE)
 	await miner.arrived
 	glide(miner, "heat", 0.7, 0.4)
-	# Oh, that is warm. He turns round and holds his seat into it.
+	# Oh, that is warm. He turns his back to it and dozes off.
 	miner.lids = 0.0
 	miner.stare = Vector2(5, 6)
 	sound("ooh", -2.0)
@@ -43,13 +43,13 @@ func _play() -> void:
 	miner.lids = 1.0
 	miner.says = "grin"
 	miner.stare = Vector2.INF
-	glide(miner, "bow", 0.30, 0.25)
-	glide(miner, "nod", -0.22, 0.25)
+	glide(miner, "bow", 0.04, 0.25)
+	glide(miner, "nod", 0.06, 0.25)
 	sound("hum", -2.0)
 	var sway: Tween = board.create_tween()
 	for i in 4:
 		sway.tween_property(miner, "spin", 0.055 if i % 2 == 0 else -0.045, 0.22).set_trans(Tween.TRANS_SINE)
-	_smoke = Fx.steam(front, Vector2(256, 1088), Vector2(6, 6), 9, 30.0, Color(0.45, 0.43, 0.42), 0.34, 0.5)
+	_smoke = Fx.steam(front, Vector2(262, 1062), Vector2(6, 6), 9, 30.0, Color(0.45, 0.43, 0.42), 0.34, 0.5)
 	_smoke.local_coords = true
 	_smoke.lifetime = 1.0
 	await wait(0.52)
@@ -61,10 +61,10 @@ func _play() -> void:
 	glide(miner, "burn", 0.75, 0.4)
 	for i in 2:
 		miner.lids = 0.75
-		glide(miner, "nod", -0.42, 0.07)
+		glide(miner, "nod", -0.12, 0.07)
 		sound("sniff", -1.0, 1.0 + i * 0.1)
 		await wait(0.12)
-		glide(miner, "nod", -0.28, 0.07)
+		glide(miner, "nod", 0.02, 0.07)
 		await wait(0.11)
 	Sound.music(false, 0.04)
 	miner.says = "oh"
@@ -159,12 +159,13 @@ func _splat() -> void:
 	miner.spin = -0.05
 	miner.freeze_legs()
 	miner.burn = 0.0
+	miner._pack.hide()
 	miner.facing = 1.0
 	miner.look = 1.0
 	miner.feel(Miner.Mood.SHOUT)
 	miner.still = true
 	miner.spread = 1.0
-	miner.straddle = 1.0
+	miner.straddle = 0.35
 	miner.lids = 0.0
 	miner.stare = Vector2(0, 1)
 	miner.cross = 4.6
@@ -213,10 +214,10 @@ func _splat() -> void:
 	board.knock(5.0)
 
 
-## Soot on the glass behind his boots, his seat and his fists.
+## Soot on the glass behind his boots and his fists.
 func _smear() -> Array[Line2D]:
 	_smears.clear()
-	for spec: Array in [[-215, -96, 70], [-90, -240, 90], [40, -250, 110], [215, -90, 66], [-330, -420, 44], [330, -470, 44]]:
+	for spec: Array in [[-215, -96, 70], [215, -90, 66], [-330, -420, 44], [330, -470, 44]]:
 		var line := Line2D.new()
 		line.width = spec[2]
 		line.texture = preload("res://art/shared/steam.png")
@@ -271,20 +272,25 @@ func _well_done() -> void:
 	glide(_guest, "jaw", -0.55, 0.16, 0.0, Tween.TRANS_BACK, Tween.EASE_OUT)
 	glide(_guest, "head_move", Vector2(0, -14), 0.2)
 	sound("clap_open", -6.0)
-	var boot := Ui.picture(preload("res://art/clown/boot.png"), Vector2(540, 300), 1.05)
-	boot.modulate = Color(1.35, 1.25, 1.15)
-	front.add_child(boot)
-	front.move_child(boot, _guest.get_index())
-	var trail := Fx.steam(boot, Vector2.ZERO, Vector2(10, 6), 14, 30.0, Color(0.45, 0.42, 0.40), 0.6, 0.5)
+	var pack := Sprite2D.new()
+	pack.texture = preload("res://art/shared/miner/pack.png")
+	pack.region_enabled = true
+	pack.region_rect = Rect2(8, 126, 98, 200)
+	pack.position = Vector2(540, 300)
+	pack.scale = Vector2.ONE * 0.72
+	pack.modulate = Color(1.35, 1.25, 1.15)
+	front.add_child(pack)
+	front.move_child(pack, _guest.get_index())
+	var trail := Fx.steam(pack, Vector2.ZERO, Vector2(10, 6), 14, 30.0, Color(0.45, 0.42, 0.40), 0.6, 0.5)
 	trail.lifetime = 0.9
 	sound("fall", -3.0)
-	glide(boot, "position", Vector2(588, 1430), 0.78, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
-	glide(boot, "rotation", TAU * 1.5, 0.78, 0.0, Tween.TRANS_LINEAR)
+	glide(pack, "position", Vector2(588, 1430), 0.78, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
+	glide(pack, "rotation", TAU * 1.5, 0.78, 0.0, Tween.TRANS_LINEAR)
 	look(1.35, Vector2(610, 1340), 0.6)
 	await wait(0.76)
 	_guest.jaw = 1.0
 	await wait(0.05)
-	boot.queue_free()
+	pack.queue_free()
 	sound("chomp", -1.0, 1.1)
 	board.knock(5.0)
 	_guest.gaze = Vector2.INF

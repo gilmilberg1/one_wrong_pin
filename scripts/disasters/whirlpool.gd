@@ -1,8 +1,8 @@
-class_name Flushed
+class_name Whirlpool
 extends Disaster
 ## Water first. The lava sets, the way down is blocked, and for a long moment
 ## nothing happens at all. Then the plug pops out like a cork, onto the crocodile,
-## and the whole room does what a bowl does when somebody pulls the handle. Both
+## and the whole room turns into one whirlpool. Both
 ## come up again in the lake outside, and neither wants to talk about it.
 
 const FLOOD := preload("res://shaders/flood.gdshader")
@@ -191,7 +191,7 @@ func _whirl() -> void:
 	board.pin("gate").pull(330.0, 0.26)
 	glide(self, "_pace", 15.0, 0.5)
 	glide(_water, "shader_parameter/whirl", 1.0, 0.6, 0.05)
-	sound("flush", 1.0)
+	sound("whirl", 1.0)
 	var long := 1.95
 	_rise(1130.0, 0.9, 0.2)
 	_rise(BOTTOM, 0.75, 1.25)

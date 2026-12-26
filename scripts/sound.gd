@@ -14,7 +14,7 @@ const LEVELS := {
 	"ring_touch": -13.0, "ring_arm": -7.0, "pin_out": -3.0, "gate": -3.0, "tap": -13.0, "strain": -5.0, "grip": -11.0,
 	"plip": -4.0, "blink": -9.0, "sniff": -4.0, "breath": -11.0, "hiss": -8.0, "water_pour": -6.0, "lava_pour": -3.0,
 	"stone_set": -7.0, "fuse": -13.0, "coins": -7.0, "photo": -7.0, "step": -15.0, "whoosh_near": -5.0, "whoosh_up": -9.0,
-	"flood": -5.0, "flush": -2.0, "music": -13.0, "squirt": -9.0, "bubble": -7.0, "creak": -6.0, "lamp_click": -9.0,
+	"flood": -5.0, "whirl": -2.0, "music": -13.0, "squirt": -9.0, "bubble": -7.0, "creak": -6.0, "lamp_click": -9.0,
 }
 ## The music plays one round, then the cave is quiet for a while.
 const REST := 26.0

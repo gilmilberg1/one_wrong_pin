@@ -37,7 +37,7 @@ var press := Vector2.ONE
 var nod := 0.0
 ## Extra lean of the body.
 var bow := 0.0
-## The seat of his trousers is on fire, 0 to about 1.4.
+## The pack on his back is on fire, 0 to about 1.4.
 var burn := 0.0:
 	set(value):
 		burn = value
@@ -50,8 +50,6 @@ var still := false
 var cross := 0.0
 ## On straight legs, 0 crouched as painted to 1 full height.
 var upright := 0.0
-## The trousers come down, 0 to 1. Only upright.
-var undress := 0.0
 ## A fist held up beside his head, 0 to 1, and what hangs on it.
 var fist := 0.0
 var ring := Sprite2D.new()
@@ -69,9 +67,6 @@ var _glow_boot := Sprite2D.new()
 ## Rows that the upright stance has more than the painted one, see tools/art/clown/stand.py.
 const TALLER := 84.0
 var _long := SkinnedSprite.new()
-var _bare := SkinnedSprite.new()
-## The trousers on their way down.
-var _cloth := Sprite2D.new()
 
 
 func _ready() -> void:
@@ -97,29 +92,16 @@ func _ready() -> void:
 	blank.fill(Color.WHITE)
 	_fire.texture = ImageTexture.create_from_image(blank)
 	_fire.material = ShaderMaterial.new()
-	_fire.material.shader = preload("res://shaders/seat_fire.gdshader")
+	_fire.material.shader = preload("res://shaders/pack_fire.gdshader")
 	_fire.scale = Vector2(170.0, 230.0) / _fire.texture.get_size()
-	# Behind his seat, which is painted on the left.
-	_fire.position = Vector2(74.0, 226.0) - feet
-	_fire.rotation = -0.30
+	_fire.position = Vector2(52.0, 150.0) - feet
+	_fire.rotation = -0.12
 	_figure.add_child(_fire)
 	_fire.hide()
-	for stance: Array in [[_long, preload("res://art/clown/long.png")], [_bare, preload("res://art/clown/shorts.png")]]:
-		stance[0].build(stance[1], 13, 24, feet + Vector2(0.0, TALLER), _long_weight)
-		_figure.add_child(stance[0])
-		_figure.move_child(stance[0], _legs.get_index() + 1)
-		stance[0].hide()
-	_cloth.texture = preload("res://art/clown/long.png")
-	_cloth.region_enabled = true
-	_cloth.region_rect = Rect2(70, 262, 190, 128)
-	_cloth.centered = false
-	var cloth_look := ShaderMaterial.new()
-	cloth_look.shader = ACTOR
-	_cloth.material = cloth_look
-	_materials.append(cloth_look)
-	_figure.add_child(_cloth)
-	_figure.move_child(_cloth, _bare.get_index() + 1)
-	_cloth.hide()
+	_long.build(preload("res://art/clown/long.png"), 13, 24, feet + Vector2(0.0, TALLER), _long_weight)
+	_figure.add_child(_long)
+	_figure.move_child(_long, _legs.get_index() + 1)
+	_long.hide()
 	ring.texture = preload("res://art/clown/ring.png")
 	ring.scale = Vector2(0.86, 0.86)
 	ring.rotation = PI * 0.5
@@ -236,17 +218,12 @@ func _face() -> void:
 func _stand(hip: Vector2) -> void:
 	var on := upright > 0.01 and not legless
 	_legs.visible = not on and not legless
-	_long.visible = on and undress <= 0.0
-	_bare.visible = on and undress > 0.0
-	_cloth.visible = on and undress > 0.0 and undress < 1.0
+	_long.visible = on
 	if not on:
 		return
 	var belt := hips - feet - Vector2(0.0, TALLER)
-	for legs: SkinnedSprite in [_long, _bare]:
-		legs.pose(0, boot_l - feet, 0.0)
-		legs.pose(1, boot_r - feet, 0.0)
-		legs.pose(2, belt, _body.rotation * 0.5, hip - belt)
-		legs.skin.set_shader_parameter("light", Vector3(0.62, 0.20, 0.04) * heat)
-		legs.skin.set_shader_parameter("soot", maxf(soot * (0.35 if legs == _bare else 1.0), boot_soot))
-	_cloth.scale = Vector2(1.0, lerpf(1.0, 0.42, undress))
-	_cloth.position = Vector2(70.0, 262.0) - feet - Vector2(0.0, TALLER) + Vector2(0.0, 82.0 * undress * undress)
+	_long.pose(0, boot_l - feet, 0.0)
+	_long.pose(1, boot_r - feet, 0.0)
+	_long.pose(2, belt, _body.rotation * 0.5, hip - belt)
+	_long.skin.set_shader_parameter("light", Vector3(0.62, 0.20, 0.04) * heat)
+	_long.skin.set_shader_parameter("soot", maxf(soot, boot_soot))

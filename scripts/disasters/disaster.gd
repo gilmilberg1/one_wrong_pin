@@ -111,8 +111,10 @@ func puff(at: Vector2, extents: Vector2, count: int, seconds: float, tint := Col
 	return p
 
 
-func drops(at: Vector2, extents: Vector2, count: int, speed := 1.0, where: Node = null) -> CPUParticles2D:
+func drops(at: Vector2, extents: Vector2, count: int, speed := 1.0, where: Node = null, size := 1.0) -> CPUParticles2D:
 	var p := Fx.spray(front if where == null else where, at, extents, count, speed)
+	p.scale_amount_min *= size
+	p.scale_amount_max *= size
 	p.local_coords = true
 	return p
 
