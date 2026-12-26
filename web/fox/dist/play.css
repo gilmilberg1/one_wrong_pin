@@ -1,0 +1,65 @@
+/* The 941-unit theatre and the move deck share one portrait viewport. */
+:root{color-scheme:dark;--cream:#fff2cf;--edge:#a3793c;--gold:#ffcf70;--muted:#c7d2de;--deep:#06101b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden],.defs{display:none!important}
+body{margin:0;min-height:100vh;min-height:100svh;background:#040c16;color:var(--cream);font:16px system-ui,sans-serif;text-align:center;isolation:isolate}
+body:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(#04112299,#030b17cc),url(cave.webp) center 40%/cover;filter:blur(16px);opacity:.76}
+main{width:min(100%,530px,61svh);margin:auto;position:relative;box-shadow:0 0 70px #02070d;background:radial-gradient(ellipse at 45% 65%,#15334d,#050f1c 70%);min-height:100svh;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);display:flex;flex-direction:column;justify-content:center;overflow:hidden;user-select:none;-webkit-user-select:none}
+button,a,textarea{font:inherit}
+button,a{color:inherit;touch-action:manipulation;cursor:pointer}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;background:none;font-weight:700;padding:0;transition:transform .16s,filter .18s}
+button:disabled{cursor:default}
+button:not(:disabled):active{transform:scale(.96)}
+button:focus-visible,a:focus-visible{outline:3px solid #7be4ff;outline-offset:3px}
+svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:2}
+header{display:flex;align-items:center;justify-content:space-between;padding:6px 4%;position:relative;z-index:2}
+.brand{font:bold clamp(18px,5.5vw,26px) Georgia,serif;letter-spacing:.065em;color:#ffe3a0;text-shadow:0 2px 0 #8c531c,0 3px 6px black}
+.round,.dark{color:#ffdd97;background:linear-gradient(#1c3348,#091421);border:1.5px solid var(--edge);box-shadow:inset 0 1px #fff2,0 3px 0 #040b12}
+.round{border-radius:50%;height:44px;width:44px}
+.stage{position:relative;flex:none;width:100%;margin:-4px auto 0;aspect-ratio:941/1080;background:url(cave.webp) center/cover}
+.stage:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#071524 0%,transparent 8%,transparent 90%,#091725 100%)}
+#room,#sceneToggle{display:block;width:100%;height:100%;position:absolute;inset:0}
+#sceneToggle{z-index:1}
+.ribbon{position:absolute;top:12.8%;left:50%;transform:translateX(-50%);text-shadow:0 2px 3px #000;color:#ffdf9c;font-weight:800;letter-spacing:.13em;font-size:clamp(12px,3.5vw,16px);white-space:nowrap;background:linear-gradient(90deg,transparent,#0b0d16df 18% 82%,transparent);padding:6px 26px}
+.ribbon:before,.ribbon:after{content:"";display:inline-block;background:#ffc765;width:6px;height:6px;transform:rotate(45deg);margin:0 10px 2px}
+#controls{position:relative;background:linear-gradient(#091725,#10283d 48%,#061220);padding:0 4.4%;margin-top:-2px}
+.story{padding:3px 0 13px;min-height:70px}
+h1,h2,p{margin:0}
+h1,h2{font:bold clamp(24px,6.9vw,32px)/1.16 Georgia,serif;color:var(--cream);text-shadow:0 2px 3px #000}
+p{margin-top:5px;line-height:1.3;color:var(--muted)}
+#strip{display:grid;grid-template-columns:repeat(4,1fr);gap:2.4%;margin:4px 0 15px}
+.card{position:relative;flex-direction:column;gap:0;isolation:isolate;height:clamp(85px,12.8svh,122px);background:radial-gradient(ellipse at 50% 45%,#334d60,#0b1b2d 83%);box-shadow:inset 0 0 0 3px #091622,0 4px 0 #040911,0 7px 15px #0004;border:1.5px solid #937349;border-radius:13px;padding:14px 3px 7px;color:#ffefd0;font:700 clamp(16px,4.3vw,20px) Georgia,serif;transition:transform .21s,border-color .2s,box-shadow .2s}
+.card canvas{width:85%;height:68%;object-fit:contain;filter:drop-shadow(0 3px 2px #000b)}
+.card b{position:absolute;left:5px;top:4px;font:800 13px system-ui;color:#ffe2a1;z-index:1}
+.card i{position:absolute;top:3px;right:6px;font:800 15px system-ui;color:var(--gold)}
+.card[aria-pressed=true],.card.active,.card.bad{transform:translateY(-5px);border:2px solid #ffcf69;box-shadow:inset 0 0 0 2px #402510,0 0 15px #ffb62954;background:radial-gradient(#754827,#2d1c12)}
+.card.active{border-color:#9aeaff;background:radial-gradient(#215578,#0b2135);box-shadow:0 0 15px #48ccff70}
+.card.bad{border-color:#ff825d}
+.actions{display:grid;grid-template-columns:38% 1fr;gap:10px}
+.gold,.dark{border-radius:14px;min-height:clamp(48px,6.5svh,60px);font-size:clamp(16px,4.2vw,19px)}
+.gold{color:#3f230b;background:linear-gradient(#ffedab,#ffd16b 48%,#f0a638);border:1.5px solid #ffdf89;box-shadow:inset 0 2px #fff7,0 4px 0 #895024,0 6px 12px #0007}
+.gold:disabled,.dark:disabled{filter:saturate(.32) brightness(.74)}
+#extra{display:flex;align-items:center;justify-content:space-evenly;min-height:22px}
+#extra button,a{font-size:15px;min-height:44px;color:var(--gold);text-decoration:underline;text-underline-offset:4px}
+dialog{border:1px solid var(--edge);border-radius:20px;max-width:min(92vw,390px);background:linear-gradient(130deg,#193449,#071524);color:var(--cream);padding:48px 22px 16px}
+dialog::backdrop{background:#020916c9;backdrop-filter:blur(4px)}
+dialog .round{position:absolute;right:8px;top:6px;border:0;background:none;box-shadow:none}
+dialog p{margin:14px 0}dialog .gold,dialog .dark{width:100%;margin-bottom:13px}
+#manual{width:100%;background:var(--deep);padding:10px;min-height:110px}#notice{margin:4px 0}
+@media(max-height:720px) and (orientation:portrait){.stage{width:min(100%,46svh)}.story{padding-bottom:7px}#strip{margin-bottom:12px}main{width:100%;max-width:440px}.card{height:83px}header{padding-block:3px}}
+@media(orientation:landscape) and (max-height:620px){main{width:100%;max-width:990px;display:grid;grid-template-columns:47% 53%;min-height:100svh;align-content:center;align-items:center}header{grid-column:1/3}.stage{width:min(100%,72svh)}#controls{background:none}.story{min-height:0}h1{font-size:23px}.card{font-size:16px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* Keep the full deck on screen even when the result links are shown. */
+@media (orientation:portrait), (min-height:621px) {
+  main{width:min(100%,530px,max(340px,calc((100svh - 224px - clamp(85px,12.8svh,122px) - clamp(48px,6.5svh,60px) - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * .871)))}
+  .stage{width:min(100%,max(240px,calc((100svh - 224px - clamp(85px,12.8svh,122px) - clamp(48px,6.5svh,60px) - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * .871)))}
+  #extra{min-height:44px}
+  .story{min-height:82px}
+}
+@media(max-height:720px) and (orientation:portrait){
+  .story{min-height:71px}
+  main{width:min(100%,390px)}
+  .stage{width:min(100%,max(240px,calc((100svh - 331px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * .871)))}
+}
+/* A recovery link is the only action on an invalid invitation. */
+#secondary[hidden]+#primary{grid-column:1/-1}

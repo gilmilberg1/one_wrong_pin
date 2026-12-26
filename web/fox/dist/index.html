@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#071422">
+<title>One Wrong Pin · Fox Rescue</title>
+<meta name="description" content="The miner escaped alone. Swap just two moves to bring the fox home.">
+<meta property="og:title" content="Can you save the fox? · One Wrong Pin">
+<meta property="og:description" content="Four moves. One swap. Play the rescue right here.">
+<link rel="preload" href="./props.webp" as="image">
+<link rel="preload" href="./cave.webp" as="image">
+<link rel="stylesheet" href="./play.css">
+<script type="module" src="./game.js"></script>
+</head>
+<body>
+<svg aria-hidden="true" class="defs" xmlns="http://www.w3.org/2000/svg">
+<symbol id="send" viewBox="0 0 24 24"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="M9 10.5l6-4M9 13.5l6 4"/></symbol>
+<symbol id="repeat" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 1.7 6M4 5v6h6"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4v16l14-8z"/></symbol>
+<symbol id="swap" viewBox="0 0 24 24"><path d="M3 7h16l-4-4m6 14H5l4 4"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+</svg>
+<main>
+<header>
+<button class="round" id="watch" aria-label="Pause replay" disabled><svg><use href="#pause"/></svg></button>
+<div class="brand">ONE WRONG PIN</div>
+<button class="round" id="invite" aria-label="Share challenge" disabled><svg><use href="#send"/></svg></button>
+</header>
+<section class="stage" aria-label="Rescue replay">
+<canvas id="room" width="941" height="1080" role="img" aria-label="The miner waits outside a gate. A fox in a basket hangs above the crocodile, fish and cage."></canvas>
+<button id="sceneToggle" aria-label="Pause replay" hidden></button>
+<div class="ribbon" id="ribbon">FOX RESCUE</div>
+</section>
+<section id="controls">
+<div class="story" role="status" aria-live="polite" aria-atomic="true">
+<h1 id="heading">Fox rescue</h1>
+<p id="hint">Preparing the cave…</p>
+</div>
+<div id="strip" role="group" aria-label="Move order"></div>
+<div class="actions">
+<button id="secondary" class="dark" disabled><svg><use href="#repeat"/></svg><span>Replay</span></button>
+<button id="primary" class="gold" disabled><svg><use href="#play"/></svg><span>Play swap</span></button>
+</div>
+<div id="extra"><button id="again" hidden>Try again</button><button id="other" hidden>Watch my swap</button></div>
+</section>
+</main>
+<dialog id="share" aria-labelledby="shareTitle">
+<button class="round" id="dismiss" aria-label="Close"><svg><use href="#close"/></svg></button>
+<h2 id="shareTitle">Send a challenge</h2>
+<p id="message"></p>
+<button id="native" class="gold"><svg><use href="#send"/></svg>Share</button>
+<button id="copy" class="dark">Copy message &amp; link</button>
+<textarea id="manual" readonly hidden aria-label="Message and link"></textarea>
+<a id="saveCard" download="one-wrong-pin.png" hidden>Save result card</a>
+<p id="notice" role="status"></p>
+</dialog>
+<noscript>Enable JavaScript to play Fox Rescue.</noscript>
+</body>
+</html>
