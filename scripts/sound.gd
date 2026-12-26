@@ -42,6 +42,7 @@ var _tune := AudioStreamPlayer.new()
 var _wanted := false
 var _rest := 0.0
 var _fade: Tween
+var _still := false
 
 
 func _ready() -> void:
@@ -64,8 +65,11 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	var still := get_tree().paused
-	for voice in _voices:
-		voice.stream_paused = still
+	if still != _still:
+		# What rings now waits for the end of the pause. Buttons are still heard.
+		_still = still
+		for voice in _voices:
+			voice.stream_paused = still
 	if _wanted and music_on and not hushed and not _tune.playing and not still:
 		_rest -= delta / maxf(Engine.time_scale, 0.01)
 		if _rest <= 0.0:
@@ -99,6 +103,7 @@ static func play(what: String, volume := 0.0, pitch := 1.0) -> void:
 	var voice := _me._voices[_me._next]
 	_me._next = (_me._next + 1) % VOICES
 	voice.stop()
+	voice.stream_paused = false
 	voice.stream = stream
 	voice.volume_db = LEVELS.get(what, 0.0) + volume - 3.0
 	voice.pitch_scale = pitch

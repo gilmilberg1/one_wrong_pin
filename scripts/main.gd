@@ -1110,6 +1110,9 @@ func _fit() -> void:
 
 ## Height of a notch or status bar in viewport units.
 func _safe_top(view: Vector2) -> float:
+	# A replay has no header, so the cave goes up to the edge.
+	if not _tape.is_empty():
+		return 0.0
 	if not OS.has_feature("mobile"):
 		return test_notch
 	var window := Vector2(DisplayServer.window_get_size())

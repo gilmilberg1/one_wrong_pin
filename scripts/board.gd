@@ -129,7 +129,6 @@ func pull(pin_id: String) -> bool:
 	busy = false
 	_slot_rise = SLOT_RISE
 	pace = 1.0
-	zoom = 1.0
 	moment.emit("over")
 	settled.emit()
 	if state.status == "won":

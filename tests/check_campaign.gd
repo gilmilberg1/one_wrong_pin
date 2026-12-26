@@ -453,9 +453,9 @@ func _random_fingers(id: int) -> void:
 		var before: Dictionary = main.board.state
 		await tap(pin)
 		var ok: bool = main.board.state == (before if moving else Rules.apply_pin(before, pin))
-		# The motion may end under the finger. Then the ring next to a spent one may answer.
-		if moving and not ok:
-			ok = pins.any(func(any_pin: String) -> bool: return main.board.state == Rules.apply_pin(before, any_pin))
+		# Where a spent ring was, the ring next to it may answer.
+		if (moving or pin in before.open) and not ok:
+			ok = Rules.pins(id).any(func(near: String) -> bool: return main.board.state == Rules.apply_pin(before, near))
 		check(ok, "Board %d and the rules disagree" % id)
 		await frames(rng.randi() % 60)
 	await settle()

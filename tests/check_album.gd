@@ -111,7 +111,7 @@ func _recipes() -> void:
 		check(not pulls.is_empty() and Album.is_playable(tape), "%s cannot be reached" % entry.id)
 		check(Hud.LOSS_TEXT.has(reason), "%s has no words" % reason)
 		for variant: String in ["quick", "encore"] if Show.has_encore(board) else ["quick"]:
-			check(Share.has_clip(Album.slug(entry.id, variant)), "%s has no %s clip" % [entry.id, variant])
+			check(Share.has_clip(Album.slug(entry.id, variant)) and FileAccess.file_exists(Share.STILLS % Album.slug(entry.id, variant)), "%s has no %s clip" % [entry.id, variant])
 		var wrong := tape.duplicate(true)
 		wrong.ending = "crocodile" if reason != "crocodile" else "hot_trench"
 		check(not Album.is_playable(wrong), "A recipe with a wrong ending plays")
@@ -254,8 +254,15 @@ func _cold_start() -> void:
 		await main.open_tape(main.trip.data.album[entry.id], "quick")
 		await settle()
 		check(main.board.state.reason == entry.id.get_slice(":", 1), "%s does not replay" % entry.id)
+		await frames(20)
+		check(is_equal_approx(main.board.zoom, 1.0) and main.board.pace == 1.0, "%s leaves the camera behind" % entry.id)
 	check(kept() == before, "Replays after a cold start changed the save")
 	check(Share.send("13_crocodile", "x") == "nothing", "This machine has no share sheet")
+	for entry: Dictionary in Album.ENTRIES.slice(0, 3):
+		await main.open_tape(main.trip.data.album[entry.id], "encore")
+		await settle()
+		await frames(30)
+		check(is_equal_approx(main.board.zoom, 1.0), "The long %s leaves the camera behind" % entry.id)
 	main._answer("leave")
 	await _open()
 	main.set_paused(false)
@@ -298,6 +305,9 @@ func _senses() -> void:
 ## The old presentation stands on the same start and gives the same result.
 func _compare() -> void:
 	var ends := []
+	# Every wait ends on a frame, so times mean nothing at 10 frames a second.
+	var coarse := root.get_process_delta_time() > 0.04
+	var known: Array = JSON.parse_string(FileAccess.get_file_as_string("res://docs/baseline/board-13.json")).traces
 	for original: bool in [false, true]:
 		Progress.set_option("original_show", original)
 		main.apply_options()
@@ -306,20 +316,24 @@ func _compare() -> void:
 			main.trip.practise(3)
 			main._travel()
 			await _open()
-			var count := 0
+			var count := 0.0
 			for pin: String in pulls:
 				main.board.pull(pin)
 				while main.board.busy:
 					await process_frame
-					count += 1
+					count += root.get_process_delta_time() / Engine.time_scale * 60.0
 			check(main.board.variant == ("original" if original else "quick") or main.board.state.status == "won", "The wrong show")
 			ends.append([var_to_str(main.board.state), count])
 			if original:
 				var other: Array = ends[ends.size() - 5]
 				check(other[0] == ends[-1][0], "The two versions end differently")
+				# And the old one is what 0.21.0 really did.
+				var trace: Dictionary = known.filter(func(t: Dictionary) -> bool: return t.pulls == pulls)[0]
+				var seconds: float = trace.steps.reduce(func(sum: float, step: Dictionary) -> float: return sum + step.seconds, 0.0)
+				check(trace.steps[-1].status == main.board.state.status and trace.steps[-1].reason == main.board.state.reason and (coarse or absf(seconds - count / 60.0) < 0.15), "%s is not the recorded baseline, %.2f and %.2f s" % [pulls, seconds, count / 60.0])
 				var added: float = (other[1] - count) / 60.0
 				print("  %s: %.2f s, before %.2f s, added %.2f s" % [pulls, other[1] / 60.0, count / 60.0, added])
-				check(added < 1.5, "%s adds %.2f s" % [pulls, added])
+				check(coarse or added < 1.5, "%s adds %.2f s" % [pulls, added])
 	Progress.set_option("original_show", false)
 	main.apply_options()
 
