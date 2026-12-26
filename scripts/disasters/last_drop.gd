@@ -27,45 +27,52 @@ func _play() -> void:
 	glide(rock, "shader_parameter/glow", 0.18, 1.2, 0.8)
 	board._heat(0.0, 1.1, 0.4, "funnel")
 	glide(board._haze, "modulate", Color.BLACK, 0.8, 0.3)
-	await wait(1.10)
+	board.cue([[0.72, func() -> void:
+		miner.feel(Miner.Mood.CALM)
+		miner.pace = 90.0
+		miner.walk_to(166.0)]])
+	await wait(1.06)
 	# He looks up at it. Is it stuck?
 	Sound.music(false, 0.10)
 	croc.mood = Crocodile.Mood.SMUG
 	croc.bored = 1.0
 	croc.lid = 0.2
 	croc.gaze = Vector2(-1, -6)
-	miner.feel(Miner.Mood.CALM)
 	miner.says = "oh"
 	miner.gape = 0.9
 	miner.lids = 0.0
-	miner.stare = Vector2(4, -8)
+	miner.stare = Vector2(4, -9)
 	glide(miner, "tall", 1.0, 0.16)
-	look(1.7, Vector2(270, 990), 0.34)
-	await wait(0.26)
-	# On tiptoe, with one fist, against the stone under the cork.
-	glide(miner, "press", Vector2(0.92, 1.24), 0.14, 0.0, Tween.TRANS_BACK, Tween.EASE_OUT)
+	look(1.75, Vector2(235, 1010), 0.34)
+	await wait(0.30)
+	# One jump, one knock against the ring that holds the whole thing up.
 	miner.strap = 1.0
-	await wait(0.16)
-	for i in 3:
-		glide(miner, "spin", 0.07, 0.04)
-		glide(miner, "spin", 0.0, 0.07, 0.05)
-		sound("tok", 0.0, 1.0 + 0.04 * i, 0.04)
-		board.cue([[0.04, func() -> void: puff(Vector2(196, 934), Vector2(8, 2), 2, 0.05, Color(0.62, 0.58, 0.54), 0.24, -0.3)]])
-		await wait(0.15)
-	glide(miner, "press", Vector2.ONE, 0.12)
-	glide(miner, "strap", 0.0, 0.12)
-	glide(miner, "nod", 0.16, 0.12)
-	await wait(0.24)
+	miner.hop(1, 124.0)
+	miner.lids = -1.0
+	await wait(0.38)
+	sound("tok")
+	var ring: Pin = board.pin("lava")
+	for shift: float in [-7.0, 5.0, 2.0]:
+		ring.carry(Vector2(0, shift))
+		await wait(0.035)
+	puff(Vector2(200, 922), Vector2(8, 2), 3, 0.05, Color(0.62, 0.58, 0.54), 0.26, -0.3)
 	# One drop has been waiting for this.
-	var drop := Ui.picture(preload("res://art/shared/miner/sweat.png"), Vector2(181, 950), 0.4)
+	var drop := Sprite2D.new()
+	drop.texture = preload("res://art/shared/miner/sweat.png")
+	drop.position = Vector2(196, 926)
+	drop.scale = Vector2.ONE * 0.4
 	drop.modulate = Color(0.75, 1.1, 1.3)
 	front.add_child(drop)
-	glide(drop, "scale", Vector2.ONE * 1.35, 0.20)
-	await wait(0.22)
-	glide(drop, "position:y", 1030.0, 0.13, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
-	await wait(0.13)
+	glide(drop, "scale", Vector2.ONE * 2.1, 0.40)
+	glide(miner, "strap", 0.0, 0.16, 0.12)
+	await wait(0.32)
+	miner.lids = 0.0
+	glide(miner, "nod", -0.14, 0.10)
+	await wait(0.16)
+	glide(drop, "position", Vector2(196, 1036), 0.14, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
+	await wait(0.14)
 	drop.queue_free()
-	drops(Vector2(181, 1032), Vector2(4, 2), 9, 0.42)
+	drops(Vector2(196, 1038), Vector2(4, 2), 11, 0.6)
 	sound("plip")
 	punchline()
 	miner.jolt(0.8)
@@ -86,5 +93,5 @@ func _play() -> void:
 	for i in 3:
 		board.cue([[i * 0.24, func() -> void: croc.jaw = 0.35], [i * 0.24 + 0.12, func() -> void: croc.jaw = 0.9]])
 	await wait(0.50)
-	look(1.0, Vector2(270, 990), 0.22)
+	look(1.0, Vector2(235, 1010), 0.22)
 	await wait(0.12)

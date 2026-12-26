@@ -97,9 +97,7 @@ func _lose(long: String) -> void:
 			scene = {"Flushed": Flushed, "ToothyBridge": ToothyBridge, "HotSeat": HotSeat}[long].new()
 		_:
 			scene = {"Flushed": LastDrop, "ToothyBridge": BorrowedHelmet, "HotSeat": BlownOut}[long].new()
-	scene.name = "Disaster"
-	add_child(scene)
-	await scene.run(self)
+	await stage(scene)
 
 
 ## Lava pours down, the crocodile bolts into its side channel, the trench fills.

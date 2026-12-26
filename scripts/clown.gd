@@ -58,7 +58,7 @@ var legless := false:
 ## His hair, once the helmet is gone. It stands on end.
 var _hair: Sprite2D
 var _fire: Sprite2D
-var _glow_boot: Sprite2D
+var _glow_boot := Sprite2D.new()
 
 
 func _ready() -> void:
@@ -75,7 +75,6 @@ func _ready() -> void:
 	_head.add_child(_hair)
 	_head.move_child(_hair, 0)
 	_hair.hide()
-	_glow_boot = Sprite2D.new()
 	_glow_boot.texture = preload("res://art/shared/glow_soft.png")
 	_glow_boot.material = Fx._add()
 	_figure.add_child(_glow_boot)

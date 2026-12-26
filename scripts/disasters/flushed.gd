@@ -217,7 +217,7 @@ func _whirl() -> void:
 ## One of the two on his way round the funnel and down.
 func _carry_round(who: Node2D, start: float, seconds: float, size: float, lift: float) -> void:
 	var from := who.position
-	var turn := board.create_tween()
+	var turn: Tween = board.create_tween()
 	turn.tween_method(func(t: float) -> void:
 		var a := start + TAU * 3.4 * (t * 0.55 + t * t * 0.45)
 		var wide := lerpf(250.0, 12.0, smoothstep(0.1, 0.95, t))
@@ -289,7 +289,7 @@ func _spit(from: Vector2, seconds: float) -> void:
 	front.add_child(jet)
 	var arc := func(t: float) -> Vector2: return from + Vector2(-330.0 * t, -190.0 * t + 640.0 * t * t)
 	var land := 0.72
-	var tween := board.create_tween()
+	var tween: Tween = board.create_tween()
 	tween.tween_method(func(t: float) -> void:
 		var points := PackedVector2Array()
 		var tail := maxf(0.0, (t - seconds) / 0.42) * land

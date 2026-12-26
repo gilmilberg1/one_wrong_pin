@@ -64,12 +64,12 @@ func _press(x: float, strength: float) -> void:
 		_dip_speed[i] += strength * exp(-far * far)
 
 
-func _play(previous: Dictionary, next: Dictionary, pin_id: String) -> void:
+func _play(_previous: Dictionary, next: Dictionary, pin_id: String) -> void:
 	match pin_id:
 		"rocks":
 			await _drop_the_boulders()
 		"bridge":
-			await _lose_the_bridge("rocks" in previous.open)
+			await stage(LastStep.new())
 		"gate" when next.status == "won":
 			await _cross()
 		"gate":
@@ -160,42 +160,6 @@ func _cross() -> void:
 		if _miner.position.x > 262.0:
 			_press(_miner.position.x, 70.0)
 	await _find_treasure()
-
-
-## Without the pin nothing holds the planks.
-func _lose_the_bridge(empty: bool) -> void:
-	pin("bridge").pull(560.0, 0.32)
-	_miner.feel(Miner.Mood.ALARM)
-	_miner.jolt(0.8)
-	await wait(0.26)
-	_planks_gone = true
-	for i in _planks.size():
-		var plank := _planks[i]
-		var late := 0.028 * absf(i - 5.0) + 0.03 * (i % 3)
-		_throw(plank, plank.position + Vector2((i - 5.0) * -7.0, WATER_Y - 1040.0), 0.62, 5.0, (1.0 if i % 2 else -1.0) * (0.8 + 0.23 * (i % 4)), late)
-		glide(plank, "modulate", Color(0.25, 0.30, 0.40), 0.5, late + 0.15)
-		cue([[late + 0.62, plank.hide]])
-	cue([[0.62, func() -> void: _splash(Vector2(464, WATER_Y - 6.0), 0.8)]])
-	if not empty:
-		# He notices last.
-		_giant.feel(Giant.Mood.STARTLED)
-		await wait(0.42)
-		_giant.lunge = Vector2(0, 14)
-		await wait(0.16)
-		glide(_giant, "shadow", 0.7, 0.45, 0.1)
-		create_tween().tween_property(_giant, "position:y", WATER_Y + 560.0, 0.62).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		await wait(0.52)
-		_splash(Vector2(464, WATER_Y - 6.0), 2.0)
-		knock(9.0)
-		await wait(0.5)
-		_giant.hide()
-	else:
-		await wait(0.95)
-		_giant.feel(Giant.Mood.SMUG)
-		_giant.duck = 0.1
-	_miner.feel(Miner.Mood.SAD)
-	_miner.jolt(0.8)
-	await wait(0.75)
 
 
 ## An early walk ends in front of a very large, very annoyed face.

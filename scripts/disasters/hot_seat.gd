@@ -46,7 +46,7 @@ func _play() -> void:
 	glide(miner, "bow", 0.30, 0.25)
 	glide(miner, "nod", -0.22, 0.25)
 	sound("hum", -2.0)
-	var sway := board.create_tween()
+	var sway: Tween = board.create_tween()
 	for i in 4:
 		sway.tween_property(miner, "spin", 0.055 if i % 2 == 0 else -0.045, 0.22).set_trans(Tween.TRANS_SINE)
 	_smoke = Fx.steam(front, Vector2(256, 1088), Vector2(6, 6), 9, 30.0, Color(0.45, 0.43, 0.42), 0.34, 0.5)
@@ -108,7 +108,7 @@ func _rocket() -> void:
 		_smoke.emitting = false
 	_smoke = Fx.steam(front, miner.position, Vector2(8, 8), 34, 30.0, Color(0.34, 0.31, 0.30), 0.60, 0.25)
 	_smoke.lifetime = 0.8
-	var ride := board.create_tween().set_loops()
+	var ride: Tween = board.create_tween().set_loops()
 	ride.tween_callback(func() -> void:
 		if is_instance_valid(_smoke):
 			_smoke.position = miner.position + Vector2(0, -70)).set_delay(0.016)
@@ -148,7 +148,7 @@ func _splat() -> void:
 	miner.sprint = 5.0
 	sound("whoosh_near", 0.0)
 	var from := miner.position
-	var fly := board.create_tween()
+	var fly: Tween = board.create_tween()
 	fly.tween_method(func(t: float) -> void:
 		miner.position = from.lerp(Vector2(470, 1190), t)
 		miner.scale = Vector2.ONE * lerpf(miner.size, 2.05, t * t), 0.0, 1.0, 0.30)

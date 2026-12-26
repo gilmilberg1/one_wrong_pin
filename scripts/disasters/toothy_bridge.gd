@@ -108,7 +108,7 @@ func _whistle() -> void:
 
 func _squash_snout(deep: float) -> void:
 	var rest := -84.0
-	var tween := board.create_tween()
+	var tween: Tween = board.create_tween()
 	tween.tween_property(croc, "head_move:y", rest + deep, 0.07).set_trans(Tween.TRANS_SINE)
 	tween.tween_property(croc, "head_move:y", rest, 0.30).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 
@@ -285,6 +285,6 @@ func _drip() -> void:
 	p.scale_amount_min *= 1.6
 	p.scale_amount_max *= 1.6
 	p.emitting = true
-	var tween := board.create_tween()
+	var tween: Tween = board.create_tween()
 	tween.tween_interval(3.0)
 	tween.tween_callback(p.queue_free)

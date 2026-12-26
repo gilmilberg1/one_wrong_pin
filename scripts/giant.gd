@@ -36,6 +36,9 @@ var hurry := 0.0
 ## Darkness of the place he stands in, 0 to 1. His eyes keep shining.
 var shadow := 0.0
 
+## Eyes that overrule the mood while this is set.
+var stare := Vector2.INF
+
 var _now := {}
 var _time := 0.0
 var _blink := 0.0
@@ -137,7 +140,7 @@ func _apply() -> void:
 	var gaze: Vector2 = _now.gaze + Vector2(sin(_time * 0.6) * 1.2, 0.0)
 	for eye: CartoonEye in [_eye_l, _eye_r]:
 		var small := eye == _eye_r
-		eye.put("pupil", gaze * (0.45 if small else 1.0))
+		eye.put("pupil", (gaze if stare == Vector2.INF else stare) * (0.45 if small else 1.0))
 		eye.put("lid", clampf(maxf(_now.lid, _blink), 0.0, 1.0))
 		eye.put("lid_slope", 0.16 * (1.0 - float(_now.wide)))
 		eye.put("lid_color", Color(LID * tint, 1.0))

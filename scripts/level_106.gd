@@ -158,7 +158,7 @@ func _load_the_cart(lost: bool) -> void:
 	await wait(0.10)
 	await _roll_down()
 	if lost:
-		await _run_away()
+		await stage(SpareWheel.new())
 	else:
 		await _run_into_the_catch()
 
@@ -177,8 +177,8 @@ func _roll_down() -> void:
 		sparks.position = _cart.position
 		for wheel in _wheels:
 			wheel.rotation = at / WHEEL, 0.0, 1.0, 0.92).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	for moment: float in [0.5, 0.64, 0.76, 0.86]:
-		cue([[moment, func() -> void: knock(2.6)]])
+	for at: float in [0.5, 0.64, 0.76, 0.86]:
+		cue([[at, func() -> void: knock(2.6)]])
 	await wait(0.92)
 	# From here the cart belongs to the seesaw.
 	_cart.reparent(_beam)
@@ -218,43 +218,6 @@ func _on_beam(p: Vector2) -> Vector2:
 func _spin(distance: float, seconds: float) -> void:
 	for wheel in _wheels:
 		glide(wheel, "rotation", wheel.rotation + distance / WHEEL, seconds, 0.0, Tween.TRANS_LINEAR)
-
-
-## Nothing at the end of the seesaw. It dips, and the cart slides off.
-func _run_away() -> void:
-	create_tween().tween_property(_cart, "rotation", 0.0, 0.10)
-	create_tween().tween_property(_cart, "position", Vector2(236.0, DECK), 0.20)
-	_spin(110.0, 0.2)
-	_tilt_target = 0.62
-	_stiff = 70.0
-	await wait(0.20)
-	create_tween().tween_property(_cart, "position:x", 322.0, 0.26).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	_spin(90.0, 0.26)
-	_miner.feel(Miner.Mood.SHOUT)
-	await wait(0.26)
-	_cart.reparent(_inside)
-	var from := _cart.position
-	_throw(_cart, Vector2(minf(from.x + 26.0, 742.0), WATER_Y + 120.0), 0.36, 6.0, 0.9)
-	_tilt_target = LOW
-	_stiff = 60.0
-	_damp = 4.5
-	# Some of the ore jumps out on the way down.
-	var loose := _load.get_children()
-	for i in mini(loose.size(), 5):
-		var stone: Node2D = loose[loose.size() - 1 - i]
-		stone.reparent(_inside)
-		_throw(stone, Vector2(690.0 + i * 18.0, WATER_Y + 60.0), 0.40 + 0.05 * i, 40.0 + 14.0 * i, 3.0)
-		cue([[0.42 + 0.05 * i, stone.hide]])
-	await wait(0.30)
-	_splash(Vector2(700, WATER_Y), 1.9)
-	knock(8.0)
-	await wait(0.10)
-	_cart.hide()
-	await wait(0.55)
-	_miner.feel(Miner.Mood.SAD)
-	_miner.jolt(0.8)
-	pin("brake").beckon()
-	await wait(0.75)
 
 
 func _cross() -> void:

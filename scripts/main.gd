@@ -56,6 +56,9 @@ var _answers := {}
 ## True while the saved pulls of a room are played again behind the shade.
 var _catching_up := false
 var _idle := 0.0
+## The speed of time that the board asked for last, and whether it is rushed now.
+var _pace := 1.0
+var _running := false
 ## What the finger did last, for sound and touch.
 var _feel := ""
 
@@ -364,8 +367,14 @@ func _process(delta: float) -> void:
 	if _catching_up or board != null and board.skipped and board.busy and not get_tree().paused:
 		# As fast as the longest frame that the springs of a board are tested with.
 		Engine.time_scale = clampf(0.16 * Engine.time_scale / maxf(delta, 0.001), 1.0, 14.0)
+		_running = true
 	else:
-		Engine.time_scale = board.pace if board != null and _bonus == null else 1.0
+		var pace := board.pace if board != null and _bonus == null else 1.0
+		# Only when it changes, so that a test may set a speed of its own.
+		if _running or pace != _pace:
+			Engine.time_scale = pace
+		_running = false
+		_pace = pace
 	if not get_tree().paused:
 		_touch.tick(delta)
 		_tutor(delta)
@@ -509,7 +518,10 @@ func set_paused(on: bool) -> void:
 
 func _load_board() -> void:
 	Sound.stop()
-	Engine.time_scale = 1.0
+	if _pace != 1.0 or _running:
+		Engine.time_scale = 1.0
+		_pace = 1.0
+		_running = false
 	if board != null:
 		_stage.remove_child(board)
 		board.free()

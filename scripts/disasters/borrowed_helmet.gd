@@ -49,7 +49,7 @@ func _play() -> void:
 	sound("chomp")
 	await wait(0.04)
 	hit(80, 11.0)
-	shout("SNAP!", Vector2(470, 990), 0.95, -0.09, 0.22)
+	shout("SNAP!", Vector2(350, 975), 0.95, -0.09, 0.22)
 	miner.hide()
 	board._miner_shadow.hide()
 	puff(Vector2(205, 1130), Vector2(26, 3), 9, 0.08, Color(0.62, 0.56, 0.50), 0.7)
@@ -93,9 +93,19 @@ func _blink(lid: float) -> void:
 
 
 func _make_eyes() -> void:
-	_dark = Ui.picture(preload("res://art/shared/glow_soft.png"), Vector2(10, -34))
-	_dark.scale = Vector2(0.66, 0.34)
-	_dark.modulate = Color(0.03, 0.0, 0.0, 1.0)
+	_dark = Sprite2D.new()
+	var fade := GradientTexture2D.new()
+	fade.gradient = Gradient.new()
+	fade.gradient.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+	fade.gradient.colors = PackedColorArray([Color(0.05, 0.01, 0.01, 0.96), Color(0.05, 0.01, 0.01, 0.9), Color(0.05, 0.01, 0.01, 0.0)])
+	fade.fill = GradientTexture2D.FILL_RADIAL
+	fade.fill_from = Vector2(0.5, 0.5)
+	fade.fill_to = Vector2(1.0, 0.5)
+	fade.width = 64
+	fade.height = 64
+	_dark.texture = fade
+	_dark.position = Vector2(6, -34)
+	_dark.scale = Vector2(2.3, 1.25)
 	croc.mouth.add_child(_dark)
 	for x: float in [-16.0, 15.0]:
 		var eye := CartoonEye.new()

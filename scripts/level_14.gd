@@ -65,7 +65,13 @@ func _play(previous: Dictionary, next: Dictionary, pin_id: String) -> void:
 		"gate" when "stop" in previous.open:
 			await _locked_out()
 		_:
-			await _caught(pin_id)
+			if pin_id == "gate":
+				_lift_gate()
+			elif pin_id == "key":
+				pin("key").pull(560.0, 0.30)
+				_throw(_key, KEY_RAMP, 0.34, 0.0, 0.62, 0.16)
+				glide(_key, "position", KEY_EDGE + Vector2(22, -14), 0.5, 0.5, Tween.TRANS_QUAD, Tween.EASE_OUT)
+			await stage(CoatRack.new())
 
 
 func _push(to: float, seconds: float, delay := 0.0, curve := Tween.TRANS_QUAD, easing := Tween.EASE_IN) -> void:
@@ -206,41 +212,3 @@ func _locked_out() -> void:
 	_miner.feel(Miner.Mood.SAD)
 	pin("key").beckon()
 	await wait(1.0)
-
-
-## Nothing in the gap: the press takes its tooth and picks him up by the pack.
-func _caught(pin_id: String) -> void:
-	if pin_id == "gate":
-		_lift_gate()
-	elif pin_id == "key":
-		pin("key").pull(560.0, 0.30)
-		_throw(_key, KEY_RAMP, 0.34, 0.0, 0.62, 0.16)
-		glide(_key, "position", KEY_EDGE + Vector2(22, -14), 0.5, 0.5, Tween.TRANS_QUAD, Tween.EASE_OUT)
-	_miner.feel(Miner.Mood.ALARM)
-	_miner.look_back(true)
-	_shudder = 2.0
-	_push(TOOTH, 0.16, 0.12)
-	cue([[0.28, func() -> void: knock(3.0); _shudder = 2.0; Fx.sparks(_front, Vector2(150, 960), Vector2(12, 12), 6, 0.06, 0.5)]])
-	_push(REACH, 0.42, 0.52, Tween.TRANS_CUBIC, Tween.EASE_IN)
-	await wait(0.62)
-	_miner.feel(Miner.Mood.SHOUT)
-	_miner.look_back(false)
-	# He jumps, and that is how the spike gets the pack and not the miner.
-	create_tween().tween_property(_miner, "position:y", ledge_y - 66.0, 0.30).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	await wait(0.32)
-	knock(8.0)
-	_shudder = 4.0
-	Fx.dust(_front, _miner.position + Vector2(-40, -40), 7, 0.4)
-	_miner.wear_helmet(false)
-	_toss_helmet(_miner.position + Vector2(4, -120), 612.0, 40.0)
-	var hook := _miner.position - Vector2(_travel, 0.0)
-	_push(REACH - 92.0, 1.0, 0.30, Tween.TRANS_SINE, Tween.EASE_IN_OUT)
-	# He hangs from the pack and swings below it.
-	create_tween().tween_method(func(t: float) -> void:
-		var swing := 0.42 * exp(-t * 1.1) * sin(t * 6.4) + 0.10
-		var pack := hook + Vector2(_travel - 34.0, -58.0)
-		_miner.rotation = -swing
-		_miner.position = pack + Vector2(34.0, 58.0).rotated(-swing), 0.0, 6.0, 6.0)
-	await wait(0.6)
-	_miner.feel(Miner.Mood.SAD)
-	await wait(1.1)

@@ -239,6 +239,13 @@ func _play(_previous: Dictionary, _next: Dictionary, _pin_id: String) -> void:
 	await wait(0.2)
 
 
+## Give the board to a scene of its own.
+func stage(scene: Disaster) -> void:
+	scene.name = "Disaster"
+	add_child(scene)
+	await scene.run(self)
+
+
 ## Wait on the board's own time. It stops with a pause and ends with the board,
 ## so a restart can never be followed by something from the previous try.
 func wait(seconds: float) -> void:

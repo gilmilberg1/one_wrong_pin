@@ -12,7 +12,7 @@
 [ext_resource type="Texture2D" path="res://art/level_15/boulder_3.png" id="10"]
 [ext_resource type="Texture2D" path="res://art/level_15/beams.png" id="11"]
 [ext_resource type="Texture2D" path="res://art/shared/chest.png" id="12"]
-[ext_resource type="Script" path="res://scripts/miner.gd" id="13"]
+[ext_resource type="Script" path="res://scripts/clown.gd" id="13"]
 
 [sub_resource type="ShaderMaterial" id="smooth"]
 shader = ExtResource("2")

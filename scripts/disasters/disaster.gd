@@ -125,7 +125,7 @@ func shout(words: String, at: Vector2, size := 1.0, turn := -0.10, seconds := 0.
 	(front if on == null else on).add_child(word)
 	word.z_index = 20
 	word.scale = Vector2.ZERO
-	var tween := board.create_tween()
+	var tween: Tween = board.create_tween()
 	tween.tween_property(word, "scale", Vector2.ONE * 1.12, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tween.tween_property(word, "scale", Vector2.ONE, 0.08)
 	tween.tween_interval(seconds)
