@@ -59,7 +59,7 @@ func _ready() -> void:
 
 func warm_up() -> void:
 	super()
-	for scene: Disaster in [Flushed.new(), HotSeat.new(), BorrowedHelmet.new(), BlownOut.new()]:
+	for scene: Disaster in [Flushed.new(), HotSeat.new(), Collapse.new(), BlownOut.new()]:
 		add_child(scene)
 		scene.rehearse(self)
 	for fluid: BakedFluid in [_lava_drop, _water_drop, _water_plug]:
@@ -270,7 +270,7 @@ func _lose(long: String) -> void:
 		"encore":
 			scene = {"Flushed": Flushed, "ToothyBridge": ToothyBridge, "HotSeat": HotSeat}[long].new()
 		_:
-			scene = {"Flushed": LastDrop, "ToothyBridge": BorrowedHelmet, "HotSeat": BlownOut}[long].new()
+			scene = {"Flushed": LastDrop, "ToothyBridge": Collapse, "HotSeat": BlownOut}[long].new()
 	await stage(scene)
 
 

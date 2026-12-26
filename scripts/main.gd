@@ -677,7 +677,7 @@ func _show_outcome(settled: bool) -> void:
 	if here.status == "lost":
 		if not settled and not board.skipped:
 			Sound.play("lose", -7.0)
-		_hud.show_loss(board.state.reason, receipt, trip, _fox_waits())
+		_hud.show_loss(board.state.reason, receipt, trip, _fox_waits(), board.variant)
 		if Album.has_room(board.level):
 			_hud.show_album(trip.data.album.size(), not settled and receipt.has("disaster"))
 		return

@@ -15,7 +15,7 @@ const VERSION := 1
 const RULES := 1
 ## In the order of the pages. The riddle says what is waiting, never which ring.
 const ENTRIES := [
-	{"id": "13:crocodile", "title": "THE NEW HAT", "riddle": "HE LIKES YOUR HELMET"},
+	{"id": "13:crocodile", "title": "BLESS YOU", "riddle": "SOMEBODY HAS A COLD"},
 	{"id": "13:solid_plug_above_crocodile", "title": "THE LAST DROP", "riddle": "SOMETHING IS STUCK"},
 	{"id": "13:hot_trench", "title": "BLOWN OUT", "riddle": "BLOW HARDER"},
 	{"id": "15:bridge_collapsed", "title": "MIND THE STEP", "riddle": "HE NOTICES LAST"},

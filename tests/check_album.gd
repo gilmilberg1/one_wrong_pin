@@ -182,10 +182,26 @@ func _skip() -> void:
 	await frames(3)
 	check(is_equal_approx(Engine.time_scale, 1.0), "Time stays fast after a skip")
 	check(main.trip.data.album.has("13:hot_trench"), "A skipped defeat is not kept")
+	# The great collapse can be cut short anywhere.
+	for when: int in [10, 150, 320, 420, 520, 700]:
+		await again()
+		Show.forget()
+		main.board.pull("gate")
+		await frames(maxi(int(when / 60.0 / root.get_process_delta_time()), 2))
+		check(main.board.busy and main.board.skip(), "The collapse cannot be skipped after %d frames" % when)
+		count = 0
+		while main.board.busy:
+			await process_frame
+			count += 1
+		print("  skipped after %.1f s, %d frames" % [when / 60.0, count])
+		check(count < 130, "Skipping the collapse takes %d frames" % count)
+		await frames(3)
+		check(main.board._miner.undress == 1.0 and main.board._miner.ring.visible and is_equal_approx(main.board.zoom, 1.0), "The collapse did not end after a skip")
+	Show.forget()
 
 
 func _restart_in_the_middle() -> void:
-	for wait: int in [5, 30, 70, 120, 170]:
+	for wait: int in [5, 30, 70, 120, 170, 260, 330, 400, 470, 560, 640, 760]:
 		await again()
 		main.board.pull("gate")
 		await frames(wait)
@@ -275,7 +291,7 @@ func _senses() -> void:
 	Sound.log.clear()
 	Sound.pulses.clear()
 	await play(["gate"])
-	check("chomp" in Sound.log and "pin_out" in Sound.log, "The defeat is silent")
+	check("sneeze" in Sound.log and "pin_out" in Sound.log, "The defeat is silent")
 	check(Sound.pulses.size() == 1, "%d pulses for one outcome" % Sound.pulses.size())
 	# Behind the shade nothing may be heard: the settled loss is opened again.
 	Sound.log.clear()
@@ -333,7 +349,8 @@ func _compare() -> void:
 				check(trace.steps[-1].status == main.board.state.status and trace.steps[-1].reason == main.board.state.reason and (coarse or absf(seconds - count / 60.0) < 0.15), "%s is not the recorded baseline, %.2f and %.2f s" % [pulls, seconds, count / 60.0])
 				var added: float = (other[1] - count) / 60.0
 				print("  %s: %.2f s, before %.2f s, added %.2f s" % [pulls, other[1] / 60.0, count / 60.0, added])
-				check(coarse or added < 1.5, "%s adds %.2f s" % [pulls, added])
+				# The gate has the great scene that the owner asked for, the others stay short.
+				check(coarse or added < (12.0 if pulls == ["gate"] else 1.5), "%s adds %.2f s" % [pulls, added])
 	Progress.set_option("original_show", false)
 	main.apply_options()
 

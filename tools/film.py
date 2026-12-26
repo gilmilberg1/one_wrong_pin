@@ -12,7 +12,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FPS = 30
 # slug, title, board, pulls, reason, picture at this share of the clip, middle and width of the page picture
 FILMS = [
-    ("13_crocodile", "THE NEW HAT", 13, "gate", "crocodile", 0.80, (560, 1010), 760),
+    ("13_crocodile", "BLESS YOU", 13, "gate", "crocodile", 0.86, (470, 755), 941),
     ("13_solid_plug_above_crocodile", "THE LAST DROP", 13, "water", "solid_plug_above_crocodile", 0.76, (300, 960), 760),
     ("13_hot_trench", "BLOWN OUT", 13, "lava,gate", "hot_trench", 0.46, (330, 930), 800),
     ("15_bridge_collapsed", "MIND THE STEP", 15, "bridge", "bridge_collapsed", 0.84, (520, 1240), 800),
@@ -39,6 +39,7 @@ def caption(title, path):
 
 def film(job):
     slug, title, board, pulls, reason, share, middle, wide, variant = job
+    title = {"13_crocodile_long": "THE NEW HAT"}.get(slug + ("_long" if variant == "encore" else ""), title)
     name = slug + ("_long" if variant == "encore" else "")
     with tempfile.TemporaryDirectory() as folder:
         movie, plate = folder + "/raw.avi", folder + "/caption.png"

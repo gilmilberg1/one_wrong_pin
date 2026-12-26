@@ -48,6 +48,13 @@ var burn := 0.0:
 var still := false
 ## Eyes that look in two directions.
 var cross := 0.0
+## On straight legs, 0 crouched as painted to 1 full height.
+var upright := 0.0
+## The trousers come down, 0 to 1. Only upright.
+var undress := 0.0
+## A fist held up beside his head, 0 to 1, and what hangs on it.
+var fist := 0.0
+var ring := Sprite2D.new()
 ## Only seen from the belt up.
 var legless := false:
 	set(value):
@@ -59,6 +66,12 @@ var legless := false:
 var _hair: Sprite2D
 var _fire: Sprite2D
 var _glow_boot := Sprite2D.new()
+## Rows that the upright stance has more than the painted one, see tools/art/clown/stand.py.
+const TALLER := 84.0
+var _long := SkinnedSprite.new()
+var _bare := SkinnedSprite.new()
+## The trousers on their way down.
+var _cloth := Sprite2D.new()
 
 
 func _ready() -> void:
@@ -91,6 +104,35 @@ func _ready() -> void:
 	_fire.rotation = -0.30
 	_figure.add_child(_fire)
 	_fire.hide()
+	for stance: Array in [[_long, preload("res://art/clown/long.png")], [_bare, preload("res://art/clown/shorts.png")]]:
+		stance[0].build(stance[1], 13, 24, feet + Vector2(0.0, TALLER), _long_weight)
+		_figure.add_child(stance[0])
+		_figure.move_child(stance[0], _legs.get_index() + 1)
+		stance[0].hide()
+	_cloth.texture = preload("res://art/clown/long.png")
+	_cloth.region_enabled = true
+	_cloth.region_rect = Rect2(70, 262, 190, 128)
+	_cloth.centered = false
+	var cloth_look := ShaderMaterial.new()
+	cloth_look.shader = ACTOR
+	_cloth.material = cloth_look
+	_materials.append(cloth_look)
+	_figure.add_child(_cloth)
+	_figure.move_child(_cloth, _bare.get_index() + 1)
+	_cloth.hide()
+	ring.texture = preload("res://art/clown/ring.png")
+	ring.scale = Vector2(0.86, 0.86)
+	ring.rotation = PI * 0.5
+	ring.hide()
+	_raised_fore.add_child(ring)
+	_raised_fore.move_child(ring, 0)
+	ring.position = Vector2(188.0, 226.0) - elbow_l
+
+
+func _long_weight(p: Vector2) -> Color:
+	var low := smoothstep(286.0, 396.0, p.y)
+	var side := smoothstep(152.0, 168.0, p.x)
+	return Color(low * (1.0 - side), low * side, 1.0 - low, 0.0)
 
 
 ## Stop the legs at once, in the middle of a step.
@@ -121,7 +163,7 @@ func _step_walk(delta: float) -> void:
 
 func _apply() -> void:
 	super()
-	var up := tall * 34.0
+	var up := tall * 34.0 + upright * TALLER
 	_body.position.y -= up
 	_pack.position.y -= up
 	_body.rotation += bow
@@ -133,7 +175,13 @@ func _apply() -> void:
 		_legs.pose(1, boot_r - feet, -straddle * 0.7, Vector2(46.0, -14.0) * straddle)
 	if lift > 0.0:
 		_legs.pose(1, boot_r - feet, -0.55 * lift, Vector2(20.0, -58.0) * lift)
+	_stand(hip)
 	_head.rotation += nod
+	if fist > 0.0:
+		_arm_r.visible = false
+		_raised_r.visible = true
+		_raised_r.rotation = lerpf(0.0, -1.42, fist)
+		_raised_fore.rotation = lerpf(-0.5, -2.70, fist)
 	if strap > 0.0:
 		_raised_r.visible = strap > 0.35
 		_arm_r.visible = not _raised_r.visible
@@ -182,3 +230,23 @@ func _face() -> void:
 			eye.put("pupil", (stare + Vector2(-cross if small else cross, 0.0)) * (0.62 if small else 1.0))
 		if lids >= 0.0:
 			eye.put("lid", clampf(maxf(lids, _blink), 0.0, 1.0))
+
+
+## The straight legs: boots stay where they are, the rest goes up with the belt.
+func _stand(hip: Vector2) -> void:
+	var on := upright > 0.01 and not legless
+	_legs.visible = not on and not legless
+	_long.visible = on and undress <= 0.0
+	_bare.visible = on and undress > 0.0
+	_cloth.visible = on and undress > 0.0 and undress < 1.0
+	if not on:
+		return
+	var belt := hips - feet - Vector2(0.0, TALLER)
+	for legs: SkinnedSprite in [_long, _bare]:
+		legs.pose(0, boot_l - feet, 0.0)
+		legs.pose(1, boot_r - feet, 0.0)
+		legs.pose(2, belt, _body.rotation * 0.5, hip - belt)
+		legs.skin.set_shader_parameter("light", Vector3(0.62, 0.20, 0.04) * heat)
+		legs.skin.set_shader_parameter("soot", maxf(soot * (0.35 if legs == _bare else 1.0), boot_soot))
+	_cloth.scale = Vector2(1.0, lerpf(1.0, 0.42, undress))
+	_cloth.position = Vector2(70.0, 262.0) - feet - Vector2(0.0, TALLER) + Vector2(0.0, 82.0 * undress * undress)

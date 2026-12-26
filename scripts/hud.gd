@@ -9,6 +9,8 @@ const ART_WIDTH := 941.0
 ## Distance of the hint button centre from the bottom edge, in art units.
 const HINT_FROM_BOTTOM := 96.0
 const MIN_TOUCH_DP := 48.0
+## Words of a loss whose short scene tells another story than the rule.
+const SCENE_TEXT := {"crocodile": "BLESS YOU"}
 ## What went wrong, in the player's words, by the rules' loss reason.
 const LOSS_TEXT := {
 	"glowing_channel": "SCORCHED BOOTS",
@@ -328,8 +330,8 @@ func tell(words: String, seconds := 3.2) -> void:
 
 ## Name the cause, take the gold that was really lost, and offer an instant retry.
 ## The board stays visible. receipt is empty or as Expedition writes it.
-func show_loss(reason: String, receipt := {}, trip: Expedition = null, with_fox := false) -> void:
-	_text.text = LOSS_TEXT.get(reason, "TRY AGAIN")
+func show_loss(reason: String, receipt := {}, trip: Expedition = null, with_fox := false, variant := "") -> void:
+	_text.text = SCENE_TEXT.get(reason, LOSS_TEXT.get(reason, "TRY AGAIN")) if variant == "quick" else LOSS_TEXT.get(reason, "TRY AGAIN")
 	var scored := trip != null and trip.mode() == "scored"
 	_debit.text = ""
 	if scored and receipt.get("debit", 0) > 0:

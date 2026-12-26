@@ -111,7 +111,7 @@ func _outcomes() -> void:
 			check(Progress.best(13) == 3, "The best run was not saved")
 		else:
 			check(outcomes == [run[1]], "Expected %s, got %s" % [run[1], outcomes])
-			check(main.get_node("Hud/Footer/Message/Text").text == Hud.LOSS_TEXT[run[1]], "Wrong message")
+			check(main.get_node("Hud/Footer/Message/Text").text == Hud.SCENE_TEXT.get(run[1], Hud.LOSS_TEXT[run[1]]), "Wrong message")
 		var before := main.board.pulls
 		await tap("lava")
 		check(main.board.pulls == before, "A finished board must not take pulls")
