@@ -227,6 +227,7 @@ func _practice() -> void:
 	check(trip.data.run == run and trip.data.run.pouch == 50, "A replay paid")
 	check(trip.advance() == "back" and trip.mode() == "scored", "Practice does not end")
 	check(trip.advance() == "next" and trip.place().seat == 2, "The pending next room was lost")
+	_replay_for_stars()
 	# The last room of a trip, played again from its result.
 	_begin(5)
 	_play("stop tray key gate")
@@ -235,6 +236,39 @@ func _practice() -> void:
 	_play("stop tray key gate")
 	trip.advance()
 	check(trip.data.run == run, "A replayed vault paid twice")
+
+
+## A won room gives the stars that were left behind, once, and never gold.
+func _replay_for_stars() -> void:
+	_begin(5)
+	_play("stop key gate")
+	check(trip.stars(14) == 1, "The bare way gives %d stars" % trip.stars(14))
+	var run: Dictionary = trip.data.run.duplicate(true)
+	var vault := trip.vault()
+	trip.retry()
+	check(trip.third_star_open(), "The third star is out of reach in a replay")
+	_play("tray")
+	trip.retry()
+	_play("stop tray key gate")
+	check(trip.stars(14) == 2, "A replay after a mistake gives %d stars" % trip.stars(14))
+	check(trip.place().receipt.more and trip.place().receipt.gold == 0, "The receipt of a replay is wrong")
+	trip.retry()
+	_play("stop key gate")
+	check(trip.stars(14) == 2, "A replay took stars away")
+	trip.retry()
+	trip.buy_hint()
+	_play("stop tray key gate")
+	check(trip.stars(14) == 2, "A hint does not cost the third star")
+	trip.retry()
+	_play("stop tray key gate")
+	check(trip.stars(14) == 3, "A clean replay gives %d stars" % trip.stars(14))
+	_kill()
+	check(trip.stars(14) == 3 and trip.data.run == run and trip.vault() == vault, "A replay touched the trip")
+	trip.leave_aside()
+	trip.practise(12)
+	_play("left")
+	check(trip.stars(112) == 0 and not trip.third_star_open(), "A room that was never won pays stars beside the trip")
+	trip.leave_aside()
 
 
 ## Fetch the fox without the trip.

@@ -12,7 +12,11 @@ const SCRIPTS := "res://scripts/extras/board_%d.gd"
 const RING := 0.62
 
 ## Boards whose extra pins wait for the first win.
-const LATER := [114]  # TEMP
+const LATER := [13, 15, 14, 106, 17, 109, 110, 111, 112, 113, 114, 115, 16, 117, 118, 119, 120]
+## Of those, the ones whose script is there from the start, because the fox lives in
+## it or the amber can also be won with the pins of the rescue. While asleep they
+## leave out whatever belongs to the pins that wait.
+const EARLY := [110, 118]
 
 var board: Board
 ## True while the pins and the props of this room are still kept back.
@@ -24,26 +28,28 @@ static var _polish: ShaderMaterial
 
 
 ## The extras of a board. Boards without any get an empty set, and so does a room
-## that was never won, if its pins wait for that.
-static func of(level: int, plain := false) -> Extras:
-	if plain and level in LATER:
-		var none := Extras.new()
-		none.asleep = true
-		return none
+## that was never won, if its pins wait for that. A fox in the basket of room 9 has
+## to get out of it, so then nothing waits there.
+static func of(level: int, plain := false, passenger := "none") -> Extras:
+	var early := plain and level in LATER and not (level == 109 and passenger == "riding")
 	var path := SCRIPTS % level
-	return (load(path) as GDScript).new() if ResourceLoader.exists(path) else Extras.new()
+	var item: Extras = Extras.new() if early and level not in EARLY or not ResourceLoader.exists(path) else (load(path) as GDScript).new()
+	item.asleep = early
+	return item
 
 
 func setup(on: Board) -> void:
 	board = on
 	name = "Extras"
 	if asleep:
+		if board.level in EARLY:
+			_build()
 		refresh(board.state, 0.0)
 		return
 	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Board.EXTRA_LAYOUT_PATH)).levels
 	var tuples: Dictionary = layout.get(str(board.level), {})
 	for id: String in tuples:
-		board.add_pin(id, tuples[id], RING).silver = board.level in LATER
+		board.add_pin(id, tuples[id], RING).silver = true
 	_build()
 	refresh(board.state, 0.0)
 

@@ -39,13 +39,17 @@ func _build() -> void:
 	_low.add_child(_parent)
 	_gem = _pic(_low, "res://art/expedition/diamond.png", TUNNEL + Vector2(-34, -70), 0.0, Vector2.INF, 1.0)
 	_prints(_low, [[Vector2(400, 1110), 0.6], [Vector2(440, 1152), 0.6], [Vector2(472, 1192), 0.7], [Vector2(668, 1190), 1.1]])
-	_pic(_low, "wheel", WHEEL, 0.86)
-	_wheel = _low.get_child(_low.get_child_count() - 1)
-	_rosette = _pic(_low, "rosette", WHEEL, 0.94)
+	if not asleep:
+		_wheel = _pic(_low, "wheel", WHEEL, 0.86)
+		_rosette = _pic(_low, "rosette", WHEEL, 0.94)
 	_high = _layer("Giant")
 	_pic(_high, "burrow", SHELTER + Vector2(0, 2), 0.70, Vector2(55, 103))
 	_pic(_high, "shelf", SHELTER + Vector2(0, 8), 0.62, Vector2(75, 14))
 	_amber(_low, LOWER)
+	if board.passenger == "riding":
+		_mount()
+	if asleep:
+		return
 	_upper = _amber(_high, UPPER, false, 0.72)
 	_trough = _pic(_high, "trough", SPOUT, 0.72, Vector2(12, 18))
 	_trough.rotation = -1.42
@@ -58,8 +62,6 @@ func _build() -> void:
 	_span = _pic(_layer("Steam"), "bridge", Vector2(351, 1196), 0.98, Vector2(4, 9))
 	_span.rotation = 0.293
 	_span.modulate.a = 0.0
-	if board.passenger == "riding":
-		_mount()
 
 
 func loads(pin_id: String) -> Array:

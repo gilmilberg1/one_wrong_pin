@@ -386,11 +386,11 @@ func show_win(pulls: int, best: int, receipt: Dictionary, trip: Expedition, clos
 	if trip.mode() == "scored":
 		_score.text = "+%d GOLD" % receipt.gold
 	elif trip.mode() == "practice":
-		_score.text = "PRACTICE  ·  %d %s  ·  BEST %d" % [pulls, "PULL" if pulls == 1 else "PULLS", best]
+		_score.text = "%d %s  ·  BEST %d" % [pulls, "PULL" if pulls == 1 else "PULLS", best]
 	else:
 		_score.text = "FOX RESCUE"
 	for i in 3:
-		_stars[i].visible = trip.mode() == "scored"
+		_stars[i].visible = trip.pays_stars()
 		_stars[i].texture = STAR if i < receipt.stars else NO_STAR
 		_stars[i].scale = Vector2.ONE * 1.3
 		if i < receipt.stars:
@@ -406,7 +406,7 @@ func show_win(pulls: int, best: int, receipt: Dictionary, trip: Expedition, clos
 		_line("SILVER PINS ARE WAITING HERE NOW", Ui.CREAM)
 	elif not receipt.relic:
 		_line("THE AMBER STAYED BEHIND", Ui.CREAM, RELIC, 0.62, Color(0.34, 0.38, 0.48))
-	if trip.mode() == "scored" and kept > receipt.stars:
+	if trip.pays_stars() and kept > receipt.stars:
 		_line("YOUR BEST HERE IS %d STARS" % kept, Ui.CREAM)
 	_award_foot = 90.0 + _lines.size() * LINE_STEP
 	_put_shade(-190.0 if _stars[0].visible else -90.0, _award_foot)

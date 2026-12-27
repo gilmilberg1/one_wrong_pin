@@ -11,7 +11,8 @@ extends RefCounted
 ##
 ## Invariants: the pouch is never below zero. Stars, hauls, finds, stamps and the
 ## vault never go down. A room is credited once per trip, a trip is banked once.
-## Practice and the fox rescue live in `aside` and cannot touch `run`.
+## Practice and the fox rescue live in `aside` and cannot touch `run`. A room that
+## was won before can still earn its stars and its hidden find there, never gold.
 
 const Rules := preload("res://logic/expedition_rules.gd")
 const BonusRules := preload("res://logic/bonus_rules.gd")
@@ -94,6 +95,22 @@ func is_clean() -> bool:
 	return data.run.failures == 0 and data.run.hint == 0
 
 
+## True when a win here can still raise the stars of the room: always on a trip, and
+## beside it once the room has been won.
+func pays_stars() -> bool:
+	return data.aside.is_empty() or stars(board()) > 0
+
+
+## No failure and no bought hint in this visit beside the trip.
+static func _spotless(beside: Dictionary) -> bool:
+	return beside.get("failures", 0) == 0 and beside.hint == 0
+
+
+## True while the third star of this room is within reach of the next win.
+func third_star_open() -> bool:
+	return is_clean() if data.aside.is_empty() else pays_stars() and stars(board()) < 3 and _spotless(data.aside)
+
+
 ## What the next mistake would cost, never more than the pouch holds.
 func at_stake() -> int:
 	return mini(data.run.pouch, BALANCE.first_failure if data.run.failures == 0 else BALANCE.later_failure)
@@ -161,6 +178,8 @@ func pull(before: Dictionary, pin: String) -> Dictionary:
 	here.event += 1
 	here.status = next.status
 	if next.status == "lost":
+		if not draft.aside.is_empty():
+			here.failures = here.get("failures", 0) + 1
 		_close(here, "lost", _charge(here) if draft.aside.is_empty() else 0)
 		here.receipt.fox_lost = before.fox in ["riding", "available"] and here.entry == "riding"
 		_collect(draft, here, next)
@@ -203,11 +222,16 @@ func retry() -> bool:
 		if draft.aside.is_empty():
 			draft.aside = _aside("practice", here.seat, "none")
 			return _commit(draft)
+		# Once more from the start, for the stars as well.
+		here.failures = 0
+		here.hint = 0
 	elif here.status == "playing":
 		if here.pulls.is_empty():
 			return true
 		if draft.aside.is_empty():
 			_charge(here)
+		else:
+			here.failures = here.get("failures", 0) + 1
 	if here.pulls.size() > 0 and Campaign.board_at(here.seat) != 108:
 		here.entry = "none"
 	if draft.aside.get("kind", "") == "rescue" and here.entry == "none":
@@ -227,6 +251,8 @@ func advance() -> String:
 		if beside.kind == "rescue" and beside.receipt.carry == "riding" and beside.seat < FOX_START + 2:
 			beside.seat += 1
 			beside.entry = "riding"
+			beside.failures = 0
+			beside.hint = 0
 			_fresh_try(beside)
 			return "next" if _commit(draft) else ""
 		draft.aside = {}
@@ -420,11 +446,18 @@ func _award(draft: Dictionary, next: Dictionary) -> void:
 		run.receipt.bank = {"haul": run.pouch, "best": best + credit, "credit": credit}
 
 
-## A practised room is worth nothing. A rescued fox is home for good.
+## Nothing here is worth gold. A room that was won before keeps the better stars of
+## the two wins and its hidden find. A rescued fox is home for good.
 func _finish_aside(draft: Dictionary, next: Dictionary) -> void:
 	var beside: Dictionary = draft.aside
+	var id := str(next.level)
 	_close(beside, "won", 0)
-	_fill_receipt(beside, next, Rules.stars(next, false), 0)
+	_fill_receipt(beside, next, Rules.stars(next, _spotless(beside)), 0)
+	if draft.stars.get(id, 0) > 0:
+		beside.receipt["more"] = beside.receipt.stars > draft.stars[id]
+		draft.stars[id] = maxi(draft.stars[id], beside.receipt.stars)
+		if Rules.has_diamond(next):
+			draft.finds[id] = true
 	if beside.kind == "rescue":
 		_stamp(draft, next)
 
@@ -466,7 +499,7 @@ func _trip(draft: Dictionary, trip: int, seat := 0) -> Dictionary:
 
 func _aside(kind: String, seat: int, entry: String) -> Dictionary:
 	return {
-		"kind": kind, "id": 0, "seat": seat, "pouch": 0, "hint": 0, "attempt": 1, "event": 0, "pulls": [],
+		"kind": kind, "id": 0, "seat": seat, "pouch": 0, "hint": 0, "failures": 0, "attempt": 1, "event": 0, "pulls": [],
 		"entry": "available" if Campaign.board_at(seat) == 108 else entry, "status": "playing", "receipt": {},
 	}
 

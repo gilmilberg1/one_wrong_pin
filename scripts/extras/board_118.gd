@@ -21,6 +21,8 @@ func _build() -> void:
 	relic.position = Vector2(26, -96)
 	cart.add_child(relic)
 	cart.move_child(relic, cart.get_node("%Pads").get_index())
+	if asleep:
+		return
 	var high := _layer("Heroes")
 	_coil = _cord(high, PULLEY, PULLEY + Vector2(0, 46), false, 0.7)
 	_rope = _cord(high, PULLEY, PULLEY, false, 0.7)
@@ -29,7 +31,7 @@ func _build() -> void:
 
 
 func _process(_delta: float) -> void:
-	if board != null and _rope.visible:
+	if board != null and _rope != null and _rope.visible:
 		_rope.ends(PULLEY, (board.get_node("%Key") as Node2D).position if not board._has_key else PULLEY)
 
 

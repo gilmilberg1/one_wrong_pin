@@ -720,7 +720,7 @@ func _measure() -> void:
 func _small_print() -> String:
 	var id := trip.board()
 	var best := Progress.best(id)
-	var line := "TAP A LEVEL TO PRACTICE IT"
+	var line := "TAP A LEVEL TO PLAY IT AGAIN"
 	if best > 0:
 		line = "LEVEL %d · BEST %d %s · " % [position_in_campaign, best, "PULL" if best == 1 else "PULLS"] + line
 	if trip.data.before.has(str(id)) and trip.stars(id) == 1:
@@ -929,7 +929,7 @@ func _hint() -> void:
 		return
 	var price := trip.hint_price()
 	var tag := "FREE" if trip.mode() != "scored" else ("%d GOLD" % price if price > 0 else "FREE, THE POUCH IS EMPTY")
-	var stars := "NO THIRD STAR IN THIS ROOM AFTER THAT" if trip.mode() == "scored" and trip.data.run.hint == 0 and trip.data.run.failures == 0 else ""
+	var stars := "NO THIRD STAR IN THIS ROOM AFTER THAT" if trip.third_star_open() else ""
 	match int(trip.place().hint):
 		0:
 			_ask("SHOW A CLUE?", tag, [["clue", "SHOW" if price == 0 else "SHOW · %d" % price, true], ["no", "CANCEL", false]], {"clue": _buy_hint.bind(plan)}, stars)

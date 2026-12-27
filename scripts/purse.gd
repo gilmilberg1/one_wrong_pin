@@ -68,8 +68,9 @@ func show_trip(trip: Expedition) -> void:
 	for item: CanvasItem in [_pouch, _amount, _risk, _vault] + _beads:
 		item.visible = scored
 	_beside.visible = not scored
-	_beside.text = "PRACTICE" if trip.mode() == "practice" else "FOX RESCUE ONLY"
-	_beside.label_settings = Ui._look(38 if trip.mode() == "practice" else 30, Ui.CREAM)
+	# A room that was won is played for its stars, any other one only for practice.
+	_beside.text = ("PLAY FOR STARS" if trip.pays_stars() else "PRACTICE") if trip.mode() == "practice" else "FOX RESCUE ONLY"
+	_beside.label_settings = Ui._look(38 if _beside.text == "PRACTICE" else 30, Ui.CREAM)
 	_paw.visible = trip.has_escort()
 	_paw.position = Vector2(-344, -34) if scored else Vector2(-414, 0)
 	_pouch.texture = CLASP if trip.wears("clasp") else POUCH

@@ -99,7 +99,7 @@ func _ready() -> void:
 	for id: String in tuples:
 		var is_gate := id in gate_pins
 		add_pin(id, tuples[id], float(pin_scales.get(id, 1.0)), gates if is_gate else _pin_layer, "gate" if is_gate else "rod")
-	extras = Extras.of(level, plain)
+	extras = Extras.of(level, plain, passenger)
 	add_child(extras)
 	extras.setup(self)
 	add_child(_tension)

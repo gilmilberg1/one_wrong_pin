@@ -12,7 +12,7 @@ func tell(g: Glimpse, b: Level109, pin_id: String) -> void:
 			if "bait" not in b.state.open:
 				# The bars knock the other rod out as they fall.
 				_drop_the_fish(g, b)
-			if b.extras._tie != null:
+			if not b.extras.asleep:
 				g.bright([b.extras._tie, b.extras._awning], [Vector2(742, 822), Vector2(742, 892)])
 		"gate":
 			g.walks(b._miner, [b._miner.position, Vector2(372.0 if b._in_den else 166.0, b.ledge_y)])
