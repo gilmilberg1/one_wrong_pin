@@ -20,7 +20,7 @@ const PLACES := {
 	"miner_soaked": Vector2(44, 799), "tank_dry": Vector2(152, 435), "tank_water": Vector2(152, 435), "tank_top": Vector2(158, 440),
 	"stone": Vector2(222, 618), "hole": Vector2(222, 618), "pin": Vector2(79, 615), "crocodile": Vector2(428, 914), "lid": Vector2(590, 963),
 	"fire": Vector2(336, 947), "fire_glow": Vector2(280, 900), "halo_chest": Vector2(231, 801), "halo_crocodile": Vector2(450, 913),
-	"halo_pack": Vector2(21, 965), "scroll": Vector2(74, 965),
+	"halo_pack": Vector2(43, 986), "scroll": Vector2(74, 965),
 }
 ## How wide the bowl is at every tenth row from 470 on.
 const WIDTHS := [441, 439, 436, 433, 429, 419, 410, 400, 388, 372, 355, 339, 319, 291, 263, 232, 179, 124]
@@ -42,12 +42,18 @@ const SPOTS := {
 }
 ## The pin has to move this far under the finger, in pixels of the painting.
 const NOTCH := 34.0
-## Moments of the pull in seconds: the water starts, hits him, and he looks at you.
-const POUR := 0.30
-const HIT := 0.56
-const LOOK := 1.10
-const COVERED := 1.62
-const REST := 1.90
+## Moments of the pull in seconds: the water starts, and hits him.
+const POUR := 0.24
+const HIT := 0.42
+## The tank is empty. From CLEAR on nothing is between him and the player, and only after
+## that the camera moves.
+const DRY := 0.80
+const CLEAR := 1.06
+const LOOK := 1.42
+const COVERED := 1.90
+const REST := 2.10
+## The stone opens like a trapdoor round this corner.
+const HINGE := Vector2(332, 646)
 
 ## The picture of the soaked miner stands still now, and the board may load.
 signal covered
@@ -65,7 +71,11 @@ var _gear := Node2D.new()
 var _number: Label
 var _glows: Array[Sprite2D] = []
 var _glints: Array[Sprite2D] = []
-var _foam: Array[Sprite2D] = []
+## Drops off his helmet, off the ground, and the last ones that run down. And the mist.
+var _splash: CPUParticles2D
+var _bounce: CPUParticles2D
+var _drip: CPUParticles2D
+var _haze: Array[Sprite2D] = []
 var _miners := {}
 var _night := ColorRect.new()
 var _iris := ColorRect.new()
@@ -185,10 +195,10 @@ func _build_world() -> void:
 	_parts.fire_glow.material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	_parts.fire_glow.scale = Vector2(2, 2)
 	_live(_part("fire"), "home_fire")
-	_part("halo_pack")
 	_part("scroll")
 	for mood: String in ["calm", "sip", "shock", "soaked"]:
 		_miners[mood] = _part("miner_" + mood, mood == "calm")
+	_part("halo_pack")
 	_part("crocodile")
 	_part("lid", false)
 	_part("halo_crocodile")
@@ -219,26 +229,62 @@ func _build_world() -> void:
 	shell.scale = Vector2.ONE * 111.0 / 170.0
 	_sign("bonus", Vector2(-14, 128), -2.0, "BONUS", [Vector2(-31, 62), Vector2(15, 62)], _balloon)
 	_balloon.add_child(shell)
-	var fall := ColorRect.new()
-	fall.name = "Fall"
-	fall.layout_direction = Control.LAYOUT_DIRECTION_LTR
-	fall.position = Vector2(-60, 636)
-	fall.size = Vector2(560, 514)
-	fall.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_live(fall, "home_fall")
+	var fall := _water("fall", Rect2(84, 636, 300, 240))
 	fall.material.set_shader_parameter("surface", load(ART % "fall"))
-	fall.material.set_shader_parameter("shape", Vector4(342.0 / 560.0, 44.0 / 560.0, 262.0 / 560.0, 212.0 / 560.0))
-	fall.hide()
-	_world.add_child(fall)
-	_parts.fall = fall
-	for i in 11:
-		var foam := _picture("foam", Vector2(-24.0 + i * 43.0, 1116.0 + 15.0 * sin(i * 2.4)))
-		foam.centered = true
-		foam.flip_h = i % 3 == 1
-		foam.rotation = sin(i * 5.1) * 0.5
-		foam.hide()
-		_world.add_child(foam)
-		_foam.append(foam)
+	fall.material.set_shader_parameter("size", fall.size)
+	fall.material.set_shader_parameter("half_width", Vector2(47, 50))
+	_water("veil", Rect2(12, 794, 350, 344))
+	for i in 5:
+		var haze := Ui.picture(load("res://art/shared/glow_soft.png"), Vector2(70.0 + i * 62.0, 1098.0 + 10.0 * sin(i * 2.4)))
+		haze.hide()
+		_world.add_child(haze)
+		_haze.append(haze)
+	_splash = _drops(Vector2(180, 812), Vector2(26, 5), 60, 0.62, Vector2(0, -1), 74.0, Vector2(130, 430), Vector2(0.45, 1.15))
+	_bounce = _drops(Vector2(192, 1108), Vector2(142, 12), 54, 0.40, Vector2(0, -1), 34.0, Vector2(90, 290), Vector2(0.35, 0.95))
+	_drip = _drops(Vector2(182, 842), Vector2(44, 5), 7, 0.62, Vector2(0, 1), 4.0, Vector2(0, 20), Vector2(0.45, 0.70))
+
+
+func _water(what: String, box: Rect2) -> ColorRect:
+	var item := ColorRect.new()
+	item.name = what.capitalize()
+	item.layout_direction = Control.LAYOUT_DIRECTION_LTR
+	item.position = box.position
+	item.size = box.size
+	item.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_live(item, "home_" + what)
+	item.hide()
+	_world.add_child(item)
+	_parts[what] = item
+	return item
+
+
+## Drops that fly in an arc and lie along their way. speed and big are ranges.
+func _drops(at: Vector2, extents: Vector2, count: int, seconds: float, way: Vector2, spread: float, speed: Vector2, big: Vector2) -> CPUParticles2D:
+	var p := CPUParticles2D.new()
+	p.texture = load(ART % "drop")
+	p.position = at
+	p.amount = count
+	p.lifetime = seconds
+	p.lifetime_randomness = 0.35
+	p.emitting = false
+	p.local_coords = true
+	p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	p.emission_rect_extents = extents
+	p.direction = way
+	p.spread = spread
+	p.gravity = Vector2(0.0, 1250.0)
+	p.initial_velocity_min = speed.x
+	p.initial_velocity_max = speed.y
+	p.particle_flag_align_y = true
+	p.scale_amount_min = big.x
+	p.scale_amount_max = big.y
+	var fade := Gradient.new()
+	fade.set_color(0, Color(1, 1, 1, 0.95))
+	fade.set_color(1, Color(1, 1, 1, 0.0))
+	fade.add_point(0.75, Color(1, 1, 1, 0.85))
+	p.color_ramp = fade
+	_world.add_child(p)
+	return p
 
 
 ## Letters are drawn at the size of the menus and then made smaller with the painting,
@@ -343,11 +389,15 @@ func fit(view: Vector2, art_scale: float, safe_top: float) -> void:
 ## compile it in the middle of the show. See Board.warm_up.
 func warm_up() -> void:
 	_warming = true
-	for part: String in ["fall", "tank_dry", "tank_water", "hole", "stone", "miner_shock", "miner_soaked"]:
+	for part: String in ["fall", "veil", "tank_dry", "tank_water", "hole", "stone", "miner_shock", "miner_soaked"]:
 		_parts[part].show()
-	for item: CanvasItem in _foam + _rules + [_iris, _heading]:
+	for item: CanvasItem in _haze + _rules + [_iris, _heading]:
 		item.show()
+	for drops: CPUParticles2D in [_splash, _bounce, _drip]:
+		drops.emitting = true
 	_parts.fall.material.set_shader_parameter("head", 1.0)
+	_parts.veil.material.set_shader_parameter("head", 1.0)
+	_parts.veil.material.set_shader_parameter("power", 1.0)
 	_iris.material.set_shader_parameter("radius", 300.0)
 	_warmth = Node2D.new()
 	_world.add_child(_warmth)
@@ -357,8 +407,12 @@ func warm_up() -> void:
 func is_warm() -> void:
 	_warming = false
 	_warmth.queue_free()
-	for item: CanvasItem in _foam + _rules + [_iris, _heading, _parts.miner_shock, _parts.miner_soaked]:
+	for item: CanvasItem in _haze + _rules + [_iris, _heading, _parts.miner_shock, _parts.miner_soaked]:
 		item.hide()
+	for drops: CPUParticles2D in [_splash, _bounce, _drip]:
+		drops.emitting = false
+		drops.restart()
+		drops.emitting = false
 	_pose()
 
 
@@ -387,11 +441,9 @@ func _advance(delta: float) -> void:
 	if before < HIT and _show >= HIT:
 		Sound.play("splash")
 		Sound.thump(60, 0.7)
-		var drops := Fx.spray(_world, Vector2(200, 1010), Vector2(150, 30), 30, 1.0)
-		drops.speed_scale = maxf(_speed, 1.0)
-		var steam := Fx.steam(_world, Vector2(402, 1040), Vector2(34, 8), 9, 0.4, Color(0.8, 0.88, 0.95), 0.6)
+		var steam := Fx.steam(_world, Vector2(402, 1086), Vector2(28, 5), 17, 0.45, Color(0.80, 0.88, 0.94, 1.0), 0.75, 0.5)
 		steam.speed_scale = maxf(_speed, 1.0)
-	if before < LOOK + 0.2 and _show >= LOOK + 0.2:
+	if before < CLEAR + 0.12 and _show >= CLEAR + 0.12:
 		Sound.play("plip")
 	if before < COVERED and _show >= COVERED:
 		_show = maxf(COVERED, minf(_show, REST))
@@ -449,7 +501,7 @@ func _pose() -> void:
 
 func _pose_miner(t: float) -> void:
 	var mood := "calm"
-	if t >= HIT + 0.06:
+	if t >= HIT + 0.09:
 		mood = "soaked"
 	elif t >= 0.0 or _drawn > 12.0:
 		mood = "shock"
@@ -465,7 +517,7 @@ func _pose_miner(t: float) -> void:
 
 
 func _pose_water(t: float) -> void:
-	var gone := smoothstep(POUR, LOOK + 0.10, t)
+	var gone := smoothstep(POUR - 0.04, DRY + 0.06, t)
 	var level := lerpf(WATER_TOP, WATER_END, gone)
 	var pouring := t >= POUR
 	for part: String in ["tank_dry", "tank_water", "hole", "stone"]:
@@ -483,20 +535,35 @@ func _pose_water(t: float) -> void:
 		body.region_rect = Rect2(0, cut, body.texture.get_width(), maxf(1.0, body.texture.get_height() - cut))
 		body.position = PLACES.tank_water + Vector2(0, cut)
 		var since := t - POUR
-		_parts.stone.position = PLACES.stone + Vector2(-70.0 * since, 900.0 * since * since)
-		_parts.stone.rotation = -1.6 * since
-		_parts.stone.visible = since < 0.5
+		var swing := minf(since / 0.13, 1.0)
+		var turn := -1.42 * (swing * swing + 0.13 * sin(maxf(since - 0.13, 0.0) * 21.0) * exp(-maxf(since - 0.13, 0.0) * 5.0))
+		_parts.stone.rotation = turn
+		_parts.stone.position = HINGE + (PLACES.stone - HINGE).rotated(turn)
 	var fall: ColorRect = _parts.fall
-	fall.visible = pouring and t < COVERED
+	fall.visible = pouring and t < CLEAR
 	if fall.visible:
 		fall.material.set_shader_parameter("time", _time)
-		fall.material.set_shader_parameter("head", 1.12 * pow(clampf((t - POUR) / 0.32, 0.0, 1.0), 1.5))
-		fall.material.set_shader_parameter("tail", -0.12 + 1.27 * pow(clampf((t - LOOK + 0.10) / 0.36, 0.0, 1.0), 1.4))
-	for i in _foam.size():
-		var rise := smoothstep(HIT + 0.012 * i, HIT + 0.22 + 0.012 * i, t) * (1.0 - smoothstep(LOOK + 0.05, LOOK + 0.42, t))
-		_foam[i].visible = rise > 0.01
-		_foam[i].scale = Vector2.ONE * (0.30 + 0.28 * rise + 0.05 * sin(_time * 19.0 + i * 2.0)) * minf(1.0, rise * 3.0)
-		_foam[i].modulate.a = minf(1.0, rise * 1.6)
+		fall.material.set_shader_parameter("head", 1.36 * clampf((t - POUR) / (HIT - POUR), 0.0, 1.0))
+		fall.material.set_shader_parameter("flow", 1.0 - 0.72 * smoothstep(DRY - 0.22, DRY + 0.08, t))
+		fall.material.set_shader_parameter("tail", -0.3 + 1.75 * smoothstep(DRY - 0.06, CLEAR - 0.06, t))
+	var veil: ColorRect = _parts.veil
+	veil.visible = t >= HIT - 0.02 and t < CLEAR + 0.06
+	if veil.visible:
+		veil.material.set_shader_parameter("time", _time)
+		veil.material.set_shader_parameter("head", 1.36 * clampf((t - HIT + 0.02) / 0.16, 0.0, 1.0))
+		veil.material.set_shader_parameter("power", 1.0 - 0.45 * smoothstep(DRY, CLEAR, t))
+		veil.material.set_shader_parameter("tail", -0.3 + 1.6 * smoothstep(DRY + 0.02, CLEAR + 0.06, t))
+	for drops: CPUParticles2D in [_splash, _bounce, _drip]:
+		drops.speed_scale = maxf(_speed, 1.0)
+	if not _warming:
+		_splash.emitting = t >= HIT - 0.02 and t < DRY + 0.10
+		_bounce.emitting = t >= HIT + 0.08 and t < CLEAR - 0.04
+		_drip.emitting = t >= CLEAR - 0.05 and _closing < 0.0
+	for i in _haze.size():
+		var rise := smoothstep(HIT + 0.06, HIT + 0.26, t) * (1.0 - smoothstep(DRY + 0.06, CLEAR + 0.14, t))
+		_haze[i].visible = rise > 0.01
+		_haze[i].scale = Vector2(0.62 + 0.05 * sin(_time * 5.0 + i * 2.1), 0.30) * (0.7 + 0.5 * smoothstep(HIT, CLEAR, t))
+		_haze[i].modulate = Color(0.86, 0.96, 1.0, 0.42 * rise)
 	var wet := smoothstep(HIT - 0.05, HIT + 0.12, t)
 	_parts.fire.modulate.a = 1.0 - wet
 	_parts.fire_glow.modulate.a *= 1.0 - wet
@@ -504,7 +571,7 @@ func _pose_water(t: float) -> void:
 
 ## The camera goes to his face, the night closes round it, and the number appears.
 func _pose_camera(t: float) -> void:
-	var near := smoothstep(LOOK - 0.05, COVERED - 0.06, t)
+	var near := smoothstep(LOOK, COVERED - 0.04, t)
 	var zoom := lerpf(1.0, 1.78, near)
 	var target := Vector2(_view.x * 0.5, _view.y * 0.5625)
 	var home := _origin + FACE * _scale

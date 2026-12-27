@@ -99,6 +99,39 @@ def miners():
         cut(name, full, mask)
 
 
+# --- the fire, when it is out ----------------------------------------------------------
+PIT = [(362, 1089), (376, 1085), (390, 1083), (404, 1082), (420, 1082), (436, 1085), (450, 1092), (448, 1099), (434, 1101), (426, 1108), (419, 1109), (404, 1104),
+       (392, 1106), (383, 1113), (379, 1105), (366, 1101), (358, 1096)]
+
+
+def fire_pit(c):
+    """His logs lay across each other, which the owner never wants to see. They go, a stone
+    closes the ring behind, and three burnt ones lie side by side in the ashes."""
+    logs = np.zeros((H, W), np.uint8)
+    cv2.fillPoly(logs, [np.array([(380, 1075), (386, 1062), (396, 1062), (406, 1068), (413, 1061), (426, 1066), (425, 1077), (419, 1088), (386, 1088)])], 255)
+    log = polygon([(357, 1095), (376, 1086), (394, 1080), (398, 1084), (396, 1090), (384, 1097), (370, 1103), (361, 1102)], 0.6)
+    was = c.copy()
+    c = cv2.inpaint(c.astype(np.uint8), logs, 6, cv2.INPAINT_TELEA).astype(float)
+    # The stones behind are whole on their outer side. Mirrored, they are whole all round.
+    stones, body = was.copy(), np.zeros((H, W))
+    stones[:, 379:395] = was[:, 363:379][:, ::-1]
+    stones[:, 416:431] = was[:, 431:446][:, ::-1]
+    for x in (379, 403, 430):
+        cv2.ellipse(body, (x, 1079), (14 if x != 430 else 13, 12), 0, 0, 360, 1, -1, cv2.LINE_AA)
+    stones[:, 389:417] = stones[:, 365:393]
+    c = blend(c, stones, cv2.GaussianBlur(body, (0, 0), 0.6))
+    ash = polygon(PIT, 1.0)
+    grain = cv2.GaussianBlur(np.random.default_rng(4).normal(size=(H, W)), (0, 0), 1.3)
+    c = blend(c, np.array([30, 34, 42.0]) * (1 + 0.9 * grain)[..., None], ash)
+    for dx, dy, tone in [(46, -4, 0.62), (25, 1, 0.76), (3, 0, 0.66)]:
+        move = np.float32([[1, 0, dx], [0, 1, dy]])
+        shape = cv2.warpAffine(log, move, (W, H)) * ash
+        dark = cv2.GaussianBlur(cv2.warpAffine(log, np.float32([[1, 0, dx], [0, 1, dy + 3]]), (W, H)), (0, 0), 1.5) * ash
+        c *= 1 - 0.6 * dark[..., None]
+        c = blend(c, cv2.warpAffine(was, move, (W, H)) * tone, shape)
+    return c
+
+
 # --- the scenery without him ------------------------------------------------------
 def scenery():
     # His backpack is on the sheet, so the one in the scenery goes.
@@ -109,7 +142,7 @@ def scenery():
     shade = np.zeros((H, W))
     cv2.ellipse(shade, (185, 1112), (125, 16), 0, 0, 360, 0.55, -1)
     clean *= 1 - cv2.GaussianBlur(shade, (0, 0), 7)[..., None]
-    # The two logs of the fire lay across each other. The upper one goes, the flames hide the rest.
+    clean = fire_pit(clean)
     top = cv2.resize(clean[1:104][::-1], (W, ABOVE), interpolation=cv2.INTER_AREA)
     top = cv2.GaussianBlur(top, (0, 0), 7)
     tall = np.concatenate([top, clean, clean[-BELOW - 1:-1][::-1]], 0)
@@ -184,11 +217,14 @@ def movers():
     cv2.ellipse(fade, (402, 1030), (92, 118), 0, 0, 360, 1, -1)
     fire *= cv2.GaussianBlur(fade, (0, 0), 16)[..., None]
     fire[fire.max(2) < 5] = 0
-    # Solid enough to cover the logs that lie across each other.
     solid = np.clip((target.max(2) - 118) / 70, 0, 1) * np.clip((target[..., 2] - target[..., 0] - 60) / 60, 0, 1)
     solid *= cv2.GaussianBlur(fade, (0, 0), 6)
     region = np.zeros((H, W)); region[950:1095, 340:466] = 1
-    cut("fire", target, cv2.GaussianBlur(solid * region, (0, 0), 0.7))
+    # The white heart of the fire is as blue as it is red, and no hole.
+    solid = np.maximum(solid * region, nd.binary_fill_holes(solid * region > 0.5))
+    solid = cv2.GaussianBlur(solid, (0, 0), 0.7)
+    # While it burns, the glowing logs are those of his first picture.
+    cut("fire", target, np.maximum(solid, polygon(PIT, 1.5)))
     glow = cv2.resize(fire[900:1160, 280:530], (125, 130), interpolation=cv2.INTER_AREA)
     save("fire_glow", cv2.GaussianBlur(glow, (0, 0), 3), None, (280, 900))
 
@@ -198,16 +234,27 @@ def halos():
     chest = [(273, 866), (277, 852), (292, 848), (348, 846), (369, 853), (371, 868), (363, 894), (382, 901), (381, 943), (320, 950), (284, 932), (284, 898)]
     crocodile = [(491, 1003), (496, 991), (530, 985), (553, 975), (563, 959), (576, 956), (590, 962), (612, 957), (630, 967), (660, 969), (690, 975), (712, 984),
                  (724, 1000), (700, 1018), (640, 1027), (560, 1031), (500, 1024)]
-    pack = [(72, 470), (78, 412), (94, 372), (92, 352), (108, 338), (138, 338), (142, 328), (168, 328), (176, 342), (200, 350), (203, 372), (212, 400), (220, 440),
-            (220, 470), (205, 478), (180, 485), (150, 491), (110, 486)]
+    # His backpack to the pixel, handle and side strap too. It is drawn over the miner,
+    # so that the light goes all the way round.
+    pack = [(118, 338), (138, 340), (141, 330), (153, 326), (164, 328), (171, 336), (175, 345), (192, 350), (200, 357), (203, 368), (203, 378), (207, 396),
+            (214, 420), (220, 444), (221, 460), (218, 471), (210, 479), (199, 479), (190, 486), (168, 491), (148, 492), (124, 488), (100, 482), (86, 475),
+            (80, 466), (72, 458), (72, 442), (76, 428), (79, 416), (87, 410), (92, 396), (96, 387), (93, 376), (99, 364), (106, 349), (110, 341)]
     pack = [(CORNER[0] + x * SIZE, CORNER[1] + y * SIZE) for x, y in pack]
     for name, points in {"chest": chest, "crocodile": crocodile, "pack": pack}.items():
         body = polygon(points, 1.8)
         big = cv2.dilate(body, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7)))
         light = np.clip(cv2.GaussianBlur(big, (0, 0), 6) * 1.5 + cv2.GaussianBlur(big, (0, 0), 18) * 1.1, 0, 1) * (1 - body * 0.94)
         light = np.clip(light * 0.8 + cv2.GaussianBlur(np.clip(big - body, 0, 1), (0, 0), 0.9) * 0.55, 0, 1)
+        tint = np.array([120, 208, 255.0])
+        if name == "pack":
+            # Leather, wood and sand are nearly as yellow as the light. A stronger, purer
+            # rim looks there as the others do on blue.
+            wide = cv2.dilate(body, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (11, 11)))
+            rim = cv2.GaussianBlur(np.clip(wide - body, 0, 1), (0, 0), 1.0)
+            light = np.clip(cv2.GaussianBlur(wide, (0, 0), 7) * (1 - body * 0.98) * 0.74 + rim * 1.0, 0, 1)
+            tint = np.array([104, 220, 255.0])
         light[light < 0.01] = 0
-        cut("halo_" + name, np.broadcast_to(np.array([120, 208, 255.0]), (H, W, 3)), light)
+        cut("halo_" + name, np.broadcast_to(tint, (H, W, 3)), light)
 
 
 # --- signs, from the plank on his sheet of moving pieces ---------------------------
@@ -292,13 +339,6 @@ def water():
     fall[:, :n] = fall[:, :n] * ramp + fall[:, -n:] * (1 - ramp)
     fall = fall[:, :-n]
     save("fall", cv2.resize(fall, (128, 256), interpolation=cv2.INTER_CUBIC))
-    wave = cv2.imread(os.path.join(ROOT, "art/bonus/wave.png"), -1).astype(float)[112:284, 166:336]
-    white = (wave[..., :3].min(2) > 150) & (wave[..., 3] > 120)
-    parts, count = nd.label(nd.binary_closing(white, iterations=2))
-    body = nd.binary_fill_holes(parts == 1 + np.argmax(nd.sum(white, parts, range(1, count + 1))))
-    ys, xs = np.where(body)
-    s = slice(ys.min(), ys.max() + 1), slice(xs.min(), xs.max() + 1)
-    save("foam", wave[s][..., :3], cv2.GaussianBlur(body[s].astype(float), (0, 0), 0.8))
     drop = np.zeros((72, 48))
     cv2.ellipse(drop, (24, 42), (13, 20), 0, 0, 360, 1, -1, cv2.LINE_AA)
     cv2.fillPoly(drop, [np.array([(24, 4), (14, 34), (34, 34)])], 1, cv2.LINE_AA)
