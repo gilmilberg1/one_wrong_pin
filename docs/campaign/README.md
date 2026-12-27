@@ -347,9 +347,9 @@ Each line of moves starts on a fresh board. Pin names are stable IDs. The first 
 
 **Pins** `anchor` · `raft` · `water` · `left` · `return` · `right` · `dock` · `drain`
 
-**Layout** — A current flows left to right between two banks. The chest is on a central island. One explorer on each bank, one small ferry. Below the island is a capstan with a return pin. The far dock has a release ring.
+**Layout** — A current flows left to right between two banks. The chest is on a central island. One explorer on each bank, one small ferry. The channel runs in below both banks. Under each bank a bag of sand hangs over a wheel on a rope to the ferry, and a pin holds it up: `return` the right one, `dock` the heavier left one. A dark lamp waits by the chest for each of the two.
 
-**Interaction** — Assemble the boom and raft in either order before the surge. The empty raft rises at the left bank. Left rides to the island and steps off, freeing the capstan. Return reels the empty ferry to the right bank. Right boards. Dock releases the loaded ferry back to the island. Show a physical cable and light the currently moored cleat.
+**Interaction** — Assemble the boom and raft in either order before the surge. The empty raft rises at the left bank. Left rides to the island and steps off. Return drops the right bag, which brings the empty ferry to the right bank. Right boards. Dock drops the left bag, which pulls the loaded ferry back to the island. The rope tightens before the ferry moves, and a lamp lights for whoever arrives.
 
 **Failure feedback** — An untethered flood or drain loses the boat. Boarding from an empty bank, winding before unloading the first rider or releasing an empty ferry loses the trip.
 

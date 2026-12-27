@@ -25,6 +25,7 @@ var _home: Array[float] = [0.0, 0.0]
 ## The bags, 0 on the pin and 1 on the floor, and how much of its rope lies slack.
 var _bag_down: Array[float] = [0.0, 0.0]
 var _slack := 1.0
+var _torn := false
 var _moored := -1
 
 @onready var _explorer: Explorer = %Explorer
@@ -62,7 +63,6 @@ func _process(delta: float) -> void:
 		var bag := _bags[i]
 		bag.position = BAGS[i] + Vector2(0, BAG_FALL * _bag_down[i] - bag.texture.get_height() * bag.scale.y * 0.5)
 		_wheels[i].rotation = side * (BAG_FALL * _bag_down[i] + (_drift - LEFT_BANK) * 0.3) / 21.0
-		_ropes[i].visible = _raft.visible and not _ropes[i].has_meta("cut")
 		_ropes[i].points = _rope_way(i)
 
 
@@ -71,8 +71,9 @@ func _rope_way(i: int) -> PackedVector2Array:
 	var side := i * 2 - 1
 	var wheel := _wheels[i].position
 	# Until the ferry falls on them, the ends lie ready on the floor.
-	var hooked := _raft.position.y > LOG_FLOOR - 40.0 or _raft_down
-	var from := _raft.position + Vector2(side * HALF, -14.0).rotated(_raft.rotation) if hooked else Vector2(LEFT_BANK + side * HALF, FLOOR - 9.0)
+	var hooked := not _torn and (_raft_down or _raft.position.y > LOG_FLOOR - 40.0)
+	var loose := BAG_FALL * _bag_down[i] * side
+	var from := _raft.position + Vector2(side * HALF, -14.0).rotated(_raft.rotation) if hooked else Vector2(LEFT_BANK + side * HALF, FLOOR - 9.0) + (Vector2(loose, 0) if i == 1 else Vector2(loose * 0.3, loose))
 	var over := wheel + Vector2(-side * 10.0, -21.0)
 	var points := PackedVector2Array([from])
 	if i == 0:
@@ -87,7 +88,7 @@ func _rope_way(i: int) -> PackedVector2Array:
 		for k in lying.size():
 			var t := (k + 1.0) / (lying.size() + 1.0)
 			var straight := from.lerp(over, t) + Vector2(0, 90.0 * _slack * 4.0 * t * (1.0 - t))
-			points.append(straight if _raft_down and _afloat >= 1.0 else straight.lerp(lying[k], 1.0 - _afloat if _raft_down else 1.0))
+			points.append(straight if hooked and _afloat >= 1.0 else straight.lerp(lying[k], 1.0 - _afloat if hooked else 1.0))
 	points.append_array([over, wheel + Vector2(side * 8.0, -20.0), wheel + Vector2(side * 18.0, -11.0), Vector2(BAGS[i].x, wheel.y + 6.0), _bags[i].position - Vector2(0, _bags[i].texture.get_height() * _bags[i].scale.y * 0.5 - 8.0)])
 	return points
 
@@ -100,7 +101,8 @@ func _play(_previous: Dictionary, next: Dictionary, pin_id: String) -> void:
 			await _drop_the_anchor("anchor")
 			_both(Miner.Mood.CALM)
 		"water" when next.status == "lost":
-			_let_the_ropes_go()
+			if _raft_down:
+				cue([[1.05, _tear_off]])
 			await _waste_the_wave("water")
 			pin("raft" if next.reason == "surge_without_ferry" else "anchor").beckon()
 			_explorer.feel(Miner.Mood.SAD)
@@ -131,8 +133,6 @@ func _play(_previous: Dictionary, next: Dictionary, pin_id: String) -> void:
 		"dock":
 			await _cast_off_empty()
 		"drain":
-			if _afloat > 0.5 or _raft_down:
-				_let_the_ropes_go()
 			await _open_the_drain()
 			await _all_sad()
 
@@ -218,22 +218,37 @@ func _first_ride() -> void:
 	_miner.feel(Miner.Mood.CALM)
 
 
-## The bag of one side falls, and its rope runs out over the wheel.
-func _drop_the_bag(i: int, seconds: float) -> void:
+## The bag of one side falls and pulls its rope tight. This returns when the ferry
+## feels it, and the bag then goes on down for as long as the ferry moves.
+func _drop_the_bag(i: int, ride: float) -> void:
 	pin("return" if i == 1 else "dock").pull(300.0, 0.24)
 	_startle(0.05)
 	_startle(0.05, _explorer)
-	glide(_bags[i], "rotation", 0.0, 0.3)
-	create_tween().tween_method(func(t: float) -> void: _bag_down[i] = t, 0.0, 1.0, seconds).set_delay(0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	await wait(0.16)
+	_lower(i, 0.45, 0.5, Tween.EASE_IN)
 	if i == 1:
-		glide(self, "_slack", 0.0, seconds, 0.14)
-	elif _bag_down[1] > 0.5:
+		glide(self, "_slack", 0.0, 0.5, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
+	await wait(0.5)
+	_raft_rocks(i * 2 - 1)
+	_lower(i, 1.0, ride, Tween.EASE_IN_OUT)
+	if i == 0 and _bag_down[1] > 0.5:
 		# The left one is the heavier and lifts the other.
-		create_tween().tween_method(func(t: float) -> void: _bag_down[1] = t, 1.0, 0.25, seconds).set_delay(0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	cue([[0.14 + seconds, func() -> void:
-		knock(5.0)
+		_lower(1, 0.25, ride, Tween.EASE_IN_OUT)
+	cue([[ride, func() -> void:
+		knock(4.0)
 		Fx.dust(_front, Vector2(BAGS[i].x, FLOOR - 4.0), 8, 0.5)]])
-	await wait(0.14 + minf(seconds * 0.35, 0.3))
+
+
+func _lower(i: int, to: float, seconds: float, ease_type: Tween.EaseType) -> void:
+	create_tween().tween_method(func(t: float) -> void: _bag_down[i] = t, _bag_down[i], to, seconds).set_trans(Tween.TRANS_QUAD if ease_type == Tween.EASE_IN else Tween.TRANS_SINE).set_ease(ease_type)
+
+
+## The rope is tight and gives the ferry a tug.
+func _raft_rocks(side: float) -> void:
+	knock(2.5)
+	if _afloat > 0.5:
+		_heel = 0.035 * side
+		_dip_speed += 40.0
 
 
 func _light_up(i: int) -> void:
@@ -241,14 +256,17 @@ func _light_up(i: int) -> void:
 	Fx.sparks(_front, _lamps[i].position, Vector2(8, 8), 10, 0.05, 0.5)
 
 
-func _let_the_ropes_go() -> void:
-	for rope in _ropes:
-		rope.set_meta("cut", true)
+## The wave tears the ferry off, and the ends fall back to the floor.
+func _tear_off() -> void:
+	_torn = true
+	for i in 2:
+		Fx.dust(_front, _raft.position + Vector2((i * 2 - 1) * HALF, -14.0), 6, 0.4)
+	knock(5.0)
 
 
 ## Nobody is on the deck, so it passes below the island.
 func _wind_it_over() -> void:
-	await _drop_the_bag(1, 1.5)
+	await _drop_the_bag(1, 1.7)
 	await _sail(RIGHT_BANK, 1.7)
 	_moored = 3
 	_explorer.feel(Miner.Mood.RELIEF)
@@ -263,7 +281,7 @@ func _board_on_the_right() -> void:
 
 
 func _last_ride() -> void:
-	await _drop_the_bag(0, 1.1)
+	await _drop_the_bag(0, 1.25)
 	await _sail(ISLE_RIGHT, 1.25)
 	_moored = 2
 	await wait(0.2)
@@ -275,18 +293,16 @@ func _last_ride() -> void:
 
 
 ## The right bag is down too soon: the ferry leaves the miner behind, afloat or along
-## the dry floor, or stays on its pin and only gets a pull.
+## the dry floor. While it still hangs on its pin, the bag falls for nothing.
 func _wind_it_away() -> void:
-	await _drop_the_bag(1, 1.3 if _raft_down else 0.6)
+	await _drop_the_bag(1, 1.5 if _raft_down else 0.5)
 	if _raft_down:
 		if _afloat < 0.5:
 			for i in 6:
 				cue([[i * 0.2, func() -> void: Fx.dust(_front, Vector2(_drift, FLOOR - 4.0), 4, 0.4)]])
 		await _sail(RIGHT_BANK, 1.5)
 	else:
-		glide(_raft, "rotation", 0.12, 0.12, 0.3)
-		glide(_raft, "rotation", 0.0, 0.5, 0.45, Tween.TRANS_BACK, Tween.EASE_OUT)
-		await wait(0.6)
+		await wait(0.9)
 	_miner.feel(Miner.Mood.SHOUT)
 	await wait(0.6)
 	pin("left").beckon()
@@ -296,7 +312,7 @@ func _wind_it_away() -> void:
 ## The left bag is down with nobody aboard. It takes the empty ferry back below the
 ## island and holds it on the left for good.
 func _cast_off_empty() -> void:
-	await _drop_the_bag(0, 1.1)
+	await _drop_the_bag(0, 1.7 if _raft_down else 0.5)
 	if _raft_down and _drift > LEFT_BANK + 20.0:
 		await _sail(LEFT_BANK, 1.7)
 	else:

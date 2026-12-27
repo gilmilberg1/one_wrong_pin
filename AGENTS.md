@@ -1,5 +1,13 @@
 # One Wrong Pin · Agent handoff
 
+## Room 17 shows what pulls the ferry, 0.32.0
+
+- **Two bags of sand, board 117.** The cable, the capstan and the cleats are gone. A rope leads from each side of the ferry over a wheel to a bag under the bank (`Cable/RopeLeft`, `RopeRight`, `BagLeft`, `BagRight`), and a pin holds each bag. The bag that falls brings the ferry to its own side, the left one is the heavier. `return` now sits at the lower right, `dock` at the lower left. The rules, the ids and the order of the rescue are the same.
+- `_drop_the_bag` first lets the bag fall and tightens the rope, and only then the ferry moves. `_rope_way` draws a rope in every state: lying ready on the floor before the ferry has fallen, slack, tight, or torn off by the wave (`_torn`).
+- **The goal.** Two lamps by the chest are dark (`Scenery/IsleLamp0`, `IsleLamp1`). One lights for each of the two who arrives (`_light_up`).
+- An empty ferry passes below the island, so `dock` without her takes it back to the left bank for good.
+- `drain` is a trap and waits for the first win (`Extras.TRAPS`).
+
 ## Room 18 shows what holds the lift, 0.31.0
 
 - **The wheel, board 118.** The lift hangs on a toothed wheel right above it (`Links/Winch`, `_hang_the_winch`). The pin locks the wheel through the keystone. Its id is still `bell`, in the rules, the saves and the cases, though the bell and its alcove are gone. `_free_the_wheel` lets the chains run, and the lift stops for whoever is outside.
