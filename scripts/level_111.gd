@@ -41,6 +41,7 @@ func _process(delta: float) -> void:
 	if _aboard:
 		_miner.position.y = _lift.position.y
 	_weight.position.y = _weight_home + (LOW - _floor) * 0.5
+	%PulleyWeight.rotation = (LOW - _floor) / 19.0
 	_weight_chain.region_rect = Rect2(0, 0, 19, _weight.position.y - 60.0 - _weight_chain.position.y)
 	for chain: Sprite2D in [%ChainLeft, %ChainRight]:
 		chain.region_rect = Rect2(0, 0, 19, _lift.position.y - PULLEY)

@@ -134,8 +134,8 @@ material = SubResource("m2")
 [node name="Socket" type="Sprite2D" parent="Masonry"]
 unique_name_in_owner = true
 texture = ExtResource("9")
-position = Vector2(768, 1413)
-scale = Vector2(0.82, 0.9)
+position = Vector2(768, 1409)
+scale = Vector2(1.12, 1.2)
 material = SubResource("m2")
 
 [node name="Chain" type="Sprite2D" parent="Masonry"]

@@ -9,21 +9,23 @@
 [ext_resource type="Texture2D" path="res://art/shared/chain.png" id="7"]
 [ext_resource type="Texture2D" path="res://art/level_109/bell.png" id="8"]
 [ext_resource type="Texture2D" path="res://art/level_113/cord.png" id="9"]
-[ext_resource type="Texture2D" path="res://art/shared/pulley.png" id="10"]
-[ext_resource type="Texture2D" path="res://art/level_14/door.png" id="11"]
-[ext_resource type="Texture2D" path="res://art/level_118/lockbox.png" id="12"]
-[ext_resource type="Texture2D" path="res://art/level_114/treadle.png" id="13"]
-[ext_resource type="Texture2D" path="res://art/level_106/latch.png" id="14"]
-[ext_resource type="Texture2D" path="res://art/level_111/leaf.png" id="15"]
-[ext_resource type="Texture2D" path="res://art/level_15/boulder_2.png" id="16"]
-[ext_resource type="Texture2D" path="res://art/shared/pads.png" id="17"]
-[ext_resource type="Texture2D" path="res://art/level_106/cart.png" id="18"]
-[ext_resource type="Texture2D" path="res://art/level_106/wheel.png" id="19"]
-[ext_resource type="Texture2D" path="res://art/level_13/glow_chest.png" id="20"]
-[ext_resource type="Texture2D" path="res://art/shared/chest.png" id="21"]
-[ext_resource type="Texture2D" path="res://art/level_14/key.png" id="22"]
-[ext_resource type="Script" path="res://scripts/miner.gd" id="23"]
-[ext_resource type="Script" path="res://scripts/explorer.gd" id="24"]
+[ext_resource type="Texture2D" path="res://art/shared/chain_along.png" id="10"]
+[ext_resource type="Texture2D" path="res://art/shared/pulley.png" id="11"]
+[ext_resource type="Texture2D" path="res://art/level_14/door.png" id="12"]
+[ext_resource type="Texture2D" path="res://art/level_118/lockbox.png" id="13"]
+[ext_resource type="Texture2D" path="res://art/level_114/button.png" id="14"]
+[ext_resource type="Texture2D" path="res://art/level_106/latch.png" id="15"]
+[ext_resource type="Texture2D" path="res://art/shared/button_plain.png" id="16"]
+[ext_resource type="Texture2D" path="res://art/level_111/leaf.png" id="17"]
+[ext_resource type="Texture2D" path="res://art/level_15/boulder_2.png" id="18"]
+[ext_resource type="Texture2D" path="res://art/shared/pads.png" id="19"]
+[ext_resource type="Texture2D" path="res://art/level_106/cart.png" id="20"]
+[ext_resource type="Texture2D" path="res://art/level_106/wheel.png" id="21"]
+[ext_resource type="Texture2D" path="res://art/level_13/glow_chest.png" id="22"]
+[ext_resource type="Texture2D" path="res://art/shared/chest.png" id="23"]
+[ext_resource type="Texture2D" path="res://art/level_14/key.png" id="24"]
+[ext_resource type="Script" path="res://scripts/miner.gd" id="25"]
+[ext_resource type="Script" path="res://scripts/explorer.gd" id="26"]
 
 [sub_resource type="CanvasItemMaterial" id="m0"]
 blend_mode = 1
@@ -164,46 +166,46 @@ unique_name_in_owner = true
 
 [node name="KeyLine" type="Line2D" parent="Links"]
 unique_name_in_owner = true
-width = 6
-texture = ExtResource("9")
+width = 10
 texture_mode = 1
 joint_mode = 2
 texture_repeat = 2
-default_color = Color(0.82, 0.74, 0.66, 1)
+texture = ExtResource("9")
+default_color = Color(1, 0.96, 0.88, 1)
 
 [node name="PlateLine" type="Line2D" parent="Links"]
 unique_name_in_owner = true
-width = 6
-texture = ExtResource("9")
+width = 13
 texture_mode = 1
 joint_mode = 2
 texture_repeat = 2
-default_color = Color(0.82, 0.74, 0.66, 1)
+texture = ExtResource("10")
+default_color = Color(1, 1, 1, 1)
 
 [node name="Turn0" type="Sprite2D" parent="Links"]
 unique_name_in_owner = true
-texture = ExtResource("10")
+texture = ExtResource("11")
 position = Vector2(104, 1096)
 scale = Vector2(0.62, 0.62)
 material = SubResource("m1")
 
 [node name="Turn1" type="Sprite2D" parent="Links"]
 unique_name_in_owner = true
-texture = ExtResource("10")
+texture = ExtResource("11")
 position = Vector2(268, 1096)
 scale = Vector2(0.62, 0.62)
 material = SubResource("m1")
 
 [node name="Turn2" type="Sprite2D" parent="Links"]
 unique_name_in_owner = true
-texture = ExtResource("10")
+texture = ExtResource("11")
 position = Vector2(300, 1066)
 scale = Vector2(0.62, 0.62)
 material = SubResource("m1")
 
 [node name="Turn3" type="Sprite2D" parent="Links"]
 unique_name_in_owner = true
-texture = ExtResource("10")
+texture = ExtResource("11")
 position = Vector2(790, 1176)
 scale = Vector2(0.62, 0.62)
 material = SubResource("m1")
@@ -224,7 +226,7 @@ position = Vector2(-240, -1118)
 
 [node name="Door" type="Sprite2D" parent="Doorway/DoorwayInside"]
 unique_name_in_owner = true
-texture = ExtResource("11")
+texture = ExtResource("12")
 centered = false
 position = Vector2(276, 1124)
 scale = Vector2(0.86, 0.49)
@@ -232,41 +234,45 @@ material = SubResource("m1")
 
 [node name="Lockbox" type="Sprite2D" parent="Links"]
 unique_name_in_owner = true
-texture = ExtResource("12")
+texture = ExtResource("13")
 centered = false
 position = Vector2(104, 760)
-scale = Vector2(0.86, 0.86)
+scale = Vector2(1.2, 1.2)
 material = SubResource("m1")
 offset = Vector2(-31, -57)
 
 [node name="Pedal" type="Sprite2D" parent="Links"]
 unique_name_in_owner = true
-texture = ExtResource("13")
+texture = ExtResource("14")
 centered = false
-position = Vector2(676, 742)
-scale = Vector2(0.72, 1)
+position = Vector2(676, 726)
+scale = Vector2(0.72, 0.72)
 material = SubResource("m1")
-offset = Vector2(-62, -4)
+offset = Vector2(-64, 0)
+region_enabled = true
+region_rect = Rect2(26, 0, 144, 55)
 
 [node name="BrakeRod" type="Sprite2D" parent="Links"]
 unique_name_in_owner = true
-texture = ExtResource("14")
+texture = ExtResource("15")
 position = Vector2(652, 868)
 scale = Vector2(0.8, 3.7)
 material = SubResource("m1")
 
 [node name="Plate" type="Sprite2D" parent="Links"]
 unique_name_in_owner = true
-texture = ExtResource("13")
+texture = ExtResource("16")
 centered = false
-position = Vector2(790, 962)
-scale = Vector2(0.86, 1)
+position = Vector2(790, 948)
+scale = Vector2(0.8, 0.8)
 material = SubResource("m1")
-offset = Vector2(-62, -4)
+offset = Vector2(-90, 0)
+region_enabled = true
+region_rect = Rect2(0, 0, 170, 47)
 
 [node name="Hook" type="Sprite2D" parent="Links"]
 unique_name_in_owner = true
-texture = ExtResource("14")
+texture = ExtResource("15")
 centered = false
 position = Vector2(850, 979)
 scale = Vector2(1.25, 1.25)
@@ -276,14 +282,14 @@ rotation = 1.5708
 
 [node name="LiftTurn0" type="Sprite2D" parent="Links"]
 unique_name_in_owner = true
-texture = ExtResource("10")
+texture = ExtResource("11")
 position = Vector2(394, 384)
 scale = Vector2(0.62, 0.62)
 material = SubResource("m1")
 
 [node name="LiftTurn1" type="Sprite2D" parent="Links"]
 unique_name_in_owner = true
-texture = ExtResource("10")
+texture = ExtResource("11")
 position = Vector2(586, 384)
 scale = Vector2(0.62, 0.62)
 material = SubResource("m1")
@@ -316,7 +322,7 @@ scale = Vector2(0.9, -0.9)
 
 [node name="LeafLeft" type="Sprite2D" parent="Lift"]
 unique_name_in_owner = true
-texture = ExtResource("15")
+texture = ExtResource("17")
 centered = false
 position = Vector2(-105, -14)
 scale = Vector2(0.94, 1)
@@ -324,7 +330,7 @@ material = SubResource("m1")
 
 [node name="LeafRight" type="Sprite2D" parent="Lift"]
 unique_name_in_owner = true
-texture = ExtResource("15")
+texture = ExtResource("17")
 centered = false
 position = Vector2(105, -14)
 scale = Vector2(-0.94, 1)
@@ -332,7 +338,7 @@ material = SubResource("m1")
 
 [node name="Rock" type="Sprite2D" parent="."]
 unique_name_in_owner = true
-texture = ExtResource("16")
+texture = ExtResource("18")
 position = Vector2(790, 454)
 scale = Vector2(0.58, 0.58)
 material = SubResource("m1")
@@ -344,7 +350,7 @@ scale = Vector2(0.72, 0.72)
 
 [node name="PadsBack" type="Sprite2D" parent="Cart"]
 unique_name_in_owner = true
-texture = ExtResource("17")
+texture = ExtResource("19")
 centered = false
 position = Vector2(-66, -108)
 scale = Vector2(0.88, 0.88)
@@ -356,7 +362,7 @@ unique_name_in_owner = true
 
 [node name="Pads" type="Sprite2D" parent="Cart"]
 unique_name_in_owner = true
-texture = ExtResource("17")
+texture = ExtResource("19")
 centered = false
 position = Vector2(-66, -98)
 scale = Vector2(0.88, 0.88)
@@ -364,7 +370,7 @@ material = SubResource("m1")
 
 [node name="Body" type="Sprite2D" parent="Cart"]
 unique_name_in_owner = true
-texture = ExtResource("18")
+texture = ExtResource("20")
 centered = false
 position = Vector2(-69, -88)
 scale = Vector2(0.49, 0.49)
@@ -372,14 +378,14 @@ material = SubResource("m1")
 
 [node name="WheelBack" type="Sprite2D" parent="Cart"]
 unique_name_in_owner = true
-texture = ExtResource("19")
+texture = ExtResource("21")
 position = Vector2(-36, -18)
 scale = Vector2(0.295, 0.295)
 material = SubResource("m1")
 
 [node name="WheelFront" type="Sprite2D" parent="Cart"]
 unique_name_in_owner = true
-texture = ExtResource("19")
+texture = ExtResource("21")
 position = Vector2(34, -18)
 scale = Vector2(0.295, 0.295)
 material = SubResource("m1")
@@ -389,7 +395,7 @@ unique_name_in_owner = true
 
 [node name="ChestRays" type="Sprite2D" parent="Light"]
 unique_name_in_owner = true
-texture = ExtResource("20")
+texture = ExtResource("22")
 centered = false
 position = Vector2(32.14, 1197.06)
 scale = Vector2(0.45798, 0.45798)
@@ -405,7 +411,7 @@ modulate = Color(0, 0, 0, 0.75)
 
 [node name="Chest" type="Sprite2D" parent="Treasure"]
 unique_name_in_owner = true
-texture = ExtResource("21")
+texture = ExtResource("23")
 centered = false
 position = Vector2(58, 1239.21)
 scale = Vector2(0.3, 0.3)
@@ -421,7 +427,7 @@ material = SubResource("m0")
 
 [node name="Key" type="Sprite2D" parent="Treasure"]
 unique_name_in_owner = true
-texture = ExtResource("22")
+texture = ExtResource("24")
 position = Vector2(216, 426)
 scale = Vector2(0.62, 0.62)
 material = SubResource("m1")
@@ -449,7 +455,7 @@ modulate = Color(0, 0, 0, 0.8)
 
 [node name="Miner" type="Node2D" parent="Heroes"]
 unique_name_in_owner = true
-script = ExtResource("23")
+script = ExtResource("25")
 position = Vector2(440, 512)
 size = 0.36
 pace = 170
@@ -471,7 +477,7 @@ modulate = Color(0, 0, 0, 0.8)
 
 [node name="Explorer" type="Node2D" parent="Heroes"]
 unique_name_in_owner = true
-script = ExtResource("24")
+script = ExtResource("26")
 position = Vector2(540, 512)
 size = 0.36
 pace = 170

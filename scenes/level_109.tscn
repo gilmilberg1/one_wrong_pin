@@ -73,6 +73,7 @@ unique_name_in_owner = true
 texture = ExtResource("6")
 centered = false
 position = Vector2(470, 520)
+modulate = Color(1.7, 1.65, 1.6, 1)
 material = SubResource("smooth")
 
 [node name="Hall" type="Sprite2D" parent="Scenery"]

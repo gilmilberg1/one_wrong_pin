@@ -7,6 +7,8 @@ extends SceneTree
 
 const Rules := preload("res://logic/expedition_rules.gd")
 
+## What has to be pulled before the first extra pin of a room is there.
+const BEFORE := {118: ["north"], 120: ["stop"]}
 var errors := 0
 var looks := 0
 var pulls := 0
@@ -84,7 +86,8 @@ func _first_time(id: int) -> void:
 		check(main.board.pin(pin_id) != null, "%d has a hint for a hidden pin" % id)
 		await main.board.pull(pin_id)
 	check(main.board.state.status == "won", "%d cannot be won with the pins in view" % id)
-	check(main.trip.stars(id) == 1, "%d gave %d stars" % [id, main.trip.stars(id)])
+	# In two rooms the rescue itself can bring the amber along.
+	check(main.trip.stars(id) == 1 or id in Extras.EARLY, "%d gave %d stars" % [id, main.trip.stars(id)])
 	await _frames(20)
 	await _close()
 	# The same save again: now they are there, and silver.
@@ -101,7 +104,8 @@ func _old_try(id: int) -> void:
 	trip.open()
 	trip.jump(Campaign.position_of(id))
 	var extra: String = Rules.EXTRA[id][0]
-	trip.pull(trip.state(), extra)
+	for pin_id: String in BEFORE.get(id, []) + [extra]:
+		trip.pull(trip.state(), pin_id)
 	check(trip.stars(id) == 0, "The old try is not fresh")
 	main = load("res://scenes/main.tscn").instantiate()
 	Progress.set_current(Campaign.position_of(id))

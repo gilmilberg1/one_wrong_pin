@@ -87,8 +87,8 @@ modulate = Color(0.72, 0.74, 0.78, 1)
 
 [node name="Socket" type="Sprite2D" parent="Scenery"]
 texture = ExtResource("7")
-position = Vector2(626, 1413)
-scale = Vector2(0.82, 0.9)
+position = Vector2(626, 1409)
+scale = Vector2(1.12, 1.2)
 material = SubResource("smooth")
 
 [node name="Light" type="Node2D" parent="."]

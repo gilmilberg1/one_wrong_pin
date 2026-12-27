@@ -64,6 +64,7 @@ centered = false
 position = Vector2(217, 650)
 scale = Vector2(0.8, 0.8)
 material = SubResource("m0")
+modulate = Color(1.7, 1.65, 1.6, 1)
 
 [node name="Scenery" type="Node2D" parent="."]
 unique_name_in_owner = true

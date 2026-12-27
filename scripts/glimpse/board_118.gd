@@ -26,7 +26,7 @@ func tell(g: Glimpse, b: Level118, pin_id: String) -> void:
 			g.way([x.PULLEY + Vector2(-16, 6), b._key.position + Vector2(20, 10)])
 		"rocks":
 			var there: bool = "cart" in open
-			g.shifts([b._rock], Vector2(b.CART_STOP, b.TRACK - (66.0 if there else 34.0)) - b._rock.position)
+			g.shifts([b._rock], Vector2(b.CART_STOP, b.TRACK - b.PLATE - (66.0 if there else 34.0)) - b._rock.position)
 			g.rim([b._plate])
 			g.spot(g.extent(b._plate))
 			if there:
@@ -34,7 +34,7 @@ func tell(g: Glimpse, b: Level118, pin_id: String) -> void:
 				_door(g, b, 1.0)
 		"cart":
 			var parts: Array = [b._cart]
-			g.shifts(parts, Vector2(780.0 - b._cart.position.x, 0))
+			g.shifts(parts, Vector2(780.0 - b._cart.position.x, -b.PLATE))
 		"catch":
 			g.swings([b._hook], b._hook.position, -b._hook.rotation)
 		"bell":

@@ -127,7 +127,7 @@ LOG = 'art/level_108/log.png'
 
 def dock_parts(s, x0, x1, chain_x, chain_top, seat, fall, roof=1306, end=912):
     """What boards 117 and 119 share: shutters of the drain, the stone on its chain, the water of the channel."""
-    s.pic('Masonry/ShutterLeft', 'art/level_108/shutter.png', (404, 1425)); s.pic('Masonry/ShutterRight', 'art/level_108/shutter.png', (512, 1425), (-1., 1.)); s.pic('Masonry/Socket', 'art/level_108/socket.png', (chain_x, 1413), (.82, .9), corner=False)
+    s.pic('Masonry/ShutterLeft', 'art/level_108/shutter.png', (404, 1425)); s.pic('Masonry/ShutterRight', 'art/level_108/shutter.png', (512, 1425), (-1., 1.)); s.pic('Masonry/Socket', 'art/level_108/socket.png', (chain_x, 1409), (1.12, 1.2), corner=False)
     s.rope('Masonry/Chain', (chain_x, chain_top), seat - chain_top, .9); s.pic('Masonry/Anchor', 'art/level_14/stone.png', (chain_x, seat), .27, corner=False)
     s.clip('Drop', -300, -600, end, 1500); s.node('Drop/DropInside/Raft')
     s.node('Flow'); stream(s, 'Flow/Fall', *fall, 46, 300); s.clip('Hole', 404, 1424, 512, 1506); stream(s, 'Hole/HoleInside/Leak', 458, 1420, 100, 90, narrow=1.)
@@ -139,7 +139,7 @@ def explorers(s, x, xe, y, size, pace=160.): s.hero(x, y, size, pace); s.hero(xe
 
 def line(s, path, width=7., rope=True, **props):
     """A rope or cable drawn along points by the script."""
-    s.node(path, 'Line2D', width=width, texture=s.res('art/level_113/cord.png'), texture_mode=1, joint_mode=2, texture_repeat=2, **{'default_color': (.82, .74, .66, 1.), **props})
+    s.node(path, 'Line2D', width=width, texture_mode=1, joint_mode=2, texture_repeat=2, **{'texture': s.res('art/level_113/cord.png'), 'default_color': (.82, .74, .66, 1.), **props})
 
 
 def board_117():
@@ -160,11 +160,11 @@ def board_118():
     s.node('Trap')
     for i in range(3): s.pic(f'Trap/Plank{i}', 'art/level_115/road.png', (458 + 32 * i, 1341), corner=False, region_enabled=True, region_rect=f'Rect2({32 * i}, 0, 32, 58)')
     s.rope('Scenery/BellChain', (216, 846), 40, .8); s.pic('Scenery/Bell', 'art/level_109/bell.png', (216, 872), .66, offset=(-75, -6))
-    s.node('Links'); line(s, 'Links/KeyLine', 6.); line(s, 'Links/PlateLine', 6.)
+    s.node('Links'); line(s, 'Links/KeyLine', 10., default_color=(1., .96, .88, 1.)); line(s, 'Links/PlateLine', 13., texture=s.res('art/shared/chain_along.png'), default_color=(1., 1., 1., 1.))
     for i, (x, y) in enumerate(((104, 1096), (268, 1096), (300, 1066), (790, 1176))): s.pic(f'Links/Turn{i}', 'art/shared/pulley.png', (x, y), .62, corner=False)
     s.clip('Doorway', 240, 1118, 346, 1330); s.pic('Doorway/DoorwayInside/Door', 'art/level_14/door.png', (276, 1124), (.86, .49))
-    s.pic('Links/Lockbox', 'art/level_118/lockbox.png', (104, 760), .86, offset=(-31, -57)); s.pic('Links/Pedal', 'art/level_114/treadle.png', (676, 742), (.72, 1.), offset=(-62, -4)); s.pic('Links/BrakeRod', 'art/level_106/latch.png', (652, 868), (.8, 3.7), corner=False)
-    s.pic('Links/Plate', 'art/level_114/treadle.png', (790, 962), (.86, 1.), offset=(-62, -4)); s.pic('Links/Hook', 'art/level_106/latch.png', (850, 979), 1.25, offset=(-9, -36), rotation=1.5708)
+    s.pic('Links/Lockbox', 'art/level_118/lockbox.png', (104, 760), 1.2, offset=(-31, -57)); s.pic('Links/Pedal', 'art/level_114/button.png', (676, 726), .72, offset=(-64, 0), region_enabled=True, region_rect='Rect2(26, 0, 144, 55)'); s.pic('Links/BrakeRod', 'art/level_106/latch.png', (652, 868), (.8, 3.7), corner=False)
+    s.pic('Links/Plate', 'art/shared/button_plain.png', (790, 948), .8, offset=(-90, 0), region_enabled=True, region_rect='Rect2(0, 0, 170, 47)'); s.pic('Links/Hook', 'art/level_106/latch.png', (850, 979), 1.25, offset=(-9, -36), rotation=1.5708)
     [s.pic(f'Links/LiftTurn{i}', 'art/shared/pulley.png', (x, 384), .62, corner=False) for i, x in enumerate((394, 586))]; s.node('Lift', position=(490, 512)); s.rope('Lift/ChainLeft', (-96, 4), 900, scale=(.9, -.9)); s.rope('Lift/ChainRight', (96, 4), 900, scale=(.9, -.9)); s.pic('Lift/LeafLeft', 'art/level_111/leaf.png', (-105, -14), (.94, 1.)); s.pic('Lift/LeafRight', 'art/level_111/leaf.png', (105, -14), (-.94, 1.))
     s.pic('Rock', 'art/level_15/boulder_2.png', (790, 454), .58, corner=False); cart(s, 'Cart', 668, 980, .72)
     s.node('Treasure'); s.treasure(58, 1326, .30); s.pic('Treasure/KeyGlow', 'art/shared/glow_soft.png', (0, 0), .62, 'add'); s.pic('Treasure/Key', 'art/level_14/key.png', (216, 426), .62, corner=False)
@@ -207,7 +207,7 @@ def board_120():
     s.node('Road'); s.script('Road/Beast', 'scripts/beast.gd', position=(356, 1212), scale=(.35, .35)); s.pic('Road/Beast/BeastShadow', 'art/shared/glow_soft.png', (-190, -22), (3., .26), None, modulate=(0., 0., 0., .8)); s.pic('Road/Beast/Tail', 'art/level_109/tail.png', (302, -22), offset=(0, -55)); s.script('Road/Beast/Crocodile', 'scripts/crocodile.gd')
     s.node('Catch', position=(362, 498)); s.rope('Catch/Line', (0, -78), 40, tex='art/shared/rope.png', scale=(.75, 1.)); s.pic('Catch/Fish', 'art/level_109/fish.png', (0, 0), .60, corner=False, rotation=-1.5708)
     crusher(s, 146, 916, 718)
-    s.node('Winch', position=(781, 1200)); s.rope('Winch/ChainLeft', (-78, 4), 1000, scale=(.8, -.8)); s.rope('Winch/ChainRight', (78, 4), 1000, scale=(.8, -.8)); s.pic('Winch/Car', 'art/level_120/car.png', (-86, -7), (.977, 1.)); s.pic('Winch/Collar', 'art/level_111/collar.png', (78, -300), .8, corner=False)
+    s.node('Winch', position=(781, 1200)); s.rope('Winch/ChainLeft', (-78, 4), 1000, scale=(.8, -.8)); s.rope('Winch/ChainRight', (78, 4), 1000, scale=(.8, -.8)); s.pic('Winch/Car', 'art/level_120/car.png', (-86, -7), (.977, 1.)); s.pic('Winch/Step', 'art/level_114/button.png', (-44, -20), .5, offset=(-64, 0), region_enabled=True, region_rect='Rect2(26, 0, 144, 48)'); s.pic('Winch/Collar', 'art/level_111/collar.png', (78, -300), .8, corner=False)
     s.pic('Chute', 'art/level_120/chute.png', (867, 756), offset=(-77, -12))
     s.node('Treasure'); s.treasure(740, 464, .27, True); s.pic('Treasure/KeyGlow', 'art/shared/glow_soft.png', (0, 0), .62, 'add'); s.pic('Treasure/Key', 'art/level_14/key.png', (820, 640), .56, corner=False)
     s.node('Heroes'); s.node('Steam'); s.hero(196, 1200, .36, 175.); s.hero(88, 1200, .36, 175., 'Explorer', 'explorer', 'ExplorerGlow', 'ExplorerShadow'); s.node('Pins'); s.node('Front'); s.save()
@@ -221,7 +221,7 @@ def board_111():
     s.node('Shaft'); s.rope('Shaft/WeightChain', (716, 740), 200); s.pic('Shaft/Weight', 'art/level_14/stone.png', (716, 838), .50, corner=False)
     s.node('Lift', position=(452, 1240)); s.rope('Lift/ChainLeft', (-92, 6), 1000, scale=(1., -1.)); s.rope('Lift/ChainRight', (92, 6), 1000, scale=(1., -1.))
     s.pic('Lift/LeafLeft', 'art/level_111/leaf.png', (-112, -14), offset=(0, 0)); s.pic('Lift/LeafRight', 'art/level_111/leaf.png', (112, -14), (-1., 1.))
-    s.pic('Shaft/PulleyLeft', 'art/shared/pulley.png', (360, 588), corner=False); s.pic('Shaft/PulleyRight', 'art/shared/pulley.png', (544, 588), corner=False)
+    line(s, 'Shaft/Link', 14., texture=s.res('art/shared/chain_along.png'), default_color=(1., 1., 1., 1.), points=points((560, 596), (690, 611), (702, 615), (711, 624), (715, 636), (715, 656))); s.pic('Shaft/PulleyWeight', 'art/shared/pulley.png', (693, 634), .8, corner=False); s.pic('Shaft/PulleyLeft', 'art/shared/pulley.png', (360, 588), corner=False); s.pic('Shaft/PulleyRight', 'art/shared/pulley.png', (544, 588), corner=False)
     s.pic('Lift/Collar', 'art/level_111/collar.png', (-92, -262), corner=False)
     s.treasure(738, 650, .40, True)
     s.pic('Treasure/KeyGlow', 'art/shared/glow_soft.png', (0, 0), .62, 'add'); s.pic('Treasure/Key', 'art/level_14/key.png', (452, 440), .72, corner=False)
@@ -297,7 +297,7 @@ def board_114():
 def board_115():
     s = Scene(115, gate_pins=['gate', 'cart', 'bridge'], pin_scales=dict(bait=.56, cage=.58, cart=.50, rocks=.60, gate=.60, bridge=.50), gate_slot_y=900., ledge_y=1150., treasure_x=752., gate_lift=420., coins_at=coins(790, 1150, .27),
               guard_at=(626, 1150), alcove_at=(626, 1148), guard_size=.41, alcove_size=.29, cart_stop=632., rock_seat=(0., -92.))
-    s.node('Lair'); s.pic('Lair/PenWall', 'art/level_115/pen.png', (226, 924), mat=None); s.node('Lair/Stage'); s.pic('Lair/Door', 'art/level_109/bars.png', (217, 650), .80); s.node('Scenery')
+    s.node('Lair'); s.pic('Lair/PenWall', 'art/level_115/pen.png', (226, 924), mat=None); s.node('Lair/Stage'); s.pic('Lair/Door', 'art/level_109/bars.png', (217, 650), .80, modulate=(1.7, 1.65, 1.6, 1.)); s.node('Scenery')
     s.pic('Scenery/Hall', 'art/level_115/hall.png', (0, 170), mat=None); s.light([(102, 1032, 130), (252, 776, 150), (808, 940, 180), (560, 892, 120)])
     s.rope('Scenery/BellChain', (334, 262), 92); s.pic('Scenery/Bell', 'art/level_109/bell.png', (334, 348), .84, offset=(-75, -6)); s.rope('Scenery/BellRope', (334, 482), 300, tex='art/shared/rope.png')
     s.node('Den'); s.node('Bridge')

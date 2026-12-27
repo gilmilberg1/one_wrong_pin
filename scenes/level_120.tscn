@@ -28,14 +28,15 @@
 [ext_resource type="Texture2D" path="res://art/level_14/gear.png" id="26"]
 [ext_resource type="Texture2D" path="res://art/level_14/stone.png" id="27"]
 [ext_resource type="Texture2D" path="res://art/level_120/car.png" id="28"]
-[ext_resource type="Texture2D" path="res://art/level_111/collar.png" id="29"]
-[ext_resource type="Texture2D" path="res://art/level_120/chute.png" id="30"]
-[ext_resource type="Texture2D" path="res://art/level_13/glow_chest.png" id="31"]
-[ext_resource type="Texture2D" path="res://art/level_14/chest_shut.png" id="32"]
-[ext_resource type="Texture2D" path="res://art/level_14/chest_open.png" id="33"]
-[ext_resource type="Texture2D" path="res://art/level_14/key.png" id="34"]
-[ext_resource type="Script" path="res://scripts/miner.gd" id="35"]
-[ext_resource type="Script" path="res://scripts/explorer.gd" id="36"]
+[ext_resource type="Texture2D" path="res://art/level_114/button.png" id="29"]
+[ext_resource type="Texture2D" path="res://art/level_111/collar.png" id="30"]
+[ext_resource type="Texture2D" path="res://art/level_120/chute.png" id="31"]
+[ext_resource type="Texture2D" path="res://art/level_13/glow_chest.png" id="32"]
+[ext_resource type="Texture2D" path="res://art/level_14/chest_shut.png" id="33"]
+[ext_resource type="Texture2D" path="res://art/level_14/chest_open.png" id="34"]
+[ext_resource type="Texture2D" path="res://art/level_14/key.png" id="35"]
+[ext_resource type="Script" path="res://scripts/miner.gd" id="36"]
+[ext_resource type="Script" path="res://scripts/explorer.gd" id="37"]
 
 [sub_resource type="CanvasItemMaterial" id="m0"]
 blend_mode = 1
@@ -420,16 +421,27 @@ position = Vector2(-86, -7)
 scale = Vector2(0.977, 1)
 material = SubResource("m1")
 
-[node name="Collar" type="Sprite2D" parent="Winch"]
+[node name="Step" type="Sprite2D" parent="Winch"]
 unique_name_in_owner = true
 texture = ExtResource("29")
+centered = false
+position = Vector2(-44, -20)
+scale = Vector2(0.5, 0.5)
+material = SubResource("m1")
+offset = Vector2(-64, 0)
+region_enabled = true
+region_rect = Rect2(26, 0, 144, 48)
+
+[node name="Collar" type="Sprite2D" parent="Winch"]
+unique_name_in_owner = true
+texture = ExtResource("30")
 position = Vector2(78, -300)
 scale = Vector2(0.8, 0.8)
 material = SubResource("m1")
 
 [node name="Chute" type="Sprite2D" parent="."]
 unique_name_in_owner = true
-texture = ExtResource("30")
+texture = ExtResource("31")
 centered = false
 position = Vector2(867, 756)
 material = SubResource("m1")
@@ -440,7 +452,7 @@ unique_name_in_owner = true
 
 [node name="ChestRays" type="Sprite2D" parent="Light"]
 unique_name_in_owner = true
-texture = ExtResource("31")
+texture = ExtResource("32")
 centered = false
 position = Vector2(716.726, 347.954)
 scale = Vector2(0.412182, 0.412182)
@@ -456,7 +468,7 @@ modulate = Color(0, 0, 0, 0.75)
 
 [node name="ChestShut" type="Sprite2D" parent="Treasure"]
 unique_name_in_owner = true
-texture = ExtResource("32")
+texture = ExtResource("33")
 centered = false
 position = Vector2(741.08, 379.269)
 scale = Vector2(0.3834, 0.3834)
@@ -464,7 +476,7 @@ material = SubResource("m1")
 
 [node name="Chest" type="Sprite2D" parent="Treasure"]
 unique_name_in_owner = true
-texture = ExtResource("33")
+texture = ExtResource("34")
 centered = false
 position = Vector2(741.08, 379.269)
 scale = Vector2(0.3834, 0.3834)
@@ -481,7 +493,7 @@ material = SubResource("m0")
 
 [node name="Key" type="Sprite2D" parent="Treasure"]
 unique_name_in_owner = true
-texture = ExtResource("34")
+texture = ExtResource("35")
 position = Vector2(820, 640)
 scale = Vector2(0.56, 0.56)
 material = SubResource("m1")
@@ -509,7 +521,7 @@ modulate = Color(0, 0, 0, 0.8)
 
 [node name="Miner" type="Node2D" parent="Heroes"]
 unique_name_in_owner = true
-script = ExtResource("35")
+script = ExtResource("36")
 position = Vector2(196, 1200)
 size = 0.36
 pace = 175
@@ -531,7 +543,7 @@ modulate = Color(0, 0, 0, 0.8)
 
 [node name="Explorer" type="Node2D" parent="Heroes"]
 unique_name_in_owner = true
-script = ExtResource("36")
+script = ExtResource("37")
 position = Vector2(88, 1200)
 size = 0.36
 pace = 175

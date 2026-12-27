@@ -8,13 +8,15 @@
 [ext_resource type="Texture2D" path="res://art/level_14/stone.png" id="6"]
 [ext_resource type="Shader" path="res://shaders/smooth_art.gdshader" id="7"]
 [ext_resource type="Texture2D" path="res://art/level_111/leaf.png" id="8"]
-[ext_resource type="Texture2D" path="res://art/shared/pulley.png" id="9"]
-[ext_resource type="Texture2D" path="res://art/level_111/collar.png" id="10"]
-[ext_resource type="Texture2D" path="res://art/level_13/glow_chest.png" id="11"]
-[ext_resource type="Texture2D" path="res://art/level_14/chest_shut.png" id="12"]
-[ext_resource type="Texture2D" path="res://art/level_14/chest_open.png" id="13"]
-[ext_resource type="Texture2D" path="res://art/level_14/key.png" id="14"]
-[ext_resource type="Script" path="res://scripts/miner.gd" id="15"]
+[ext_resource type="Texture2D" path="res://art/shared/chain_along.png" id="9"]
+[ext_resource type="Texture2D" path="res://art/level_113/cord.png" id="10"]
+[ext_resource type="Texture2D" path="res://art/shared/pulley.png" id="11"]
+[ext_resource type="Texture2D" path="res://art/level_111/collar.png" id="12"]
+[ext_resource type="Texture2D" path="res://art/level_13/glow_chest.png" id="13"]
+[ext_resource type="Texture2D" path="res://art/level_14/chest_shut.png" id="14"]
+[ext_resource type="Texture2D" path="res://art/level_14/chest_open.png" id="15"]
+[ext_resource type="Texture2D" path="res://art/level_14/key.png" id="16"]
+[ext_resource type="Script" path="res://scripts/miner.gd" id="17"]
 
 [sub_resource type="CanvasItemMaterial" id="m0"]
 blend_mode = 1
@@ -148,27 +150,44 @@ position = Vector2(112, -14)
 scale = Vector2(-1, 1)
 material = SubResource("m1")
 
+[node name="Link" type="Line2D" parent="Shaft"]
+unique_name_in_owner = true
+width = 14
+texture_mode = 1
+joint_mode = 2
+texture_repeat = 2
+texture = ExtResource("9")
+default_color = Color(1, 1, 1, 1)
+points = PackedVector2Array(560, 596, 690, 611, 702, 615, 711, 624, 715, 636, 715, 656)
+
+[node name="PulleyWeight" type="Sprite2D" parent="Shaft"]
+unique_name_in_owner = true
+texture = ExtResource("11")
+position = Vector2(693, 634)
+scale = Vector2(0.8, 0.8)
+material = SubResource("m1")
+
 [node name="PulleyLeft" type="Sprite2D" parent="Shaft"]
 unique_name_in_owner = true
-texture = ExtResource("9")
+texture = ExtResource("11")
 position = Vector2(360, 588)
 material = SubResource("m1")
 
 [node name="PulleyRight" type="Sprite2D" parent="Shaft"]
 unique_name_in_owner = true
-texture = ExtResource("9")
+texture = ExtResource("11")
 position = Vector2(544, 588)
 material = SubResource("m1")
 
 [node name="Collar" type="Sprite2D" parent="Lift"]
 unique_name_in_owner = true
-texture = ExtResource("10")
+texture = ExtResource("12")
 position = Vector2(-92, -262)
 material = SubResource("m1")
 
 [node name="ChestRays" type="Sprite2D" parent="Light"]
 unique_name_in_owner = true
-texture = ExtResource("11")
+texture = ExtResource("13")
 centered = false
 position = Vector2(703.52, 478.08)
 scale = Vector2(0.61064, 0.61064)
@@ -184,7 +203,7 @@ modulate = Color(0, 0, 0, 0.75)
 
 [node name="ChestShut" type="Sprite2D" parent="Treasure"]
 unique_name_in_owner = true
-texture = ExtResource("12")
+texture = ExtResource("14")
 centered = false
 position = Vector2(739.6, 524.472)
 scale = Vector2(0.568, 0.568)
@@ -192,7 +211,7 @@ material = SubResource("m1")
 
 [node name="Chest" type="Sprite2D" parent="Treasure"]
 unique_name_in_owner = true
-texture = ExtResource("13")
+texture = ExtResource("15")
 centered = false
 position = Vector2(739.6, 524.472)
 scale = Vector2(0.568, 0.568)
@@ -209,7 +228,7 @@ material = SubResource("m0")
 
 [node name="Key" type="Sprite2D" parent="Treasure"]
 unique_name_in_owner = true
-texture = ExtResource("14")
+texture = ExtResource("16")
 position = Vector2(452, 440)
 scale = Vector2(0.72, 0.72)
 material = SubResource("m1")
@@ -234,7 +253,7 @@ modulate = Color(0, 0, 0, 0.8)
 
 [node name="Miner" type="Node2D" parent="Heroes"]
 unique_name_in_owner = true
-script = ExtResource("15")
+script = ExtResource("17")
 position = Vector2(140, 1010)
 size = 0.47
 pace = 170

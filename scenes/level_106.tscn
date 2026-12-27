@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Texture2D" path="res://art/level_108/socket.png" id="seat"]
 [ext_resource type="Script" path="res://scripts/level_106.gd" id="1"]
 [ext_resource type="Shader" path="res://shaders/smooth_art.gdshader" id="2"]
 [ext_resource type="Texture2D" path="res://art/level_106/hall.png" id="3"]
@@ -161,6 +162,11 @@ texture = ExtResource("12")
 centered = false
 position = Vector2(-256, -56)
 material = SubResource("smooth")
+
+[node name="Seat" type="Sprite2D" parent="Drop/Inside/Beam"]
+texture = ExtResource("seat")
+position = Vector2(300, -52)
+scale = Vector2(1.05, 1.0)
 
 [node name="Masonry" type="Node2D" parent="."]
 

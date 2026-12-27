@@ -12,6 +12,9 @@ const MINER_SEAT := 440.0
 const EXPLORER_SEAT := 540.0
 const CART_FROM := 668.0
 const CART_STOP := 790.0
+## How far the two buttons stand out: hers for a person, the other for a weight.
+const STEP := 17.0
+const PLATE := 14.0
 const DOOR_SHUT := 1124.0
 const DOOR_LIFT := 200.0
 
@@ -20,6 +23,7 @@ var _car := TOP
 var _riders: Array[Miner] = []
 var _open_door := 0.0
 var _plate_down := 0.0
+var _step_down := 0.0
 var _ringing := 0.0
 
 @onready var _explorer: Explorer = %Explorer
@@ -43,6 +47,8 @@ func _ready() -> void:
 	_explorer.facing = -1.0
 	for who in _riders:
 		_stand(who, TOP)
+	_key_line.antialiased = true
+	_key_line.add_child(Edge.new())
 
 
 func _process(delta: float) -> void:
@@ -58,7 +64,12 @@ func _process(delta: float) -> void:
 	for wheel: Sprite2D in [%LiftTurn0, %LiftTurn1]:
 		wheel.rotation = _car / 15.0
 	_door.position.y = DOOR_SHUT - DOOR_LIFT * _open_door
-	_plate.position.y = TRACK - 18.0 + _plate_down
+	# What sinks into the floor is cut off there. The cart climbs onto its button.
+	_plate.position.y = TRACK - 32.0 + _plate_down
+	_plate.region_rect.size.y = 47.0 - _plate_down / 0.8
+	%Pedal.position.y = PERCH - 34.0 + _step_down
+	%Pedal.region_rect.size.y = 55.0 - _step_down / 0.72
+	_cart.position.y = TRACK + (_plate_down - PLATE) * smoothstep(CART_FROM + 30.0, CART_FROM + 80.0, _cart.position.x)
 	_bell.rotation = 0.34 * _ringing * sin(_clock * 11.0)
 	_key_line.points = PackedVector2Array([Vector2(104, 742), Vector2(93, 1092), Vector2(97, 1104), Vector2(108, 1107), Vector2(264, 1085), Vector2(275, 1090), Vector2(279, 1100), Vector2(279, 1120)])
 	_plate_line.points = PackedVector2Array([Vector2(801, TRACK + _plate_down), Vector2(801, 1176), Vector2(797, 1184), Vector2(788, 1187), Vector2(304, 1055), Vector2(294, 1058), Vector2(289, 1068), Vector2(289, 1120)])
@@ -139,9 +150,10 @@ func _jump_to_the_perch() -> void:
 func _jump_to_the_pedal() -> void:
 	_lift_gate(0.26, "south")
 	await wait(0.2)
-	await _jump_out(_explorer, 640.0, Vector2(682.0, PERCH))
+	await _jump_out(_explorer, 640.0, Vector2(682.0, PERCH - STEP))
 	# Her weight brings the brake down on the rail.
-	glide(%Pedal, "position:y", %Pedal.position.y + 6.0, 0.12)
+	glide(self, "_step_down", STEP, 0.16)
+	glide(_explorer, "position:y", PERCH, 0.16)
 	glide(%BrakeRod, "position:y", %BrakeRod.position.y + 26.0, 0.14)
 	Fx.sparks(_front, Vector2(652, 966), Vector2(10, 3), 10, 0.06, 0.5)
 	await wait(0.35)
@@ -181,11 +193,11 @@ func _use_the_key() -> void:
 	_key.reparent(_front)
 	_has_key = false
 	glide(_key, "rotation", -0.4, 0.26)
-	glide(_key, "position", Vector2(104, 736), 0.28)
-	glide(_key, "scale", Vector2.ONE * 0.30, 0.28)
+	glide(_key, "position", Vector2(104, 726), 0.28)
+	glide(_key, "scale", Vector2.ONE * 0.36, 0.28)
 	await wait(0.32)
 	glide(_key, "rotation", 1.0, 0.2, 0.0, Tween.TRANS_BACK, Tween.EASE_OUT)
-	Fx.sparks(_front, Vector2(104, 736), Vector2(6, 6), 12, 0.08, 0.6)
+	Fx.sparks(_front, Vector2(104, 726), Vector2(6, 6), 12, 0.08, 0.6)
 	await _raise_the_door(_key_line)
 	_key.hide()
 	_miner.turn(true)
@@ -231,13 +243,12 @@ func _roll_the_cart() -> void:
 func _load_the_cart() -> void:
 	pin("rocks").pull(420.0, 0.26)
 	_startle(0.05, _explorer)
-	_throw(_rock, Vector2(CART_STOP, TRACK - 66.0), 0.44, 0.0, 1.1, 0.14)
+	_throw(_rock, Vector2(CART_STOP, TRACK - 66.0 - PLATE), 0.44, 0.0, 1.1, 0.14)
 	await wait(0.58)
 	_rock.reparent(%Load)
 	knock(8.0)
-	Fx.dust(_front, Vector2(CART_STOP, TRACK - 70.0), 9, 0.55)
-	glide(self, "_plate_down", 12.0, 0.12)
-	glide(_cart, "position:y", _cart.position.y + 12.0, 0.12)
+	Fx.dust(_front, Vector2(CART_STOP, TRACK - 84.0), 9, 0.55)
+	glide(self, "_plate_down", PLATE, 0.12)
 	await wait(0.16)
 	await _raise_the_door(_plate_line)
 	_explorer.feel(Miner.Mood.RELIEF)
@@ -392,12 +403,12 @@ func _smash_the_plate() -> void:
 	pin("rocks").pull(420.0, 0.26)
 	_startle()
 	_startle(0.05, _explorer)
-	_throw(_rock, Vector2(CART_STOP, TRACK - 34.0), 0.48, 0.0, 1.0, 0.14)
+	_throw(_rock, Vector2(CART_STOP, TRACK - 34.0 - PLATE), 0.48, 0.0, 1.0, 0.14)
 	await wait(0.62)
 	knock(11.0)
 	Fx.dust(_front, Vector2(CART_STOP, TRACK - 6.0), 16, 0.75)
 	glide(_plate, "rotation", -0.22, 0.08)
-	glide(self, "_plate_down", 16.0, 0.08)
+	glide(self, "_plate_down", PLATE, 0.08)
 	glide(_plate_line, "modulate:a", 0.0, 0.2)
 	_throw(_rock, Vector2(842, TRACK - 34.0), 0.4, 26.0, 1.6)
 	_slam_the_door()

@@ -56,7 +56,7 @@ def lift():
     u = X + (Y - 3) * .59 * (1 - X / 111.); slat = np.clip(np.abs(np.mod(u, 11) - 5.5) - 2.3, 0, 1); edge = np.clip(1 - np.minimum(np.minimum(Y - 3, 25 - Y) / 3.4, np.minimum(u - 16, 111 - u) / 5.), 0, 1) > .02; m = np.maximum(slat, edge); s = cv2.resize(tile(iron()[1:8], 60, 7), (w * k, h * k), interpolation=cv2.INTER_CUBIC); c = mix(c, s * (1.35 - .5 * Y / 25)[..., None] + 18, top * m); a = top * (.35 + .65 * m); c = mix(c, c * 0 + 8, top * (1 - m))
     f = bar(108, 14, 1.15); y0 = 25 * k; c[y0:y0 + f.shape[0], 3 * k:3 * k + f.shape[1]] = f; a[y0:y0 + f.shape[0], 3 * k:3 * k + f.shape[1]] = 1; c[(39 * k):(41 * k), 3 * k:111 * k] = 6; a[39 * k:41 * k, 3 * k:111 * k] = .85
     # one golden boot print, its fellow comes with the mirror image
-    plate = poly([(76, 6), (111, 6), (111, 22), (72, 22)], w, h, k); g = np.array([44, 140, 205.]) * (1.15 - .35 * Y / 22)[..., None]; c = mix(c, g, plate); a = np.maximum(a, plate); q = lambda x, y, rx, ry: np.clip((1 - np.hypot((X - x) / rx, (Y - y) / ry)) * 8, 0, 1); sole = np.maximum(q(92, 17, 9, 4.6), q(94, 10, 6.5, 2.6)); c = mix(c, np.array([12, 34, 60.]) * np.ones(c.shape), sole)
+    plate = poly([(76, 6), (111, 6), (111, 22), (72, 22)], w, h, k); g = np.array([44, 140, 205.]) * (1.15 - .35 * Y / 22)[..., None]; c = mix(c, g, plate); a = np.maximum(a, plate); q = lambda x, y, rx, ry: np.clip((1 - np.hypot((X - x) / rx, (Y - y) / ry)) * 8, 0, 1); sole = np.maximum.reduce([q(97, 9.4, 6.4, 4.6), q(93.5, 13.2, 4.2, 3.4), q(91, 18.4, 5.2, 2.9)]) * (1 - np.clip((.7 - np.abs(Y - 14.9)) * 3, 0, 1)); c = mix(c, np.array([8, 18, 32.]) * np.ones(c.shape), sole)
     c, a = rim(c, a, 2); save('art/level_111/leaf.png', *down(c, a, w, h))
 
 
@@ -285,7 +285,8 @@ def treadle():
 def button():
     """The floor button of board 114, cut out of the paintings: the cap is the stone
     of level 5 with a golden rod from the pins along its edges, worn boot marks in
-    the top, and the ring of a pin at its side for the rope."""
+    the top, and the ring of a pin at its side for the rope. button_plain is the
+    same for a thing instead of a person: no boots, no ring."""
     k = 4; rgba = lambda p: cv2.imread(os.path.join(ROOT, p), -1).astype(float)
     pin, slab, twine = rgba('art/shared/pin_long.png'), rgba('art/level_14/stone.png'), rgba('art/shared/rope.png')
     big = lambda v, w, h: cv2.resize(v, (w, h), interpolation=cv2.INTER_CUBIC)
@@ -321,14 +322,24 @@ def button():
     # Golden straps at both corners, so that it never sinks into the floor for the eye.
     for x in (L, R - 9): c[22 * k:59 * k, x * k:(x + 9) * k] = np.rot90(gold(37, 9)) * (1.05 - .40 * np.linspace(0, 1, 37 * k))[:, None, None]
     c[20 * k:28 * k, (L - 1) * k:(R + 1) * k] = gold(R - L + 2, 8) * 1.08; a = np.maximum(top, face); a[20 * k:28 * k, (L - 1) * k:(R + 1) * k] = 1
-    # Boot marks, worn into the stone: dark, with light on the lower edge.
-    q = lambda x, y, rx, ry: np.clip((1 - np.hypot((X - x) / rx, (Y - y) / ry)) * 7, 0, 1)
-    soles = lambda dy: np.maximum.reduce([q(78, 9.8 + dy, 8.4, 2.9), q(75, 15.6 + dy, 6.6, 2.1), q(102, 9.8 + dy, 8.4, 2.9), q(105, 15.6 + dy, 6.6, 2.1)])
-    c = mix(c, np.array([70, 170, 240.]) * np.ones(c.shape), soles(.9) * .8); c = mix(c, np.array([14, 20, 30.]) * np.ones(c.shape), soles(0) * .92)
+    # Boot marks, worn into the stone: two soles on their way to the right, one a
+    # step ahead. Broad front, narrow waist, a heel behind a gap.
+    plain = c.copy(); q = lambda x, y, rx, ry: np.clip((1 - np.hypot((X - x) / rx, (Y - y) / ry)) * 9, 0, 1)
+    def sole(x, y):
+        waist = np.clip((3.0 - np.abs(X - x - 1) / 2.6) * 3, 0, 1) * np.clip((2.0 - np.abs(Y - y)) * 3, 0, 1)
+        return np.maximum.reduce([q(x + 10, y, 12, 3.5), waist, q(x - 13, y, 6.0, 3.0)]) * (1 - np.clip((.8 - np.abs(X - x + 7.6)) * 3, 0, 1))
+    soles = lambda dy: np.maximum(sole(80, 9.0 + dy), sole(98, 16.6 + dy))
+    c = mix(c, np.array([70, 170, 240.]) * np.ones(c.shape), soles(.9) * .8); c = mix(c, np.array([12, 17, 26.]) * np.ones(c.shape), soles(0) * .95)
+    pc, pa = rim(plain, a.copy(), 3); save('art/shared/button_plain.png', *down(pc, pa, w, h))
     c, a = rim(c, a, 3)
     rc, ra = ring(28, np.fliplr); put(c, a, rc, ra, 2 * k, 8 * k); save('art/level_114/button.png', *down(c, a, w, h))
     # The ring at the other end, on the carriage of the tub. The rope comes from the right.
     w, h = 27, 27; rc, ra = ring(27, lambda r: np.rot90(r), 3); save('art/level_114/button_knot.png', *down(rc, ra, w, h))
+
+
+def links():
+    """The painted chain of the shared folder, lying, for links that run along points."""
+    c = cv2.imread(os.path.join(ROOT, 'art/shared/chain.png'), -1); cv2.imwrite(os.path.join(ROOT, 'art/shared/chain_along.png'), np.rot90(c, 1))
 
 
 def beads():
@@ -399,7 +410,7 @@ def sheet(files, out, z=2, bg=(60, 50, 48), wide=1900):
     m = max(o.shape[1] for o in out_); cv2.imwrite(out, np.vstack([np.pad(o, ((0, 0), (0, m - o.shape[1]), (0, 0))) for o in out_]))
 
 
-ALL = {f.__name__: f for f in (key_beam, lift, collar, lantern_, deck, plank, tongue, shield, pipe, pads, beam_, scale_wheel, pulley, pan, dial, needle, pawl, flap, sandbag, drum, tooth, anvil, barrel, canopy, bed, vent, rails, cord, bucket, spout, tap, track, yoke, treadle, button, beads, road, cleat, lockbox, seal, seat, chute)}
+ALL = {f.__name__: f for f in (key_beam, lift, collar, lantern_, deck, plank, tongue, shield, pipe, pads, beam_, scale_wheel, pulley, pan, dial, needle, pawl, flap, sandbag, drum, tooth, anvil, barrel, canopy, bed, vent, rails, cord, bucket, spout, tap, track, yoke, treadle, button, links, beads, road, cleat, lockbox, seal, seat, chute)}
 if __name__ == '__main__':
     for n in sys.argv[1:] or ALL: ALL[n]()
 

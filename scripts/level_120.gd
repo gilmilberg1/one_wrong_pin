@@ -410,6 +410,8 @@ func _send_the_partner() -> void:
 	await _walk_past(_partner, PARTNER_SEAT)
 	_partner.jolt(0.8)
 	_riders.append(_partner)
+	glide(%Step, "position:y", -11.0, 0.12)
+	glide(%Step, "region_rect", Rect2(26, 0, 144, 30), 0.12)
 	knock(2.0)
 	await wait(0.12)
 	create_tween().tween_property(_chute, "rotation", 1.52, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
