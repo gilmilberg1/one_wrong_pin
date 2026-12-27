@@ -22,7 +22,7 @@ const LAYERS := {
 	114: ["Pipes/Water", "Track/Rail", "Track/Hanger/Yoke", "Track/Hanger/Load/Bucket/Tub", "Track/Hanger/Load/Bucket/Fill", "Haul", "Treadle", "Channel/Lava", "Fall/Pour"],
 	115: ["Lair/PenWall", "Lair/Door", "Scenery/Bell", "Catch/Fish", "Road/Beast/Crocodile", "Bridge/Plank0", "Giant", "Cart/Pads", "Rock"],
 	16: ["Shaft/Lift", "Shaft/Slab", "Pipes/WaterTank", "Pipes/LavaTank", "Pipes/WaterFall", "Pipes/LavaFall", "Pipes/WaterBowl", "Pipes/LavaBowl", "Over/PipeLeft", "Over/PipeRight"],
-	117: ["Scenery/Tank", "Flow/Channel", "Drop/DropInside/Raft", "Cable/Loop", "Cable/Tether", "Cable/Capstan", "Cable/Cleat0", "Masonry/Anchor", "Heroes/Explorer"],
+	117: ["Scenery/Tank", "Flow/Channel", "Drop/DropInside/Raft", "Cable/RopeLeft", "Cable/RopeRight", "Cable/BagLeft", "Cable/BagRight", "Scenery/IsleLamp0", "Masonry/Anchor", "Heroes/Explorer"],
 	118: ["Links/Winch", "Links/KeyLine", "Links/PlateLine", "Links/Lockbox", "Links/Pedal", "Links/Hook", "Doorway/DoorwayInside/Door", "Lift/LeafLeft", "Cart/Body", "Trap/Plank0", "Treasure/Key", "Heroes/Explorer"],
 	119: ["Clock/Drum/Tooth0", "Clock/Drum/Tooth4", "Clock/Cord", "Clock/Barrels/Barrel", "Flow/Seal", "Flow/Channel", "Crusher/Plate", "Crusher/Gear", "Crusher/Stone", "Drop/DropInside/Raft/Strap", "Lift/Collar", "Treasure/ChestShut", "Treasure/Key"],
 	120: ["Crusher/Plate", "Crusher/Stone", "Catch/Fish", "Scenery/Door", "Road/Beast/Crocodile", "Gap/WaterTank", "Gap/LavaTank", "Gap/Trap", "Gap/Crust", "Gap/Plug", "Gap/Pipe", "Winch/Car", "Chute", "Treasure/ChestShut", "Treasure/Key", "Heroes/Explorer"],

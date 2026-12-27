@@ -145,15 +145,14 @@ def line(s, path, width=7., rope=True, **props):
 
 
 def board_117():
-    s = Scene(117, gate_pins=['left', 'right', 'return'], pin_scales=dict(anchor=.60, raft=.60, water=.62, left=.60, right=.60, dock=.58, drain=.60, **{'return': .56}), gate_slot_y=700., ledge_y=1180., treasure_x=404., gate_lift=420., coins_at=coins(434, 1076, .235))
-    s.node('Scenery'); s.pic('Scenery/Hall', 'art/level_117/hall.png', (0, 170), mat=None); s.pic('Scenery/Tank', 'art/level_108/tank.png', (110, 350), (290 / 259., 1.02), 'tank:level=1.0'); s.light([(72, 1058, 120), (870, 1058, 120), (612, 906, 170), (352, 914, 150), (730, 410, 120)])
+    s = Scene(117, gate_pins=['left', 'right'], pin_scales=dict(anchor=.60, raft=.60, water=.62, left=.60, right=.60, dock=.58, drain=.60, **{'return': .58}), gate_slot_y=700., ledge_y=1180., treasure_x=392., gate_lift=420., coins_at=coins(424, 1076, .30))
+    s.node('Scenery'); s.pic('Scenery/Hall', 'art/level_117/hall.png', (0, 170), mat=None); s.pic('Scenery/Tank', 'art/level_108/tank.png', (110, 350), (290 / 259., 1.02), 'tank:level=1.0'); s.light([(72, 1058, 120), (870, 1058, 120), (470, 1040, 130), (730, 410, 120)])
+    for i, x in enumerate((352, 588)): s.pic(f'Light/IsleGlow{i}', 'art/shared/glow_soft.png', (x, 906), 1.5, 'add', corner=False); s.pic(f'Scenery/IsleLamp{i}', 'art/shared/lantern.png', (x, 902), .60, corner=False)
     s.node('Masonry'); s.pic('Masonry/PulleyTop', 'art/shared/pulley.png', (768, 268), corner=False)
-    dock_parts(s, 160, 780, 768, 268, 462, (330, 520)); s.node('Cable'); line(s, 'Cable/Loop', 6.); line(s, 'Cable/Tether', 6.)
-    for i, x in enumerate((184, 756)): s.pic(f'Cable/Wheel{i}', 'art/shared/pulley.png', (x, 1160), .72, corner=False)
-    s.pic('Cable/Capstan', 'art/level_112/wheel.png', (470, 1140), .40, corner=False); s.pic('Cable/Clamp', 'art/level_111/collar.png', (236, 1152), .66, corner=False)
-    for i, (x, y) in enumerate(((164, 1180), (374, 1076), (566, 1076), (776, 1180))): s.pic(f'Light/CleatGlow{i}', 'art/shared/glow_soft.png', (x, y - 16), .66, 'add', corner=False); s.pic(f'Cable/Cleat{i}', 'art/level_117/cleat.png', (x, y), offset=(-15, -33))
+    dock_parts(s, 52, 884, 768, 268, 462, (330, 520)); s.node('Cable'); line(s, 'Cable/RopeLeft', 10.); line(s, 'Cable/RopeRight', 10.)
+    for n, x, k in (('Left', 134, .54), ('Right', 806, .45)): s.pic(f'Cable/Wheel{n}', 'art/shared/pulley.png', (x, 1246), .80, corner=False); s.pic(f'Cable/Bag{n}', 'art/level_112/sandbag.png', (0, 0), k, corner=False)
     s.rope('Cable/HangLeft', (196, 704), 90, tex='art/shared/rope.png'); s.rope('Cable/HangRight', (276, 704), 90, tex='art/shared/rope.png')
-    s.node('Treasure'); s.treasure(434, 1076, .235); s.node('Heroes'); s.node('Steam'); explorers(s, 88, 853, 1180, .38, 150.); s.node('Pins'); s.node('Front'); s.save()
+    s.node('Treasure'); s.treasure(424, 1076, .30); s.node('Heroes'); s.node('Steam'); explorers(s, 88, 853, 1180, .38, 150.); s.node('Pins'); s.node('Front'); s.save()
 
 
 def board_118():

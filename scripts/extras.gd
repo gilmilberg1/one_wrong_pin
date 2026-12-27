@@ -15,7 +15,7 @@ const RING := 0.62
 const LATER := [13, 15, 14, 106, 17, 109, 110, 111, 112, 113, 114, 115, 16, 117, 118, 119, 120]
 ## Pins of the first rules that are only a trap and never part of a rescue. In these
 ## crowded rooms they wait together with the silver ones, with what belongs to them.
-const TRAPS := {113: "vent", 115: "bridge", 118: "floor"}
+const TRAPS := {113: "vent", 115: "bridge", 117: "drain", 118: "floor"}
 ## Of those, the ones whose script is there from the start, because the fox lives in
 ## it or the amber can also be won with the pins of the rescue. While asleep they
 ## leave out whatever belongs to the pins that wait.
