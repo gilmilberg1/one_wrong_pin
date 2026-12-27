@@ -1,8 +1,9 @@
 class_name Level118
 extends StageBoard
-## Choose Your Crew. Two explorers share a lift. One of them has to open the
-## door from outside, by key on the left or by weight on the right. Then the bell
-## brings the lift down, and it stops for the helper on the way.
+## Choose Your Crew. Two explorers share a lift that hangs on a locked wheel. One of
+## them has to open the bars before the chest from outside, by key on the left or by
+## weight on the right. Then the pin "bell" sets the wheel free. The lift comes down,
+## and it stops for the helper on the way.
 
 const TOP := 512.0
 const PERCH := 760.0
@@ -15,8 +16,13 @@ const CART_STOP := 790.0
 ## How far the two buttons stand out: hers for a person, the other for a weight.
 const STEP := 17.0
 const PLATE := 14.0
+## How high the rock lies in the straw of the cart.
+const IN_STRAW := 94.0
 const DOOR_SHUT := 1177.0
 const DOOR_LIFT := 128.0
+## Reach of the wheel over the lift, and the stone in the arch above it.
+const WHEEL := 44.0
+const KEYSTONE: PackedVector2Array = [Vector2(452, 172), Vector2(528, 172), Vector2(527, 184), Vector2(518, 192), Vector2(511, 233), Vector2(509, 254), Vector2(470, 254), Vector2(469, 233), Vector2(462, 192), Vector2(453, 184)]
 
 ## Height of the lift's floor, and who rides on it.
 var _car := TOP
@@ -24,6 +30,8 @@ var _riders: Array[Miner] = []
 var _open_door := 0.0
 var _plate_down := 0.0
 var _step_down := 0.0
+## The chains between the wheel and its pulleys.
+var _wound: Array[Cord] = []
 
 @onready var _explorer: Explorer = %Explorer
 @onready var _explorer_glow: Sprite2D = %ExplorerGlow
@@ -47,21 +55,27 @@ func _ready() -> void:
 	_explorer.facing = -1.0
 	for who in _riders:
 		_stand(who, TOP)
-	for i in 2:
-		var side := i * 2 - 1
-		var chain := Cord.new(true, 0.7)
-		%Winch.get_parent().add_child(chain)
-		%Winch.get_parent().move_child(chain, %Winch.get_index())
-		chain.ends(Vector2(490 + side * 100, 372), Vector2(490 + side * 30, 322))
-	# The rod goes through the keystone, not over it.
-	var stone := Polygon2D.new()
-	stone.texture = load("res://art/level_118/hall.png")
-	stone.polygon = PackedVector2Array([Vector2(452, 172), Vector2(528, 172), Vector2(527, 184), Vector2(518, 192), Vector2(511, 233), Vector2(509, 254), Vector2(470, 254), Vector2(469, 233), Vector2(462, 192), Vector2(453, 184)])
-	stone.uv = Transform2D(0.0, Vector2(0, -170)) * stone.polygon
-	_front.add_child(stone)
+	_hang_the_winch()
 	_leash.add_child(Edge.new(2.0))
 	_key_line.antialiased = true
 	_key_line.add_child(Edge.new())
+
+
+## The chains go from the toothed wheel over two pulleys down to the lift. The pin
+## that locks the wheel runs through the keystone, not over it.
+func _hang_the_winch() -> void:
+	for i in 2:
+		var side := i * 2 - 1
+		var chain := Cord.new(true, 0.7)
+		_winch.get_parent().add_child(chain)
+		_winch.get_parent().move_child(chain, _winch.get_index())
+		chain.ends(_winch.position + Vector2(side * 100, 62), _winch.position + Vector2(side * 30, 12))
+		_wound.append(chain)
+	var stone := Polygon2D.new()
+	stone.texture = preload("res://art/level_118/hall.png")
+	stone.polygon = KEYSTONE
+	stone.uv = Transform2D(0.0, Vector2(0, -170)) * KEYSTONE
+	_front.add_child(stone)
 
 
 func _process(delta: float) -> void:
@@ -83,7 +97,9 @@ func _process(delta: float) -> void:
 	%Pedal.position.y = PERCH - 34.0 + _step_down
 	%Pedal.region_rect.size.y = 55.0 - _step_down / 0.72
 	_cart.position.y = TRACK + (_plate_down - PLATE) * smoothstep(CART_FROM + 30.0, CART_FROM + 80.0, _cart.position.x)
-	_winch.rotation = (_car - TOP) / 44.0
+	_winch.rotation = (_car - TOP) / WHEEL
+	for chain in _wound:
+		chain.region_rect.position.y = -(_car - TOP) / 0.7
 	# From her button to the tail of the cart: slack until somebody stands on it.
 	var from := Vector2(664, 790)
 	var to := _cart.position + Vector2(-46, -52)
@@ -265,11 +281,11 @@ func _roll_the_cart() -> void:
 func _load_the_cart() -> void:
 	pin("rocks").pull(420.0, 0.26)
 	_startle(0.05, _explorer)
-	_throw(_rock, Vector2(CART_STOP, TRACK - 66.0 - PLATE), 0.44, 0.0, 1.1, 0.14)
+	_throw(_rock, Vector2(CART_STOP, TRACK - IN_STRAW - PLATE), 0.44, 0.0, 1.1, 0.14)
 	await wait(0.58)
 	_rock.reparent(%Load)
 	knock(8.0)
-	Fx.dust(_front, Vector2(CART_STOP, TRACK - 84.0), 9, 0.55)
+	Fx.dust(_front, Vector2(CART_STOP, TRACK - 108.0), 9, 0.55)
 	glide(self, "_plate_down", PLATE, 0.12)
 	await wait(0.16)
 	await _raise_the_door(_plate_line)
@@ -278,13 +294,19 @@ func _load_the_cart() -> void:
 	_explorer.feel(Miner.Mood.CALM)
 
 
-func _ring() -> void:
+## The pin is out and the wheel is free.
+func _free_the_wheel() -> void:
 	pin("bell").pull(420.0, 0.26)
-	Fx.sparks(_front, Vector2(490, 264), Vector2(12, 6), 9, 0.05, 0.4)
-	await wait(0.4)
+	_startle()
+	_startle(0.05, _explorer)
+	Fx.sparks(_front, Vector2(490, 268), Vector2(12, 6), 14, 0.06, 0.6)
+	knock(3.0)
+	await wait(0.45)
 
 
 func _ride_to(y: float, seconds: float) -> void:
+	for i in int(seconds / 0.16):
+		cue([[i * 0.16, func() -> void: Fx.sparks(_steam, Vector2(490, 270), Vector2(16, 4), 2, 0.05, 0.3)]])
 	glide(self, "_car", y, seconds)
 	await wait(seconds)
 	knock(3.0)
@@ -293,7 +315,7 @@ func _ride_to(y: float, seconds: float) -> void:
 
 
 func _fetch_everyone() -> void:
-	await _ring()
+	await _free_the_wheel()
 	await _ride_to(PERCH, 0.9)
 	var helper: Miner = _miner if _explorer in _riders else _explorer
 	helper.turn(helper == _miner)
@@ -341,7 +363,7 @@ func _leave_it_empty(id: String, is_down: bool) -> void:
 		_startle()
 		_startle(0.05, _explorer)
 		await wait(0.3)
-		for rope: Sprite2D in [%ChainLeft, %ChainRight]:
+		for rope: Sprite2D in [%ChainLeft, %ChainRight] + _wound:
 			glide(rope, "modulate:a", 0.0, 0.25)
 		Fx.sparks(_front, Vector2(490, 384), Vector2(90, 4), 20, 0.08, 0.7)
 		knock(6.0)
@@ -359,7 +381,7 @@ func _leave_it_empty(id: String, is_down: bool) -> void:
 	Fx.sparks(_front, Vector2(490, 392), Vector2(96, 4), 26, 0.1, 0.8)
 	knock(6.0)
 	_both(Miner.Mood.SHOUT)
-	for rope: Sprite2D in [%ChainLeft, %ChainRight]:
+	for rope: Sprite2D in [%ChainLeft, %ChainRight] + _wound:
 		glide(rope, "modulate:a", 0.0, 0.12)
 	glide(self, "_car", LANE, 0.62, 0.06, Tween.TRANS_QUAD, Tween.EASE_IN)
 	await wait(0.68)
@@ -438,7 +460,7 @@ func _smash_the_plate() -> void:
 
 ## The lift does not wait for a door that is still shut.
 func _leave_too_early() -> void:
-	await _ring()
+	await _free_the_wheel()
 	await _ride_to(LANE, 1.9)
 	await wait(0.2)
 	_both(Miner.Mood.ALARM)

@@ -25,7 +25,7 @@ const LOADS := {
 	115: {"bait": ["Catch/Fish", "Scenery/Bell"], "cage": ["Lair/Door"], "cart": ["Cart"], "rocks": ["Rock"], "bridge": ["Bridge/Plank0", "Bridge/Plank1", "Bridge/Plank2"]},
 	16: {"water": ["Pipes/WaterTank"], "lava": ["Pipes/LavaTank"], "drain": ["Shaft/Lift"], "basin": ["Shaft/Lift"]},
 	117: {"water": ["Scenery/Tank"], "raft": ["Drop/DropInside/Raft", "Cable/HangLeft", "Cable/HangRight"], "anchor": ["Masonry/Anchor", "Masonry/Chain"], "return": ["Cable/Capstan"], "drain": ["Masonry/ShutterLeft", "Masonry/ShutterRight"]},
-	118: {"key": ["Treasure/Key"], "rocks": ["Rock"], "bell": ["Scenery/Bell"], "cart": ["Cart"], "catch": ["Links/Hook"], "floor": ["Trap/Plank0", "Trap/Plank1", "Trap/Plank2"]},
+	118: {"key": ["Treasure/Key"], "rocks": ["Rock"], "bell": ["Links/Winch"], "cart": ["Cart"], "catch": ["Links/Hook"], "floor": ["Trap/Plank0", "Trap/Plank1", "Trap/Plank2"]},
 	119: {"flood": ["Scenery/Tank"], "stop": ["Crusher/Stone"], "fuse": ["Clock/Anvil"], "raft": ["Drop/DropInside/Raft"], "chain": ["Masonry/Anchor", "Masonry/Chain"], "key": ["Treasure/Key"], "lift": ["Lift/Collar"], "drain": ["Masonry/ShutterLeft", "Masonry/ShutterRight"]},
 	120: {"bait": ["Catch/Fish"], "cage": ["Scenery/Door"], "stop": ["Crusher/Stone"], "lava": ["Gap/LavaTank"], "water": ["Gap/WaterTank"], "key": ["Treasure/Key"], "winch": ["Winch/Collar"], "bridge": ["Gap/Trap"], "spill": ["Gap/Pipe"]},
 }
