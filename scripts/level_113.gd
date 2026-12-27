@@ -12,6 +12,16 @@ const FLOOR := 1326.0
 ## Parts of the cord left after each tooth.
 const LEFT := [1.0, 0.66, 0.33, 0.0]
 
+## The rope that holds the trolley: from its tail up through the wall and over a
+## pulley to the hook under the striker, where the first spark bites through it.
+const TIE := [Vector2(706, 506), Vector2(842, 506), Vector2(850, 514), Vector2(850, 1276), Vector2(842, 1288), Vector2(796, 1288)]
+## Where stone hides it: the floor of the clock room and the lintel of the tunnel.
+const HOLES := [[640.0, 676.0], [1138.0, 1166.0]]
+
+var _tie := Curve2D.new()
+var _gone := 0.0
+var _strands: Array[Line2D] = []
+var _thirds: Array[Sprite2D] = []
 var _teeth := 3
 var _burn := 0.0
 var _lit := false
@@ -33,10 +43,46 @@ var _path := Curve2D.new()
 
 func _ready() -> void:
 	super()
-	var points := [Vector2(682, 456), Vector2(680, 520), Vector2(658, 584), Vector2(640, 622), Vector2(664, 636), Vector2(700, 618), Vector2(716, 574), Vector2(738, 541)]
+	_trolley.position.x = -22.0
+	%Coupling.hide()
+	%Vent.hide()
+	pin("vent").active = false
+	for spot: Vector2 in TIE:
+		_tie.add_point(spot)
+	for i in 3:
+		var strand := Line2D.new()
+		strand.width = 17.0
+		strand.texture = load("res://art/level_113/cord.png")
+		strand.texture_mode = Line2D.LINE_TEXTURE_TILE
+		strand.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+		strand.joint_mode = Line2D.LINE_JOINT_ROUND
+		strand.default_color = Color(0.92, 0.78, 0.62)
+		strand.add_child(Edge.new(1.0))
+		$Clock.add_child(strand)
+		$Clock.move_child(strand, 1)
+		_strands.append(strand)
+	for at: Array in [["res://art/shared/pulley.png", Vector2(846, 510), 0.42], ["res://art/level_111/collar.png", Vector2(850, 636), 0.72], ["res://art/level_111/collar.png", Vector2(850, 1168), 0.72], ["res://art/shared/pulley.png", Vector2(846, 1284), 0.34], ["res://art/level_114/button_knot.png", Vector2(698, 506), 1.1]]:
+		var part := Sprite2D.new()
+		part.texture = load(at[0])
+		part.position = at[1]
+		part.scale = Vector2.ONE * at[2]
+		$Clock.add_child(part)
+		if at[1].y > 1100.0:
+			$Clock.move_child(part, 4)
+	_draw_tie()
+	var points := [Vector2(682, 456), Vector2(700, 500), Vector2(676, 548), Vector2(644, 584), Vector2(630, 616), Vector2(654, 634), Vector2(690, 618), Vector2(714, 578), Vector2(738, 541)]
 	for i in points.size():
 		var along: Vector2 = (points[mini(i + 1, points.size() - 1)] - points[maxi(i - 1, 0)]) / 6.0
 		_path.add_point(points[i], -along, along)
+	for part in [0.36, 0.68]:
+		var ring := Sprite2D.new()
+		ring.texture = load("res://art/level_111/collar.png")
+		ring.scale = Vector2.ONE * 0.40
+		ring.position = _path.sample_baked(_path.get_baked_length() * part)
+		ring.rotation = _path.sample_baked_with_rotation(_path.get_baked_length() * part).get_rotation() + PI / 2.0
+		ring.set_meta("part", part)
+		$Clock.add_child(ring)
+		_thirds.append(ring)
 	_draw_cord()
 	_flame.emitting = false
 	_rain.emitting = false
@@ -46,11 +92,26 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	super(delta)
+	pin("vent").visible = false
 	if not _lit:
 		return
 	var shake := 0.78 + 0.22 * sin(_clock * 31.0) * sin(_clock * 13.0)
 	_flame_glow.modulate = Color(1.0, 0.62, 0.22) * shake
 	_rain_glow.modulate = Color(0.46, 0.24, 0.07) * (0.7 + 0.3 * shake)
+
+
+## What is left of the rope, in three pieces, because the stone hides the rest.
+func _draw_tie() -> void:
+	var length := _tie.get_baked_length()
+	var spans := [[0.0, HOLES[0][0]], [HOLES[0][1], HOLES[1][0]], [HOLES[1][1], 9999.0]]
+	for i in 3:
+		var points := PackedVector2Array()
+		for k in 161:
+			var spot := _tie.sample_baked(lerpf(_gone, 1.0, k / 160.0) * length)
+			if spot.y >= spans[i][0] and spot.y <= spans[i][1]:
+				points.append(spot)
+		_strands[i].points = points
+		_strands[i].visible = points.size() > 1 and _gone < 0.97
 
 
 ## The unburnt part of the cord, with the flame at its end.
@@ -61,6 +122,8 @@ func _draw_cord() -> void:
 		points.append(_path.sample_baked(lerpf(_burn, 1.0, i / 40.0) * length))
 	_cord.points = points
 	_cord.visible = _burn < 0.985
+	for ring in _thirds:
+		ring.modulate = Color.WHITE if _burn < float(ring.get_meta("part")) else Color(0.34, 0.30, 0.30)
 	_flame.position = points[0]
 	_flame_glow.position = points[0]
 
@@ -171,8 +234,8 @@ func _light_the_fuse() -> void:
 	await wait(0.22)
 	_aim_the_rain()
 	_rain.emitting = true
-	glide(%Coupling, "rotation", 0.10, 0.22, 0.0, Tween.TRANS_BACK, Tween.EASE_OUT)
-	Fx.sparks(_front, Vector2(834, 1286), Vector2(5, 5), 10, 0.05, 0.5)
+	Fx.sparks(_front, TIE[0], Vector2(8, 8), 22, 0.06, 0.8)
+	create_tween().tween_method(func(t: float) -> void: _gone = t; _draw_tie(), 0.0, 1.0, 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	await wait(0.75)
 	_miner.feel(Miner.Mood.SCARED)
 	await wait(0.2)

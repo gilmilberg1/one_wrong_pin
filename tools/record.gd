@@ -107,6 +107,9 @@ func _run() -> void:
 				_held_at = _screen(pin.home() + pin.pull_direction() * float(parts[2]) * main._units_per_dp())
 				_move(_held_at)
 				await _wait(0.3)
+			"go":
+				# A tap that does not wait for what follows.
+				await _tap(_screen(main.board.pin(parts[1]).home()))
 			"drop":
 				_touch(_held_at, false)
 				await _until_idle()

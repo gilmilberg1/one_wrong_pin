@@ -28,8 +28,33 @@ var _turning: Tween
 @onready var _planks: Array[Sprite2D] = [%Plank0, %Plank1, %Plank2]
 
 
+func _ready() -> void:
+	super()
+	# Not needed for the rescue: it waits for the first win, like the silver pins.
+	pin("bridge").active = false
+	pin("bridge").hide()
+	# The cart is full of straw: what falls in lies on it.
+	%Pads.hide()
+	$Cart/PadsBack.hide()
+	$Cart.move_child($Cart/Straw, $Cart/Load.get_index() + 1)
+	for i in 3:
+		_planks[i].rotation = [0.05, -0.04, 0.06][i]
+		_planks[i].position.y += [1.0, 5.0, 2.0][i]
+
+
+## The rock hurts. He runs out of the door behind him, into the night.
+func _hide_the_giant() -> void:
+	super()
+	for i in 5:
+		cue([[0.05 + i * 0.14, func() -> void: Fx.dust(_steam, _giant.position + Vector2(20, 0), 5, 0.4)]])
+	glide(_giant, "modulate:a", 0.0, 0.45, 0.95)
+	glide(_giant, "size", 0.16, 0.6, 0.78)
+	glide(_giant, "position:x", 664.0, 0.6, 0.78)
+
+
 func _process(delta: float) -> void:
 	super(delta)
+	pin("bridge").visible = false
 	_beast.scale = Vector2(-_side, 1.0) * _size
 	_tail.rotation = 0.03 * sin(_clock * 1.9) + 0.10 * _croc.scramble * sin(_clock * 21.0)
 	var dark := 1.0 - _croc.shadow

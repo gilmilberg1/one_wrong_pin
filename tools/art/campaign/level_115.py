@@ -16,7 +16,7 @@ def hall():
     h.wall([(458, ROAD), (536, ROAD), (536, 1326), (458, 1326)], .5, 10)
     # the pen and the giant's alcove
     x0, x1, sp, rs = PEN; h.wall(arched(x0, x1, sp, rs, ROAD), .95, 21, warm=[(331, 1080, 120, 110, 1.0)]); h.hood(x0, x1, sp, rs, 24); h.post(x0 - 13, sp, ROAD, True, .7, 24); h.post(x1 + 13, sp, ROAD, False, .7, 24)
-    h.wall(arched(558, 694, 1020, 62, ROAD), .45, 6); h.hood(558, 694, 1020, 62, 20); h.post(547, 1020, ROAD, True, .6, 20); h.post(705, 1020, ROAD, False, .6, 20)
+    h.window(626, 950, 136, 202, bright=1.35); h.hood(558, 694, 1020, 62, 20); h.post(547, 1020, ROAD, True, .6, 20); h.post(705, 1020, ROAD, False, .6, 20)
     # frames of the rooms
     h.hood(222, 446, 344, 108, 30); h.post(207, 344, 992, True, .9, 34); h.post(461, 344, 1002, False, .9, 30); h.hood(546, 706, 330, 88, 26); h.post(533, 330, 560, True, .8, 26); h.post(719, 330, 560, False, .8, 26)
     h.hood(500, 850, 740, 116, 28); h.post(486, 740, 1002, True, .8, 24); h.post(865, 740, ROAD, False, .9, 28); h.hood(62, 190, 978, 56, 24); h.post(49, 978, ROAD, True, .8, 24)
