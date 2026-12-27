@@ -1,17 +1,16 @@
 class_name LevelsPage
 extends Node2D
-## Every level on four painted cards, one per trip, reached from the backpack on the
-## home screen. It answers the same names as the picker of the pause screen, level:n
-## and trip:i, so another look, such as a trail, can take its place.
+## Every level on four painted cards, one per trip: the page of 0.26, kept for comparison.
+## HomePages.TRAIL chooses between it and the painted trail of TrailPage. Both answer the
+## names of the picker of the pause screen, level:n and trip:i.
 
 const WIDE := 898.0
 const TOP := 156.0
 const GAP := 18.0
 const FIRST := -348.0
 const STEP := 174.0
-const COIN_SIZE := 0.86
 
-var picks: Array[Node2D] = []
+var picks: Array[LevelCoin] = []
 
 var _cards: Array[Node2D] = []
 var _rows: Array[Dictionary] = []
@@ -39,36 +38,14 @@ func _build(trip: int) -> void:
 	haul.text_direction = Control.TEXT_DIRECTION_LTR
 	card.add_child(haul)
 	var lock := Node2D.new()
-	lock.draw.connect(_draw_lock.bind(lock))
+	lock.draw.connect(draw_lock.bind(lock))
 	card.add_child(lock)
 	var fresh := Ui.Pill.new("NEW TRIP", Vector2(200.0, 66.0), 28)
 	fresh.name = "Trip%d" % (trip + 1)
 	card.add_child(fresh)
 	_rows.append({"title": title, "pouch": pouch, "haul": haul, "lock": lock, "fresh": fresh, "art": load("res://art/home/trip_%d.png" % (trip + 1))})
 	for i in Expedition.ROOMS:
-		var coin := Node2D.new()
-		coin.name = "Pick%d" % (trip * Expedition.ROOMS + i + 1)
-		var halo := Ui.picture(load("res://art/shared/glow_soft.png"), Vector2.ZERO, 0.92)
-		halo.name = "Halo"
-		halo.modulate = Color(0.95, 0.66, 0.24, 0.85)
-		coin.add_child(halo)
-		coin.add_child(Ui.picture(PauseMenu.BLANK, Vector2.ZERO, COIN_SIZE))
-		var gold := Node2D.new()
-		gold.name = "Gold"
-		gold.draw.connect(func() -> void:
-			gold.draw_circle(Vector2.ZERO, 50.0, Color(0.98, 0.76, 0.34))
-			gold.draw_circle(Vector2(0, -5), 40.0, Color(1.0, 0.86, 0.52)))
-		coin.add_child(gold)
-		var number := Ui.label(str(trip * Expedition.ROOMS + i + 1), 54, Ui.CREAM, HORIZONTAL_ALIGNMENT_CENTER, 120.0)
-		number.name = "Number"
-		coin.add_child(number)
-		for n in 3:
-			var star := Ui.picture(PauseMenu.NO_STAR, Vector2((n - 1) * 36.0, 76.0 + (4.0 if n == 1 else 0.0)), 0.62)
-			star.name = "Star%d" % (n + 1)
-			coin.add_child(star)
-		var badge := Ui.picture(PauseMenu.DIAMOND, Vector2(48, -46), 0.66)
-		badge.name = "Find"
-		coin.add_child(badge)
+		var coin := LevelCoin.new(trip * Expedition.ROOMS + i + 1)
 		card.add_child(coin)
 		picks.append(coin)
 
@@ -103,27 +80,7 @@ func refresh(trip: Expedition, seat: int) -> void:
 		_rows[i].lock.visible = not open
 		_cards[i].queue_redraw()
 	for i in picks.size():
-		_dress(picks[i], i + 1)
-
-
-func _dress(coin: Node2D, position_shown: int) -> void:
-	var id := Campaign.board_at(position_shown)
-	var open := Progress.is_open(position_shown)
-	var here := position_shown == _seat
-	coin.modulate = Color.WHITE if open or here else Color(0.45, 0.47, 0.52, 0.85)
-	coin.scale = Vector2.ONE * rest_size(position_shown)
-	(coin.get_node("Halo") as Sprite2D).visible = here
-	(coin.get_node("Gold") as Node2D).visible = here
-	var number := coin.get_node("Number") as Label
-	number.label_settings = Ui._look(54, Color(0.27, 0.13, 0.03) if here else Ui.CREAM)
-	if here:
-		number.label_settings = number.label_settings.duplicate()
-		number.label_settings.shadow_color = Color(1.0, 0.9, 0.6, 0.6)
-	for n in 3:
-		var star := coin.get_node("Star%d" % (n + 1)) as Sprite2D
-		star.texture = PauseMenu.STAR if n < _trip.stars(id) else PauseMenu.NO_STAR
-		star.visible = open
-	(coin.get_node("Find") as Sprite2D).visible = _trip.has_find(id)
+		picks[i].dress(trip, i + 1 == seat)
 
 
 func _is_open(trip: int) -> bool:
@@ -131,7 +88,7 @@ func _is_open(trip: int) -> bool:
 
 
 func rest_size(position_shown: int) -> float:
-	return 1.10 if position_shown == _seat else 1.0
+	return LevelCoin.rest_size(position_shown == _seat)
 
 
 func _draw_card(card: Node2D, i: int) -> void:
@@ -156,7 +113,7 @@ func _draw_card(card: Node2D, i: int) -> void:
 	rim.draw(card.get_canvas_item(), box)
 
 
-func _draw_lock(lock: Node2D) -> void:
+static func draw_lock(lock: Node2D) -> void:
 	var tint := Color(0.79, 0.71, 0.55)
 	lock.draw_arc(Vector2(0, -8), 13.0, PI, TAU, 18, tint, 6.0, true)
 	for side: float in [-13.0, 13.0]:

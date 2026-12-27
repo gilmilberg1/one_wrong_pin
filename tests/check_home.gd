@@ -2,7 +2,7 @@ extends SceneTree
 ## The home screen: who sees it, what the saves keep, every door and the way back, the
 ## pull by tap and by drag, and the languages and screens it has to survive.
 ## godot --headless --fixed-fps 60 --language he --path . --script tests/check_home.gd
-## Also passes with --fixed-fps 10. Its parts run side by side: -- start, won, doors, screens
+## Also passes with --fixed-fps 10. Its parts run side by side: -- start, won, doors, trail, screens
 
 var errors := 0
 var main: Main
@@ -38,6 +38,10 @@ func _run() -> void:
 		await _doors()
 		await _side_rooms()
 		await _touch()
+	if parts.is_empty() or "trail" in parts:
+		_drawn_way()
+		await _trail()
+		await _fingers()
 	if parts.is_empty() or "screens" in parts:
 		await _some_progress()
 		await _screens()
@@ -196,7 +200,7 @@ func _old_save() -> void:
 	check(main._home != null and main._home._number.text == "LEVEL 10", "An old save does not open the home screen at its level")
 	check(Progress.reached() == 10 and Progress.best(101) == 4, "An old save lost something")
 	await _use("home:levels")
-	var page: LevelsPage = main._home.pages._open
+	var page: Node2D = main._home.pages._open
 	for i in 20:
 		check(page.picks[i].get_node("Star1").texture == (PauseMenu.STAR if i < 9 else PauseMenu.NO_STAR), "Level %d shows the wrong stars" % (i + 1))
 	await _stop()
@@ -237,15 +241,15 @@ func _doors() -> void:
 		await _tap(main._home.pages.target("finish:" + finish).global_position)
 	# A level that is open, one that is not.
 	await _use("home:levels")
-	await _tap(main._home.pages._open.picks[14].global_position)
+	await _tap(_coin(15))
 	check(main._home != null and not main._changing, "A locked level opens")
-	await _tap(main._home.pages._open.picks[1].global_position)
+	await _tap(_coin(2))
 	check(main._home == null and main.trip.mode() == "practice" and main.board.level == 102, "A level cannot be practised from the home screen")
 	await _stop()
 	# The level of the open trip, from its card.
 	await _start()
 	await _use("home:levels")
-	await _tap(main._home.pages._open.picks[9].global_position)
+	await _tap(_coin(10))
 	check(main._home == null and main.trip.mode() == "scored" and main.trip.place().seat == 10, "The card of the open level does not lead there")
 	await _use("home")
 	await _use("home:levels")
@@ -253,6 +257,156 @@ func _doors() -> void:
 	if main._sheet.visible:
 		await _use("sheet:yes")
 	check(main._home == null and main.trip.place().seat == 1 and main.trip.data.run.trip == 0, "A new trip cannot be started from the home screen")
+	await _stop()
+
+
+## Bring a level of the trail into view, and where it is then.
+func _coin(seat: int) -> Vector2:
+	var page: Node2D = main._home.pages._open
+	if page is TrailPage:
+		page.show_level(seat)
+	return page.picks[seat - 1].global_position
+
+
+## The way never crosses itself, stays on the picture, and leaves the coins room.
+func _drawn_way() -> void:
+	var legs: Array[float] = []
+	var curve := TrailMap.way(legs)
+	check(legs.size() == 20, "The way does not lead past twenty coins")
+	for i in range(1, legs.size()):
+		check(legs[i] > legs[i - 1], "The way does not reach level %d after level %d" % [i + 1, i])
+	var points := PackedVector2Array()
+	for i in int(curve.get_baked_length() / 12.0):
+		points.append(curve.sample_baked(i * 12.0))
+		check(points[-1].x > 30.0 and points[-1].x < TrailMap.WIDE - 30.0, "The way leaves the picture at %s" % points[-1])
+	for i in points.size() - 1:
+		for k in range(i + 2, points.size() - 1):
+			if absf(points[i].y - points[k].y) < 30.0 and Geometry2D.segment_intersects_segment(points[i], points[i + 1], points[k], points[k + 1]) != null:
+				check(false, "The way crosses itself at %s" % points[i])
+	for seat in range(1, 21):
+		var here := TrailMap.coin(seat)
+		check(TrailMap.region_of(here.y) == (seat - 1) / 5, "Level %d lies in the wrong place" % seat)
+		var side: int = TrailMap.SIDES[(seat - 1) / 5][(seat - 1) % 5]
+		var miner := Rect2(here.x + side * TrailPage.MINER_AWAY / 1.2447 - 45.0, here.y - 130.0, 90.0, 176.0)
+		check(miner.position.x > 0.0 and miner.end.x < TrailMap.WIDE, "The miner leaves the picture at level %d" % seat)
+		for other in range(1, 21):
+			if other != seat:
+				var there := TrailMap.coin(other)
+				check(here.distance_to(there) > 125.0, "Levels %d and %d are too close" % [seat, other])
+				check(not miner.intersects(Rect2(there - Vector2(38, 38), Vector2(76, 76))), "At level %d the miner hides level %d" % [seat, other])
+
+
+## All twenty levels, locked and open, on short, tall and notched screens.
+func _trail() -> void:
+	for size: Vector2i in [Vector2i(941, 1672), Vector2i(941, 2091), Vector2i(941, 2230), Vector2i(1254, 1672)]:
+		root.content_scale_size = size
+		root.size = size
+		for reached: int in [1, 7, 20]:
+			_forget()
+			for seat in range(1, reached):
+				Progress.record(Campaign.board_at(seat), 4)
+			Progress.set_current(reached)
+			await _start()
+			for notch: float in [0.0, 90.0]:
+				main.test_notch = notch
+				main._fit()
+				main._home.turn_to("")
+				main._home.turn_to("levels")
+				await process_frame
+				var page: TrailPage = main._home.pages._open
+				var small := main._pixels_per_dp()
+				var own: Vector2 = page.picks[reached - 1].global_position
+				check(main._home.button_at(own, small) == "level:%d" % reached, "The trail does not open at level %d at %s" % [reached, size])
+				check(page._miner.visible and page._region == (reached - 1) / 5, "The miner does not wait at level %d" % reached)
+				for seat in range(1, 21):
+					var at := _coin(seat)
+					check(Rect2(Vector2(50, notch), Vector2(size) - Vector2(100, notch)).has_point(at), "Level %d is off the screen at %s" % [seat, size])
+					check(main._home.button_at(at, small) == ("level:%d" % seat if seat <= reached else ""), "Level %d answers %s with %d open" % [seat, main._home.button_at(at, small), reached])
+					check(page._region == (seat - 1) / 5, "The heading is wrong at level %d" % seat)
+					check(page._fresh.visible == (page._region * 5 < reached), "NEW TRIP is wrong at level %d" % seat)
+					if page._fresh.visible:
+						check(main._home.button_at(page._fresh.global_position, small) == "trip:%d" % page._region, "NEW TRIP does not answer")
+				# From place to place by the ways at the lower edge, up and down again.
+				page.show_level(1)
+				for step: int in [1, 1, 1, -1, -1, -1]:
+					var pill: Ui.Pill = page._up if step > 0 else page._down
+					var to := page._region + step
+					var way := main._home.button_at(pill.global_position, small)
+					check(way == "walk:%d" % to, "The way to place %d answers %s" % [to, way])
+					main._use(way)
+					while page._goal != INF:
+						await process_frame
+					check(page._region == to, "The way leads to place %d and not to %d" % [page._region, to])
+				check(not page._down.visible and page._up.visible, "There is a way below the lowest place")
+			await _stop()
+	root.content_scale_size = Vector2i(941, 1672)
+	root.size = Vector2i(941, 1672)
+
+
+## Drag, throw, stop, both ends, and a finger that starts on a coin.
+func _fingers() -> void:
+	_some_progress()
+	await _start()
+	await _use("home:levels")
+	var page: TrailPage = main._home.pages._open
+	var at := _coin(8)
+	var before := page._at
+	_send(at, true)
+	await process_frame
+	check(main._button == "level:8", "A finger on level 8 does not press it")
+	for i in 12:
+		_move(at + Vector2(0, 14.0 * (i + 1)))
+		await process_frame
+	check(main._button == "", "A moving finger still presses the level")
+	check(absf(before - page._at - (168.0 - 9.0 * main._pixels_per_dp())) < 2.0, "The picture does not follow the finger: %f" % (before - page._at))
+	_send(at + Vector2(0, 168), false)
+	check(main._home != null and not main._changing, "A moved finger opens a level")
+	var there := page._at
+	for i in 4:
+		await process_frame
+	check(page._at < there - 10.0, "A thrown picture does not slide")
+	_send(at, true)
+	there = page._at
+	check(main._button == "", "The finger that stops the picture presses a level")
+	_send(at, false)
+	for i in 10:
+		await process_frame
+	check(page._at == there and main._home != null, "The picture does not stop under the finger")
+	# Resting before letting go throws nothing.
+	_send(at, true)
+	for i in 5:
+		_move(at + Vector2(0, -20.0 * (i + 1)))
+		await process_frame
+	for i in 14:
+		await process_frame
+	_send(at + Vector2(0, -100), false)
+	there = page._at
+	for i in 6:
+		await process_frame
+	check(page._at == there, "A resting finger throws the picture")
+	# Both ends hold.
+	for way: float in [1.0, -1.0]:
+		for pull in 40:
+			_send(Vector2(470, 800), true)
+			for i in 5:
+				_move(Vector2(470, 800.0 + way * 110.0 * (i + 1)))
+				await process_frame
+			_send(Vector2(470, 800.0 + way * 550.0), false)
+		for i in 240:
+			await process_frame
+		check(absf(page._at - (0.0 if way > 0.0 else page._last_row())) < 1.0, "The end of the trail does not hold: %f" % page._at)
+	# A canceled touch leaves nothing behind, a small tremble is still a tap.
+	_send(Vector2(470, 800), true)
+	main._let_go()
+	check(page._finger == -1, "A canceled finger stays on the picture")
+	page.show_level(10)
+	at = page.picks[9].global_position
+	_send(at, true)
+	_move(at + Vector2(3, 9))
+	await process_frame
+	_send(at + Vector2(3, 9), false)
+	await _rest()
+	check(main._home == null and main.trip.place().seat == 10, "A trembling tap does not open the level")
 	await _stop()
 
 
@@ -373,7 +527,8 @@ func _screens() -> void:
 					await process_frame
 					for item in home.pages.find_children("*", "Label", true, false):
 						var label := item as Label
-						if not label.is_visible_in_tree() or label.text == "":
+						# The coins of the trail come and go with the picture, see _trail.
+						if not label.is_visible_in_tree() or label.text == "" or label.get_parent() is LevelCoin:
 							continue
 						check(label.global_position.y >= notch - 20.0 and label.global_position.y + label.size.y * home._unit <= view.y + 2.0, "%s: '%s' is off the screen at %s" % [page, label.text, size])
 				home.turn_to("")

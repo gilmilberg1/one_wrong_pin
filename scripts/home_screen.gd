@@ -370,7 +370,8 @@ func refresh(trip: Expedition, seat: int) -> void:
 func turn_to(page: String) -> void:
 	pages.turn_to(page)
 	pages.visible = page != ""
-	_night.visible = page != ""
+	_night.visible = page != "" and not pages.fills()
+	_world.visible = not pages.fills()
 	_front.visible = page == ""
 
 

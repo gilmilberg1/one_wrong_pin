@@ -7,6 +7,8 @@ extends Node2D
 const HEADINGS := {"levels": "LEVELS", "vault": "THE VAULT", "bonus": "BONUS ROOMS", "disasters": "DISASTERS", "settings": "SETTINGS"}
 ## The album and the bonus rooms were laid out for the pause screen, with this height.
 const HEADER := 80.0
+## The levels as the painted trail, or as the four cards of 0.26 with false.
+const TRAIL := true
 
 var page := ""
 
@@ -18,6 +20,8 @@ var _open: Node2D
 var _trip: Expedition
 var _seat := 1
 var _room := 1672.0
+var _view := Vector2(941, 1672)
+var _above := 0.0
 var _items := {}
 
 
@@ -42,6 +46,8 @@ func fit(view: Vector2, art_scale: float, safe_top: float) -> void:
 	scale = Vector2.ONE * art_scale
 	position = Vector2(view.x * 0.5, safe_top)
 	_room = (view.y - safe_top) / art_scale
+	_view = view / art_scale
+	_above = safe_top / art_scale
 	_lay_out()
 
 
@@ -63,7 +69,7 @@ func turn_to(name_of: String) -> void:
 	_stars.visible = page == "levels"
 	match page:
 		"levels":
-			_open = LevelsPage.new()
+			_open = TrailPage.new() if TRAIL else LevelsPage.new()
 		"bonus":
 			_open = BonusPage.new()
 		"disasters":
@@ -74,6 +80,9 @@ func turn_to(name_of: String) -> void:
 			_open = _settings()
 	_open.name = "Page"
 	add_child(_open)
+	if _open is TrailPage:
+		# The trail fills the screen, the heading lies over it.
+		move_child(_open, 0)
 	_lay_out()
 	_show()
 
@@ -81,7 +90,9 @@ func turn_to(name_of: String) -> void:
 func _lay_out() -> void:
 	if _open == null:
 		return
-	if _open is LevelsPage:
+	if _open is TrailPage:
+		_open.fit(_view, _above)
+	elif _open is LevelsPage:
 		_open.fit(_room)
 	else:
 		_open.position.y = HEADER - 60.0 + clampf((_room - PauseMenu.HEIGHT) * 0.28, 0.0, 170.0)
@@ -90,7 +101,7 @@ func _lay_out() -> void:
 func _show() -> void:
 	if _open == null or _trip == null:
 		return
-	if _open is LevelsPage:
+	if page == "levels":
 		_open.refresh(_trip, _seat)
 		var total := 0
 		for id: int in Campaign.ORDER:
@@ -188,6 +199,31 @@ func _settings() -> Node2D:
 
 ## --- Touch --------------------------------------------------------------------------
 
+## The trail follows the finger. See TrailPage.grab, drag and release.
+func grab(point: Vector2, finger: int) -> bool:
+	return _open is TrailPage and _open.grab((point - position) / scale.x, finger)
+
+
+func drag(point: Vector2, finger: int, slack: float) -> bool:
+	return _open is TrailPage and _open.drag((point - position) / scale.x, finger, slack / scale.x)
+
+
+func release(finger: int) -> void:
+	if _open is TrailPage:
+		_open.release(finger)
+
+
+## On to another place of the trail.
+func walk_to(region: int) -> void:
+	if _open is TrailPage:
+		_open.walk_to(region)
+
+
+## True when the page covers the whole screen, so nothing behind it has to be drawn.
+func fills() -> bool:
+	return _open is TrailPage
+
+
 func button_at(point: Vector2, smallest: float) -> String:
 	var at := (point - position) / scale.x
 	var reach := smallest / scale.x
@@ -215,7 +251,7 @@ func target(button: String) -> Node2D:
 	match button.get_slice(":", 0):
 		"home":
 			return _back
-		"level", "trip":
+		"level", "trip", "walk":
 			return _open.target(button)
 		"bonus":
 			return _open.cards[int(id) - 1]

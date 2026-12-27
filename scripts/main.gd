@@ -789,6 +789,8 @@ func restart() -> void:
 func _let_go() -> void:
 	_feel = ""
 	_touch.cancel()
+	if _home != null:
+		_home.pages.release(-1)
 	if board != null:
 		board.relax()
 	if _hud != null:
@@ -1038,6 +1040,8 @@ func _finger(at: Vector2, down: bool, finger: int) -> void:
 			_home.hurry()
 		return
 	if down:
+		if _home != null and not _sheet.visible and _home.pages.grab(at, finger):
+			return
 		var button := _button_at(at)
 		# Whoever has seen this loss before may tap it away.
 		if button == "" and not _sheet.visible and _bonus == null and _finale == null and board != null and not get_tree().paused and board.skip():
@@ -1059,7 +1063,10 @@ func _finger(at: Vector2, down: bool, finger: int) -> void:
 			_watch.touched()
 			_touch.press(board.pins, _to_board(at), _units_per_dp(), finger)
 			_show_gesture()
-	elif finger == _button_finger:
+		return
+	if _home != null:
+		_home.pages.release(finger)
+	if finger == _button_finger:
 		var button := _button
 		_button = ""
 		_button_finger = -1
@@ -1108,6 +1115,11 @@ func _finger_moved(at: Vector2, finger: int) -> void:
 	if _home != null:
 		if _button == "play" and finger == _button_finger and not _changing:
 			_home.draw_to(at.x - _held_at.x)
+		elif _home.pages.drag(at, finger, 9.0 * _pixels_per_dp()) and _button != "" and finger == _button_finger:
+			# The finger moves the trail, so it no longer presses what lies under it.
+			_give(_button, false)
+			_button = ""
+			_button_finger = -1
 		return
 	if (board != null or _bonus != null) and not _changing and not get_tree().paused:
 		_touch.drag(_to_board(at), _units_per_dp(), finger)
@@ -1177,6 +1189,8 @@ func _use(button: String) -> void:
 				go_home()
 		"level":
 			_pick(int(id))
+		"walk":
+			_home.pages.walk_to(int(id))
 		"trip":
 			_begin_trip(int(id))
 		"option":
