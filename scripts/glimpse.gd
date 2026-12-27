@@ -13,13 +13,14 @@ const PATH := "res://scripts/glimpse/board_%d.gd"
 ## The gold of the pins and the blue of the tanks, nothing that is not in the room.
 const LIGHT := Color(1.0, 0.76, 0.34)
 const WATER := Color(0.36, 0.78, 1.0)
+const LAVA := Color(1.0, 0.52, 0.22)
 const DARK := 0.60
 const GAP := 27.0
 ## A touch that is already a pull is over before this, so a quick tap never flashes.
 const DELAY := 0.10
 const IN := 0.16
 const OUT := 0.12
-const MOST := 24
+const MOST := 32
 
 ## How dark it is, 0 to 1. Main dims the rocks in front of the board with it.
 var dark := 0.0
@@ -37,6 +38,9 @@ var _groups: Array[CanvasGroup] = []
 var _bound: Array = []
 var _ends := PackedVector4Array()
 var _radii := PackedFloat32Array()
+## Everything that was promised, for tests/check_glimpse.gd: a node, a point of it
+## in its own measure, and the place on the board that this point is going to pass.
+var claims: Array = []
 
 
 func setup(board: Board) -> void:
@@ -129,6 +133,7 @@ func _clear() -> void:
 	_groups.clear()
 	_bound.clear()
 	_marks.ways.clear()
+	claims.clear()
 	_ends.clear()
 	_radii.clear()
 
@@ -167,6 +172,7 @@ func ghost(node: Node2D, at: Transform2D, tint := LIGHT) -> Node2D:
 
 ## A pale figure standing at a place.
 func figure(like: Miner, at: Vector2) -> void:
+	claims.append([like, Vector2.ZERO, at])
 	var who: Miner = (like.get_script() as GDScript).new()
 	who.size = like.size
 	who.position = at
@@ -195,6 +201,115 @@ func bright(nodes: Array, along: PackedVector2Array) -> void:
 		_bound.append([copy, node])
 	for i in range(1, along.size()):
 		light(along[i - 1], along[i], 14.0)
+
+
+## --- Whole sentences --------------------------------------------------------------
+
+## Everything a node draws, as a box on the board.
+func extent(node: Node2D) -> Rect2:
+	var box := Rect2()
+	for part: Node in [node] + node.find_children("*", "", true, false):
+		var own := Rect2()
+		if part is Sprite2D and part.texture != null:
+			own = part.get_rect()
+		elif part is Polygon2D and not part.polygon.is_empty():
+			own = Rect2(part.polygon[0], Vector2.ZERO)
+			for p: Vector2 in part.polygon:
+				own = own.expand(p)
+		if own.size == Vector2.ZERO or not (part as CanvasItem).visible:
+			continue
+		own = place(part) * own
+		box = own if box.size == Vector2.ZERO else box.merge(own)
+	return box
+
+
+func _box(nodes: Array) -> Rect2:
+	var box := extent(nodes[0])
+	for node: Node2D in nodes.slice(1):
+		box = box.merge(extent(node))
+	return box
+
+
+## Keep a box out of the dark, as it stands or moved.
+func spot(box: Rect2, move := Transform2D.IDENTITY) -> void:
+	var middle := box.get_center()
+	var slim := minf(box.size.x, box.size.y) * 0.5
+	var half := (box.size * 0.5 - Vector2(slim, slim)).max(Vector2.ZERO)
+	light(move * (middle - half), move * (middle + half), clampf(slim, 20.0, 110.0) + 8.0)
+
+
+## Things that go somewhere together. move is their motion in board units. Without
+## points the dots run straight from the middle of the one to the middle of the other.
+## What still hides behind the stone gets no rim: seen is false for it.
+func moves(nodes: Array, move: Transform2D, points := PackedVector2Array(), dots := true, seen := true) -> void:
+	var box := _box(nodes)
+	var from := box.get_center()
+	var to := move * from
+	if seen:
+		rim(nodes)
+		spot(box)
+	spot(box, move)
+	var group := _group(0.62, LIGHT)
+	for node: Node2D in nodes:
+		var copy := _copy(node)
+		copy.transform = move * place(node)
+		group.add_child(copy)
+	claims.append([nodes[0], place(nodes[0]).affine_inverse() * from, to])
+	if not dots:
+		return
+	if points.is_empty():
+		# Out of the thing itself, or the dots would start under its picture.
+		var ahead := (to - from).normalized()
+		var reach := minf(absf(box.size.x * ahead.x) + absf(box.size.y * ahead.y), from.distance_to(to)) * 0.5
+		points = PackedVector2Array([from + ahead * minf(reach, from.distance_to(to) - 34.0), to])
+	way(points)
+
+
+func shifts(nodes: Array, by: Vector2, points := PackedVector2Array()) -> void:
+	moves(nodes, Transform2D(0.0, by), points)
+
+
+## A thing that arrives at a transform of its own.
+func arrives(node: Node2D, at: Transform2D, points := PackedVector2Array()) -> void:
+	moves([node], at * place(node).affine_inverse(), points)
+
+
+## A thing that swings around a point, by an angle from where it is now.
+func swings(nodes: Array, pivot: Vector2, by: float, dots := true) -> void:
+	var from := _box(nodes).get_center()
+	var points := PackedVector2Array()
+	for i in 13:
+		points.append(pivot + (from - pivot).rotated(by * i / 12.0))
+	moves(nodes, Transform2D(0.0, pivot) * Transform2D(by, Vector2.ZERO) * Transform2D(0.0, -pivot), points, dots)
+
+
+## Somebody walks: points under his boots, from where he stands to where he is shown.
+func walks(who: Miner, points: PackedVector2Array) -> void:
+	light(who.position + Vector2(0, -50), who.position + Vector2(0, -110) * who.size / Miner.SIZE, 64.0)
+	var feet := PackedVector2Array()
+	for p in points:
+		feet.append(p + Vector2(0, -26))
+	if feet.size() > 1:
+		feet[0] = feet[0].move_toward(feet[1], 36.0)
+	figure(who, points[points.size() - 1])
+	way(feet)
+
+
+## The way is open and he turns to it, but something else moves first.
+func sets_out(who: Miner, points: PackedVector2Array) -> void:
+	light(who.position + Vector2(0, -50), who.position + Vector2(0, -110) * who.size / Miner.SIZE, 64.0)
+	var feet := PackedVector2Array()
+	for p in points:
+		feet.append(p + Vector2(0, -26))
+	feet[0] = feet[0].move_toward(feet[1], 36.0)
+	way(feet)
+
+
+## Water or lava runs along points. from is what it runs out of.
+func pours(points: PackedVector2Array, tint := WATER, from: Node2D = null) -> void:
+	if from != null:
+		spot(extent(from))
+	way(points, tint)
 
 
 func _group(body: float, tint: Color) -> CanvasGroup:
@@ -239,6 +354,8 @@ class Marks:
 		for item: Array in ways:
 			var points: PackedVector2Array = item[0]
 			var wet: bool = item[1] == Glimpse.WATER
+			# Lava has the beads of the gold, only redder.
+			var warm := Color(1.0, 0.58, 0.34) if item[1] == Glimpse.LAVA else Color.WHITE
 			var total := 0.0
 			for i in range(1, points.size()):
 				total += points[i - 1].distance_to(points[i])
@@ -247,10 +364,10 @@ class Marks:
 			var s := flow * Glimpse.GAP
 			while s < total - 26.0:
 				# They come out of the thing and fade in on their way.
-				draw_texture(BEADS[wet], _at(points, s) - Vector2(10, 10), Color(1, 1, 1, clampf(s / 14.0, 0.0, 1.0)))
+				draw_texture(BEADS[wet], _at(points, s) - Vector2(10, 10), Color(warm, clampf(s / 14.0, 0.0, 1.0)))
 				s += Glimpse.GAP
 			draw_set_transform(tip, (tip - back).angle() - PI * 0.5)
-			draw_texture(TIPS[wet], Vector2(-24, -40))
+			draw_texture(TIPS[wet], Vector2(-24, -40), warm)
 			draw_set_transform(Vector2.ZERO)
 
 	static func _at(points: PackedVector2Array, s: float) -> Vector2:

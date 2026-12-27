@@ -5,8 +5,8 @@ render_mode unshaded;
 
 uniform float amount = 0.0;
 uniform int count = 0;
-uniform vec4 ends[24];
-uniform float radii[24];
+uniform vec4 ends[32];
+uniform float radii[32];
 const float EDGE = 34.0;
 
 varying vec2 spot;

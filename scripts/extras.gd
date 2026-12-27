@@ -12,7 +12,7 @@ const SCRIPTS := "res://scripts/extras/board_%d.gd"
 const RING := 0.62
 
 ## Boards whose extra pins wait for the first win.
-const LATER := [114]
+const LATER := [114]  # TEMP
 
 var board: Board
 ## True while the pins and the props of this room are still kept back.
