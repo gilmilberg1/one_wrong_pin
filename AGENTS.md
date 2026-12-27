@@ -1,5 +1,16 @@
 # One Wrong Pin · Agent handoff
 
+## Clear pins, a prototype on board 114 only, not released
+
+The owner said on Dec 27 that he never knows what a pin is for, apart from the one that frees the miner, and that it is hard to tell what a pull will do. His recording of level 14 shows it: he pulled the secret `weir` without a clue, and won by it. This is the answer on one board, on its own branch. **Do not carry it to other boards or publish it before he has seen it and said yes.**
+
+- **`scripts/glimpse.gd`, a look ahead while a pin is held or selected:** the room goes dark, the thing the pin holds gets a bright rim, dots run along its way, a pale copy waits where it comes to rest. A quick tap never shows it, letting go puts everything back. It shows the next physical step only, never what comes of it.
+- **One teller per board, `scripts/glimpse/board_ID.gd`,** says what to show with `rim`, `way`, `ghost`, `thread`, `figure` and `light`, from the state of the board alone. A board without one keeps the small tension of `tension.gd`. The copies are pictures in a `CanvasGroup`, no node of the board is ever touched.
+- **What holds what can be seen:** a red line ties the weight of 114 to the ear of the tub, `Level114.tether`. Before that nothing showed that this weight turns the tub over. The rod of `hook` now lies under the rail.
+- **Fewer pins at first:** boards in `Extras.LATER` keep the pins and props of the expeditions back until the room was won once (`Expedition.knows`, `Board.plain`), and then show them in silver (`Pin.silver`). A saved try that already used one shows them at once. Hints leave them out by themselves.
+- **Open conflicts, for the owner:** the first win of such a room can only give one star, because the amber is not there yet, and a room is credited once per trip. On board 108 the sling is the way of the fox, so a first journey would have no fox. Quick taps never see the look ahead, only CONFIRM TAPS or holding does.
+- **Tests:** `tests/check_glimpse.gd` holds every pin in every position of the board, and checks the first win, the second visit and a try saved by an older build. Desktop only. On the software renderer a frame takes 33 ms while a pin is held, 20 ms otherwise.
+
 ## The trail, built in 0.27.0
 
 LEVELS is one journey: a dotted way climbs through four paintings of the owner, from the cistern (1 to 5) through the Blue Trail (6 to 10) and the Old Works (11 to 15) to the Last Lift (16 to 20) and the morning light. He asked for it on Dec 27.

@@ -25,6 +25,11 @@ const KITS := {
 var pin_id := ""
 ## A finish of the vault: rings of moonstone.
 static var moonstone := false
+## Pins for the amber and the secrets are silver, the way out is gold.
+var silver := false:
+	set(on):
+		silver = on
+		_look.set_shader_parameter("silver", 1.0 if on else 0.0)
 ## Painted ring radius in board units.
 var ring_radius := 0.0
 var _kit: Dictionary

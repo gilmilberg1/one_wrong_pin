@@ -646,6 +646,7 @@ func _resized() -> void:
 func _process(delta: float) -> void:
 	_measure()
 	_watch.look(board)
+	$Foreground.modulate = Color.WHITE.lerp(Color(0.40, 0.42, 0.48), board.sight.dark if board != null else 0.0)
 	if _catching_up or board != null and board.skipped and board.busy and not get_tree().paused:
 		# As fast as the longest frame that the springs of a board are tested with.
 		Engine.time_scale = clampf(0.16 * Engine.time_scale / maxf(delta, 0.001), 1.0, 14.0)
@@ -819,6 +820,7 @@ func _load_board() -> void:
 		board.free()
 	board = _scene.instantiate()
 	board.passenger = trip.place().entry if _tape.is_empty() else _tape.entry
+	board.plain = _tape.is_empty() and not trip.knows(trip.board(), trip.place().pulls)
 	_stage.add_child(board)
 	_hud.set_level(position_in_campaign)
 	_hud.set_award(board.award_at)
@@ -959,6 +961,9 @@ func _show_clue(plan: Dictionary) -> void:
 
 ## What a hint admits when the best is out of reach.
 func _left(plan: Dictionary) -> String:
+	# Nobody was told about anything but the way out yet.
+	if board.extras.asleep:
+		return ""
 	var secret: bool = plan.goal == "exit" and board.plan(true).goal != "exit"
 	return Copy.left(plan.goal, board.state, secret)
 

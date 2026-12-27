@@ -121,6 +121,7 @@ func _tip_the_outlet() -> void:
 	board._startle()
 	board._slack = true
 	board.glide(board.get_node("%Haul"), "modulate:a", 0.0, 0.2)
+	board.glide(board._tie, "modulate:a", 0.0, 0.2)
 	board.glide(board.get_node("%Hanger"), "position:x", 476.0, 0.75, 0.10, Tween.TRANS_CUBIC)
 	await board.wait(0.80)
 	board.knock(3.0)

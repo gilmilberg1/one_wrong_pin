@@ -11,15 +11,25 @@ const Rules := preload("res://logic/expedition_rules.gd")
 const SCRIPTS := "res://scripts/extras/board_%d.gd"
 const RING := 0.62
 
+## Boards whose extra pins wait for the first win.
+const LATER := [114]
+
 var board: Board
+## True while the pins and the props of this room are still kept back.
+var asleep := false
 ## The amber that counts. A room may show a second one on another way.
 var relic: Relic
 
 static var _polish: ShaderMaterial
 
 
-## The extras of a board. Boards without any get an empty set.
-static func of(level: int) -> Extras:
+## The extras of a board. Boards without any get an empty set, and so does a room
+## that was never won, if its pins wait for that.
+static func of(level: int, plain := false) -> Extras:
+	if plain and level in LATER:
+		var none := Extras.new()
+		none.asleep = true
+		return none
 	var path := SCRIPTS % level
 	return (load(path) as GDScript).new() if ResourceLoader.exists(path) else Extras.new()
 
@@ -27,10 +37,13 @@ static func of(level: int) -> Extras:
 func setup(on: Board) -> void:
 	board = on
 	name = "Extras"
+	if asleep:
+		refresh(board.state, 0.0)
+		return
 	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Board.EXTRA_LAYOUT_PATH)).levels
 	var tuples: Dictionary = layout.get(str(board.level), {})
 	for id: String in tuples:
-		board.add_pin(id, tuples[id], RING)
+		board.add_pin(id, tuples[id], RING).silver = board.level in LATER
 	_build()
 	refresh(board.state, 0.0)
 

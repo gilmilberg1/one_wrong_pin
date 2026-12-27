@@ -26,13 +26,36 @@ var _last_x := PARK
 @onready var _bucket: Node2D = %Bucket
 @onready var _fill: Sprite2D = %Fill
 @onready var _haul: Line2D = %Haul
+## The line that ties the weight to one ear of the tub. Red, so that nobody takes
+## it for the rope of the plate.
+var _tie := Line2D.new()
+
 @onready var _treadle: Sprite2D = %Treadle
 @onready var _tank: Sprite2D = %Water
 @onready var _ropes: Array[Sprite2D] = [%Rope0, %Rope1]
 
 
+func _ready() -> void:
+	super()
+	_tie.width = 8.0
+	_tie.texture = _haul.texture
+	_tie.texture_mode = Line2D.LINE_TEXTURE_TILE
+	_tie.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	_tie.default_color = Color(1.0, 0.36, 0.30)
+	add_child(_tie)
+	move_child(_tie, _track.get_index())
+
+
+## From the wheel above the weight to the far ear of the tub, in board units.
+func tether() -> PackedVector2Array:
+	var wheel: Vector2 = _track.position + %WeightPulley.position
+	return [wheel, _mouth() + Vector2(EAR, 0.0)]
+
+
 func _process(delta: float) -> void:
 	super(delta)
+	if not _tipped and not _slack:
+		_tie.points = tether()
 	# The tub lags behind its rollers.
 	var push := (_hanger.position.x - _last_x) / maxf(delta, 0.001)
 	_last_x = _hanger.position.x
@@ -161,6 +184,7 @@ func _turn_it_over() -> void:
 	await wait(0.34)
 	knock(5.0)
 	_tipped = true
+	glide(_tie, "modulate:a", 0.0, 0.2)
 	Fx.sparks(_front, _mouth() + Vector2(EAR, 0), Vector2(5, 5), 12, 0.05, 0.6)
 	glide(_ropes[1], "rotation", -0.5, 0.2)
 	glide(_ropes[1], "modulate:a", 0.0, 0.25, 0.1)
@@ -299,6 +323,7 @@ func _lose_the_rail() -> void:
 	_startle()
 	_slack = true
 	glide(_haul, "modulate:a", 0.0, 0.2)
+	glide(_tie, "modulate:a", 0.0, 0.2)
 	var fall := create_tween()
 	fall.tween_property(_track, "rotation", 0.42, 0.36).set_delay(0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	fall.tween_property(_track, "rotation", 0.37, 0.10)

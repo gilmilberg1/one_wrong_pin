@@ -33,6 +33,10 @@ var pins: Array[Pin] = []
 var state := {}
 ## Who arrives with the miner, none or riding. Set it before the board is added.
 var passenger := "none"
+## A room that was never won shows only the pins of its rescue. The ones for the
+## amber and the secrets come forward after the first win. Set it before the board
+## is added.
+var plain := false
 ## Decides and stores a pull: takes the state and a pin ID, returns the next state,
 ## or the same one when nothing may happen. Without it the rules alone decide.
 var judge := Callable()
@@ -63,6 +67,8 @@ var daylight := 0.0
 var _clock := 0.0
 var _shake := 0.0
 var _tension := Tension.new()
+## What the held pin will set in motion. Boards without a teller show the tension.
+var sight := Glimpse.new()
 var _slot: Control
 ## A gate drawn a little by the finger stays in front of the stone. Only once it
 ## is pulled does it slide behind it.
@@ -93,11 +99,13 @@ func _ready() -> void:
 	for id: String in tuples:
 		var is_gate := id in gate_pins
 		add_pin(id, tuples[id], float(pin_scales.get(id, 1.0)), gates if is_gate else _pin_layer, "gate" if is_gate else "rod")
-	extras = Extras.of(level)
+	extras = Extras.of(level, plain)
 	add_child(extras)
 	extras.setup(self)
 	add_child(_tension)
 	_tension.setup(self)
+	add_child(sight)
+	sight.setup(self)
 
 
 func _process(delta: float) -> void:
@@ -119,6 +127,7 @@ func pull(pin_id: String) -> bool:
 	state = next
 	busy = true
 	_tension.drop()
+	sight.drop()
 	create_tween().tween_property(self, "_slot_rise", 0.0, 0.07)
 	pulls += 1
 	pin_pulled.emit(pin_id)
@@ -177,6 +186,7 @@ func add_pin(id: String, tuple: Array, size: float, layer: Node = _pin_layer, ki
 func preview(held: Pin, amount: float) -> void:
 	if not busy:
 		_tension.show_load(held, amount)
+		sight.show_pin(held)
 
 
 ## Things on this board that a new control holds, for the preview.
@@ -187,6 +197,7 @@ func extra_loads(pin_id: String) -> Array:
 ## The ring was let go without a pull. Everything returns to rest.
 func relax() -> void:
 	_tension.relax()
+	sight.relax()
 
 
 func pin(pin_id: String) -> Pin:
