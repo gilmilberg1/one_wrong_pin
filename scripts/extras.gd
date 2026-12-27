@@ -12,10 +12,12 @@ const SCRIPTS := "res://scripts/extras/board_%d.gd"
 const RING := 0.62
 
 ## Boards whose extra pins wait for the first win.
-const LATER := [14, 110, 113, 114, 115, 117, 118, 120]
+const LATER := [16, 14, 110, 113, 114, 115, 117, 118, 120]
 ## Pins of the first rules that are only a trap and never part of a rescue. In these
 ## crowded rooms they wait together with the silver ones, with what belongs to them.
-const TRAPS := {113: "vent", 115: "bridge", 117: "drain", 118: "floor"}
+const TRAPS := {
+	16: ["water_out", "lava_out", "drain"], 113: ["vent"], 115: ["bridge"], 117: ["drain"], 118: ["floor"],
+}
 ## Of those, the ones whose script is there from the start, because the fox lives in
 ## it. While asleep it leaves out whatever belongs to the pins that wait.
 const EARLY := [110]
@@ -47,8 +49,8 @@ func setup(on: Board) -> void:
 			_build()
 		refresh(board.state, 0.0)
 		return
-	if TRAPS.has(board.level):
-		board.pin(TRAPS[board.level]).silver = true
+	for id: String in TRAPS.get(board.level, []):
+		board.pin(id).silver = true
 	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Board.EXTRA_LAYOUT_PATH)).levels
 	var tuples: Dictionary = layout.get(str(board.level), {})
 	for id: String in tuples:
@@ -62,7 +64,7 @@ func refresh(s: Dictionary, seconds := 0.35) -> void:
 	if s.status != "playing":
 		return
 	for item in board.pins:
-		var usable: bool = Rules.available(s, item.pin_id) and not (asleep and TRAPS.get(board.level, "") == item.pin_id)
+		var usable: bool = Rules.available(s, item.pin_id) and not (asleep and item.pin_id in TRAPS.get(board.level, []))
 		if not item.pulled and item.pin_id not in s.open and item.active != usable:
 			item.set_active(usable, seconds)
 

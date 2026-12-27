@@ -13,6 +13,9 @@ const SLAB_BOWL := 800.0
 const SLAB_DOWN := 1249.0
 ## Middle of the shaft.
 const MIDDLE := 470.0
+## The boss of a leaf in its picture.
+const HINGE := Vector2(10, 10)
+const LEAF_OPEN := 1.42
 
 var _slab_down := false
 
@@ -27,10 +30,19 @@ func _ready() -> void:
 		var item: CanvasItem = get_node("%" + id)
 		item.material = item.material.duplicate()
 	_bowl_glow.modulate = Color.BLACK
+	# The leaves turn on their bosses at the walls.
+	for leaf: Sprite2D in [%LeafLeft, %LeafRight]:
+		leaf.offset = -HINGE
+		leaf.position += HINGE * leaf.scale
 
 
 func _process(delta: float) -> void:
 	super(delta)
+	# Before the first win nothing leads out of the necks but the way to the mould,
+	# and the seat of the slab stands on stone.
+	for part: Node2D in [$Over/PipeLeft, $Over/PipeRight]:
+		part.visible = not extras.asleep
+	%Pillar.visible = extras.asleep
 	if not %LavaBowl.is_empty():
 		_bowl_glow.modulate = Color(0.62, 0.22, 0.05) * (0.9 + 0.1 * sin(_clock * 3.1))
 
@@ -214,6 +226,8 @@ func _overflow(kind: String) -> void:
 func _open_the_bowl(next: Dictionary) -> void:
 	pin("basin").pull(420.0, 0.28)
 	_startle()
+	glide(%LeafLeft, "rotation", LEAF_OPEN, 0.34, 0.10, Tween.TRANS_BACK, Tween.EASE_OUT)
+	glide(%LeafRight, "rotation", -LEAF_OPEN, 0.34, 0.10, Tween.TRANS_BACK, Tween.EASE_OUT)
 	if next.status == "lost":
 		var kind := "water" if "water" in next.open and "water_in" in next.open else "lava"
 		await wait(0.12)

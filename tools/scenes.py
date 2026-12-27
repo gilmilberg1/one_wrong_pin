@@ -111,7 +111,7 @@ def stream(s, path, x, y, w, h, **props): s.script(path, 'scripts/stream.gd', po
 def board_16():
     s = Scene(16, gate_pins=['hero', 'chest'], pin_scales=dict(water=.62, lava=.62, water_in=.60, lava_in=.60, water_out=.58, lava_out=.58, basin=.60, drain=.60, hero=.60, chest=.60), gate_slot_y=900., ledge_y=1258., treasure_x=664., gate_lift=420., coins_at=coins(728, 1258, .34))
     s.node('Scenery'); s.pic('Scenery/Hall', 'art/level_16/hall.png', (0, 170), mat=None); s.light([(112, 1040, 150), (829, 1040, 150), (300, 1138, 110), (641, 1138, 110), (470, 596, 130)]); s.pic('Light/BowlGlow', 'art/shared/glow_soft.png', (470, 820), 2.2, 'add', corner=False)
-    s.node('Shaft'); s.pic('Shaft/Lift', 'art/level_16/lift.png', (351, 1322)); s.pic('Shaft/Slab', 'art/level_16/slab.png', (352, 800), mat='cooling_rock:heat_map=art/level_16/slab_heat.png', visible=False)
+    s.node('Shaft'); s.pic('Shaft/Pillar', 'art/level_16/pillar.png', (430, 1392)); s.pic('Shaft/Lift', 'art/level_16/lift.png', (351, 1322)); s.pic('Shaft/Slab', 'art/level_16/slab.png', (352, 800), mat='cooling_rock:heat_map=art/level_16/slab_heat.png', visible=False)
     s.node('Pipes'); w = 262 / 259.
     s.pic('Pipes/WaterTank', 'art/level_108/tank.png', (160, 328), (w, 1.03), 'tank:level=1.0'); s.pic('Pipes/LavaTank', 'art/level_102/lava.png', (519, 356), (262 / 244., 1.0), 'tank:level=1.0|swell=1.2')
     for n, k, l in (('Water', 1, False), ('Lava', -1, True)):
@@ -120,6 +120,7 @@ def board_16():
     m = lambda p: [(941 - x, y) for x, y in p]; neck = [(282, 484), (398, 484), (398, 643), (282, 643)]; bowl = [(300, 660), (641, 660), (641, 700), (591, 766), (591, 881), (350, 881), (350, 766), (300, 700)]
     pool(s, 'Pipes/WaterNeck', neck); pool(s, 'Pipes/LavaNeck', m(neck), lava=True, swell=1.2); pool(s, 'Pipes/LavaBowl', bowl, lava=True, swell=1.2); pool(s, 'Pipes/WaterBowl', bowl)
     stream(s, 'Pipes/WaterSpill', 470, 884, 210, 440, narrow=.86); stream(s, 'Pipes/LavaSpill', 470, 884, 210, 440, narrow=.86, lava=True)
+    s.node('Mould'); s.pic('Mould/LeafLeft', 'art/level_16/leaf.png', (348, 868)); s.pic('Mould/LeafRight', 'art/level_16/leaf.png', (593, 868), (-1., 1.)); s.pic('Mould/LiningLeft', 'art/level_16/lining.png', (262, 640)); s.pic('Mould/LiningRight', 'art/level_16/lining.png', (679, 640), (-1., 1.))
     s.node('Treasure'); s.treasure(728, 1258, .34); s.pic('Treasure/Cover', 'art/level_102/bridge.png', (718, 1176), (.52, .84), 'cooling_rock:heat_map=art/level_102/bridge_heat.png', visible=False); s.node('Heroes'); s.node('Steam'); s.hero(166, 1258, .43); s.node('Pins')
     s.node('Over'); s.pic('Over/PipeLeft', 'art/level_16/pipe.png', (142, 566), modulate=(.42, .52, .68, 1.)); s.pic('Over/PipeRight', 'art/level_16/pipe.png', (799, 566), (-1., 1.), modulate=(.42, .52, .68, 1.)); s.node('Front'); s.save()
 

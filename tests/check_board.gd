@@ -74,7 +74,7 @@ func _board(id: int, position: int, won := false) -> void:
 	var together := _together(id)
 	for pin in board.pins:
 		check(pin.pin_id in Rules.pins(id), "Unknown pin " + pin.pin_id)
-		var waits: bool = not won and Extras.TRAPS.get(id, "") == pin.pin_id
+		var waits: bool = not won and pin.pin_id in Extras.TRAPS.get(id, [])
 		check(pin.active == (Rules.available(board.state, pin.pin_id) and not waits), "%s opens at the wrong time" % pin.pin_id)
 	for pin in board.pins:
 		# With every ring that can ever be there together with this one.

@@ -26,9 +26,11 @@ func tell(g: Glimpse, b: Level16, pin_id: String) -> void:
 			else:
 				points.append(_at(b, kind, Vector2(318, 624)))
 			g.pours(points, tint)
+			_slab(g, b, kind, kind + "_in" in open)
 		"water_in", "lava_in":
 			var points := _side(b, kind, TO_THE_BOWL)
 			_bowl(g)
+			_slab(g, b, kind, there)
 			if there:
 				g.light(_at(b, kind, NECK), _at(b, kind, NECK + Vector2(0, 50)), 50.0)
 				g.pours(points, tint)
@@ -56,9 +58,22 @@ func tell(g: Glimpse, b: Level16, pin_id: String) -> void:
 			g.shifts([b._lift] + ([b._slab] if b._slab_down else []), Vector2(0, 90))
 		"hero":
 			g.walks(b._miner, [b._miner.position, Vector2(340, b.ledge_y)])
+			if not b._slab_down:
+				g.way([Vector2(366, b.ledge_y - 40.0), Vector2(408, b.ledge_y - 24.0), Vector2(430, b.LIFT - 30.0)])
 		"chest":
 			g.spot(g.extent(b.get_node("%Chest")))
 			g.way([Vector2(612, b.ledge_y - 30.0), Vector2(716, b.ledge_y - 30.0)])
+
+
+## Where this one meets the other in the closed mould, the slab it will become.
+func _slab(g: Glimpse, b: Level16, kind: String, arrives: bool) -> void:
+	var other := "lava" if kind == "water" else "water"
+	if arrives and other in b.state.open and other + "_in" in b.state.open and "basin" not in b.state.open:
+		var slab := g.ghost(b._slab, Transform2D(0.0, b._slab.position))
+		slab.material = slab.material.duplicate()
+		slab.material.set_shader_parameter("cool", 1.0)
+		slab.material.set_shader_parameter("glow", 0.0)
+		g.light(Vector2(400, 840), Vector2(540, 840), 60.0)
 
 
 func _bowl(g: Glimpse) -> void:

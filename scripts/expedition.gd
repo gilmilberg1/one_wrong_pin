@@ -84,7 +84,7 @@ func stars(board_id: int) -> int:
 ## True when a room was won before, or this try already used a pin that a new
 ## player does not see.
 func knows(board_id: int, pulls: Array) -> bool:
-	return stars(board_id) > 0 or Progress.best(board_id) > 0 or pulls.any(func(id: String) -> bool: return id in Rules.EXTRA.get(board_id, []))
+	return stars(board_id) > 0 or Progress.best(board_id) > 0 or pulls.any(func(id: String) -> bool: return id in Rules.EXTRA.get(board_id, []) or id in Extras.TRAPS.get(board_id, []))
 
 
 func has_find(board_id: int) -> bool:
