@@ -11,8 +11,6 @@ extends CanvasLayer
 
 ## Tests of the boards switch it off, so that every start leads to a board.
 static var offered := true
-## The whole show of the pull is played once after the app was started.
-static var pulled := false
 
 const ART := "res://art/home/%s.png"
 const PLACES := {
@@ -20,7 +18,7 @@ const PLACES := {
 	"miner_soaked": Vector2(44, 799), "tank_dry": Vector2(152, 435), "tank_water": Vector2(152, 435), "tank_top": Vector2(158, 440),
 	"stone": Vector2(222, 618), "hole": Vector2(222, 618), "pin": Vector2(79, 615), "crocodile": Vector2(428, 914), "lid": Vector2(590, 963),
 	"fire": Vector2(336, 947), "fire_glow": Vector2(280, 900), "halo_chest": Vector2(231, 801), "halo_crocodile": Vector2(450, 913),
-	"halo_pack": Vector2(43, 986), "scroll": Vector2(74, 965),
+	"halo_pack": Vector2(43, 986), "scroll": Vector2(74, 965), "lids": Vector2(187, 855),
 }
 ## How wide the bowl is at every tenth row from 470 on.
 const WIDTHS := [441, 439, 436, 433, 429, 419, 410, 400, 388, 372, 355, 339, 319, 291, 263, 232, 179, 124]
@@ -42,16 +40,25 @@ const SPOTS := {
 }
 ## The pin has to move this far under the finger, in pixels of the painting.
 const NOTCH := 34.0
-## Moments of the pull in seconds: the water starts, and hits him.
-const POUR := 0.24
-const HIT := 0.42
-## The tank is empty. From CLEAR on nothing is between him and the player, and only after
-## that the camera moves.
-const DRY := 0.80
-const CLEAR := 1.06
-const LOOK := 1.42
-const COVERED := 1.90
-const REST := 2.10
+## Moments of the pull in seconds, one thing at a time: the pin is out and he looks up,
+## the stone trembles, it opens, the water hits him, the tank is empty, nothing is
+## between him and the player any more.
+const SHOCK := 0.18
+const TREMBLE := 0.44
+const POUR := 0.74
+const HIT := 0.98
+const DRY := 1.95
+const CLEAR := 2.22
+## The camera comes closer while he sits there with his eyes shut. He opens them and looks
+## at the player, the circle closes, the board may load.
+const NEARER := 2.12
+const OPEN := 2.84
+const LOOK := 3.36
+const COVERED := 3.84
+const REST := 4.20
+## A frame never moves the show by more than this, so a phone that stutters shows the
+## scene later and skips no part of it.
+const LONGEST_STEP := 0.05
 ## The stone opens like a trapdoor round this corner.
 const HINGE := Vector2(332, 646)
 
@@ -198,6 +205,7 @@ func _build_world() -> void:
 	_part("scroll")
 	for mood: String in ["calm", "sip", "shock", "soaked"]:
 		_miners[mood] = _part("miner_" + mood, mood == "calm")
+	_part("lids", false)
 	_part("halo_pack")
 	_part("crocodile")
 	_part("lid", false)
@@ -389,7 +397,7 @@ func fit(view: Vector2, art_scale: float, safe_top: float) -> void:
 ## compile it in the middle of the show. See Board.warm_up.
 func warm_up() -> void:
 	_warming = true
-	for part: String in ["fall", "veil", "tank_dry", "tank_water", "hole", "stone", "miner_shock", "miner_soaked"]:
+	for part: String in ["fall", "veil", "tank_dry", "tank_water", "hole", "stone", "miner_shock", "miner_soaked", "lids"]:
 		_parts[part].show()
 	for item: CanvasItem in _haze + _rules + [_iris, _heading]:
 		item.show()
@@ -407,7 +415,7 @@ func warm_up() -> void:
 func is_warm() -> void:
 	_warming = false
 	_warmth.queue_free()
-	for item: CanvasItem in _haze + _rules + [_iris, _heading, _parts.miner_shock, _parts.miner_soaked]:
+	for item: CanvasItem in _haze + _rules + [_iris, _heading, _parts.miner_shock, _parts.miner_soaked, _parts.lids]:
 		item.hide()
 	for drops: CPUParticles2D in [_splash, _bounce, _drip]:
 		drops.emitting = false
@@ -419,7 +427,7 @@ func is_warm() -> void:
 ## --- Motion --------------------------------------------------------------------
 
 func _process(delta: float) -> void:
-	delta = minf(delta, 0.1)
+	delta = minf(delta, LONGEST_STEP)
 	_time += delta
 	if _show >= 0.0:
 		_advance(delta)
@@ -436,15 +444,20 @@ func _advance(delta: float) -> void:
 		_closing += delta * maxf(_speed, 1.0)
 		return
 	_show += delta * _speed
+	if before < TREMBLE and _show >= TREMBLE:
+		Sound.play("creak")
 	if before < POUR and _show >= POUR:
+		Sound.play("gate")
 		Sound.play("water_pour", 3.0)
 	if before < HIT and _show >= HIT:
 		Sound.play("splash")
 		Sound.thump(60, 0.7)
 		var steam := Fx.steam(_world, Vector2(402, 1086), Vector2(28, 5), 17, 0.45, Color(0.80, 0.88, 0.94, 1.0), 0.75, 0.5)
 		steam.speed_scale = maxf(_speed, 1.0)
-	if before < CLEAR + 0.12 and _show >= CLEAR + 0.12:
+	if before < CLEAR + 0.22 and _show >= CLEAR + 0.22:
 		Sound.play("plip")
+	if before < OPEN and _show >= OPEN:
+		Sound.play("blink", 4.0)
 	if before < COVERED and _show >= COVERED:
 		_show = maxf(COVERED, minf(_show, REST))
 		covered.emit()
@@ -455,8 +468,8 @@ func _advance(delta: float) -> void:
 func _pose() -> void:
 	var calm := 0.25 if Fx.calm else 1.0
 	var t := _show
-	var out := smoothstep(0.0, 0.20, t)
-	var ease_out := clampf(t / 0.34, 0.0, 1.0)
+	var out := smoothstep(0.0, 0.30, t)
+	var ease_out := clampf(t / 0.42, 0.0, 1.0)
 	var pin: Sprite2D = _parts.pin
 	pin.position = PLACES.pin + Vector2(_drawn + 760.0 * ease_out * ease_out * float(t >= 0.0), 0.0)
 	# The ring asks for the finger: a glow that breathes, and a small tug now and then.
@@ -501,9 +514,25 @@ func _pose() -> void:
 
 func _pose_miner(t: float) -> void:
 	var mood := "calm"
+	# He starts, and later he ducks under the weight of the water.
+	var sprite: Sprite2D = _miners[_mood]
+	var tall := 1.0
+	var aside := 0.0
+	if t >= SHOCK and t < HIT:
+		tall += 0.045 * exp(-(t - SHOCK) * 9.0) * cos((t - SHOCK) * 24.0)
+	elif t >= HIT and t < CLEAR + 0.3:
+		var load_on_him := smoothstep(HIT, HIT + 0.10, t) * (1.0 - smoothstep(DRY, CLEAR + 0.25, t))
+		tall -= 0.040 * load_on_him
+		aside = sin(t * 47.0) * 1.1 * load_on_him * float(not Fx.calm)
+	var place: Vector2 = PLACES["miner_" + _mood]
+	sprite.scale.y = tall
+	sprite.position = place + Vector2(aside, sprite.texture.get_height() * (1.0 - tall))
+	_parts.lids.scale.y = tall
+	_parts.lids.position = Vector2(PLACES.lids.x + aside, sprite.position.y + (PLACES.lids.y - place.y) * tall)
+	_parts.lids.visible = _mood == "soaked" and t < OPEN and t >= HIT
 	if t >= HIT + 0.09:
 		mood = "soaked"
-	elif t >= 0.0 or _drawn > 12.0:
+	elif t >= SHOCK or _drawn > 12.0:
 		mood = "shock"
 	elif fmod(_time, 7.5) > 5.2 and fmod(_time, 7.5) < 6.7:
 		mood = "sip"
@@ -514,14 +543,20 @@ func _pose_miner(t: float) -> void:
 	_mood = mood
 	for other: String in _miners:
 		_miners[other].visible = other == mood
+	_parts.lids.visible = mood == "soaked" and t < OPEN
 
 
 func _pose_water(t: float) -> void:
 	var gone := smoothstep(POUR - 0.04, DRY + 0.06, t)
 	var level := lerpf(WATER_TOP, WATER_END, gone)
 	var pouring := t >= POUR
-	for part: String in ["tank_dry", "tank_water", "hole", "stone"]:
+	for part: String in ["tank_dry", "tank_water", "hole"]:
 		_parts[part].visible = pouring
+	_parts.stone.visible = t >= TREMBLE
+	if t >= TREMBLE and not pouring:
+		var shake := smoothstep(TREMBLE, POUR, t)
+		_parts.stone.rotation = 0.0
+		_parts.stone.position = PLACES.stone + Vector2(sin(t * 83.0) * 1.6, 1.2 + sin(t * 61.0) * 1.2) * shake * (0.4 if Fx.calm else 1.0)
 	var top: Sprite2D = _parts.tank_top
 	if pouring:
 		var row := clampf((level - 470.0) / 10.0, 0.0, WIDTHS.size() - 1.01)
@@ -535,8 +570,8 @@ func _pose_water(t: float) -> void:
 		body.region_rect = Rect2(0, cut, body.texture.get_width(), maxf(1.0, body.texture.get_height() - cut))
 		body.position = PLACES.tank_water + Vector2(0, cut)
 		var since := t - POUR
-		var swing := minf(since / 0.13, 1.0)
-		var turn := -1.42 * (swing * swing + 0.13 * sin(maxf(since - 0.13, 0.0) * 21.0) * exp(-maxf(since - 0.13, 0.0) * 5.0))
+		var swing := minf(since / 0.17, 1.0)
+		var turn := -1.42 * (swing * swing + 0.13 * sin(maxf(since - 0.17, 0.0) * 21.0) * exp(-maxf(since - 0.17, 0.0) * 5.0))
 		_parts.stone.rotation = turn
 		_parts.stone.position = HINGE + (PLACES.stone - HINGE).rotated(turn)
 	var fall: ColorRect = _parts.fall
@@ -544,8 +579,8 @@ func _pose_water(t: float) -> void:
 	if fall.visible:
 		fall.material.set_shader_parameter("time", _time)
 		fall.material.set_shader_parameter("head", 1.36 * clampf((t - POUR) / (HIT - POUR), 0.0, 1.0))
-		fall.material.set_shader_parameter("flow", 1.0 - 0.72 * smoothstep(DRY - 0.22, DRY + 0.08, t))
-		fall.material.set_shader_parameter("tail", -0.3 + 1.75 * smoothstep(DRY - 0.06, CLEAR - 0.06, t))
+		fall.material.set_shader_parameter("flow", 1.0 - 0.72 * smoothstep(DRY - 0.45, DRY + 0.08, t))
+		fall.material.set_shader_parameter("tail", -0.3 + 1.75 * smoothstep(DRY - 0.04, CLEAR - 0.05, t))
 	var veil: ColorRect = _parts.veil
 	veil.visible = t >= HIT - 0.02 and t < CLEAR + 0.06
 	if veil.visible:
@@ -569,14 +604,15 @@ func _pose_water(t: float) -> void:
 	_parts.fire_glow.modulate.a *= 1.0 - wet
 
 
-## The camera goes to his face, the night closes round it, and the number appears.
+## The camera comes nearer, the night closes round his face, and the number appears.
 func _pose_camera(t: float) -> void:
 	var near := smoothstep(LOOK, COVERED - 0.04, t)
-	var zoom := lerpf(1.0, 1.78, near)
+	var closer := smoothstep(NEARER, OPEN - 0.10, t)
+	var zoom := lerpf(lerpf(1.0, 1.42, closer), 1.78, near)
 	var target := Vector2(_view.x * 0.5, _view.y * 0.5625)
 	var home := _origin + FACE * _scale
 	_world.scale = Vector2.ONE * _scale * zoom
-	_world.position = home.lerp(target, near) - FACE * _scale * zoom
+	_world.position = home.lerp(target, lerpf(0.80 * closer, 1.0, near)) - FACE * _scale * zoom
 	_iris.visible = near > 0.0
 	_heading.visible = near > 0.55
 	if near <= 0.0:
@@ -629,17 +665,17 @@ func let_go() -> void:
 func pull(seat: int) -> void:
 	_heading.text = "LEVEL %d" % seat
 	_show = 0.0
-	_speed = 1.0 if not pulled and not Fx.calm else 2.7
-	pulled = true
+	_speed = 1.0
 	Sound.fresh()
 	Sound.play("pin_out")
 	_pose()
 
 
-## Any touch during the show ends it as fast as it can.
+## Any touch during the show ends it as fast as it can. Not the second half of a double
+## tap on the pin.
 func hurry() -> void:
-	if _show >= 0.0:
-		_speed = 7.0
+	if _show >= 0.30:
+		_speed = 9.0
 
 
 ## The hole closes, then the board is behind it.

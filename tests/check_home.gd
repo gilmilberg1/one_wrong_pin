@@ -305,7 +305,6 @@ func _side_rooms() -> void:
 ## The pin by tap, by drag, and let go too early.
 func _touch() -> void:
 	for how: String in ["ring", "word", "drag", "short", "hurry"]:
-		HomeScreen.pulled = how != "hurry" and how != "drag"
 		await _start()
 		var home := main._home
 		var ring := home._origin + HomeScreen.RING * home._scale
@@ -329,7 +328,11 @@ func _touch() -> void:
 				# Out of the zone of the ring and up in the air.
 				_send(ring + Vector2(far * home._scale, -260.0 * home._scale), false)
 		if how == "hurry":
-			await process_frame
+			_send(Vector2(100, 100), true)
+			_send(Vector2(100, 100), false)
+			check(home._speed == 1.0, "A double tap on the pin skips the show")
+			while home._show < 0.4:
+				await process_frame
 			_send(Vector2(100, 100), true)
 			_send(Vector2(100, 100), false)
 			check(home._speed > 3.0, "A tap does not shorten the show")
@@ -338,7 +341,6 @@ func _touch() -> void:
 			check(main._home != null and home._show < 0.0 and home._wish == 0.0, "Half a pull opens the level")
 		else:
 			check(main._home == null and main.board != null, "The pin does not open the level by " + how)
-			check(HomeScreen.pulled, "The long show would come again")
 		await _stop()
 
 

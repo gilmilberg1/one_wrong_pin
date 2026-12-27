@@ -99,6 +99,31 @@ def miners():
         cut(name, full, mask)
 
 
+def lids():
+    """Closed eyes for the soaked miner. He opens them to look at the player."""
+    k, (left, top) = 8, (240, 108)
+    w, h = 68, 30
+    c, a = np.zeros((h * k, w * k, 3)), np.zeros((h * k, w * k))
+    skin = sheet[512 + 118:512 + 121, 512 + 256:512 + 262].mean((0, 1))
+    for x, y, rx, ry in [(258.0, 125.0, 10.6, 5.2), (292.7, 124.8, 8.7, 4.7)]:
+        at = (int((x - left) * k), int((y - top) * k))
+        one = np.zeros_like(a)
+        cv2.ellipse(one, at, (int(rx * k), int(ry * k)), 0, 0, 360, 1, -1, cv2.LINE_AA)
+        rows = np.linspace(0.86, 1.10, h * k)[:, None, None]
+        c = blend(c, np.broadcast_to(skin, c.shape) * rows, one)
+        lash = np.zeros_like(a)
+        cv2.ellipse(lash, at, (int((rx - 0.6) * k), int((ry - 1.2) * k)), 0, 14, 166, 1, int(1.7 * k), cv2.LINE_AA)
+        c = blend(c, np.array([22, 28, 44.0]), lash)
+        a = np.maximum(a, np.maximum(one, lash))
+    move = np.float32([[SIZE / k, 0, CORNER[0] + left * SIZE], [0, SIZE / k, CORNER[1] + top * SIZE]])
+    f = 6
+    soft = cv2.warpAffine(cv2.GaussianBlur(np.dstack([c * a[..., None], a]), (0, 0), 4), move * f, (W * f // 2, H * f)[:2], flags=cv2.INTER_LINEAR)
+    soft = cv2.resize(soft, (W // 2, H), interpolation=cv2.INTER_AREA)
+    whole = np.zeros((H, W, 4))
+    whole[:, :W // 2] = soft
+    cut("lids", whole[..., :3] / np.maximum(whole[..., 3:], 1e-3), np.where(whole[..., 3] < 0.02, 0, whole[..., 3]))
+
+
 # --- the fire, when it is out ----------------------------------------------------------
 PIT = [(362, 1089), (376, 1085), (390, 1083), (404, 1082), (420, 1082), (436, 1085), (450, 1092), (448, 1099), (434, 1101), (426, 1108), (419, 1109), (404, 1104),
        (392, 1106), (383, 1113), (379, 1105), (366, 1101), (358, 1096)]
@@ -496,5 +521,5 @@ def bands():
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    for step in (scenery, miners, tank, movers, halos, signs, scroll, water, title, icons, balloon, bands):
+    for step in (scenery, miners, lids, tank, movers, halos, signs, scroll, water, title, icons, balloon, bands):
         step()
