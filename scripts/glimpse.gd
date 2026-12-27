@@ -30,7 +30,12 @@ var _teller: RefCounted
 var _pin: Pin
 var _age := 0.0
 var _flow := 0.0
-var _shade := ColorRect.new()
+## The dark is drawn small and only once for each pin. Then it is one picture over
+## the board, so a slow phone does not count thirty lights for every pixel and frame.
+const SMALL := 6.0
+var _room := SubViewport.new()
+var _shade := TextureRect.new()
+var _veil := ShaderMaterial.new()
 var _look := ShaderMaterial.new()
 var _marks := Marks.new()
 var _groups: Array[CanvasGroup] = []
@@ -49,11 +54,24 @@ func setup(board: Board) -> void:
 	if ResourceLoader.exists(PATH % board.level):
 		_teller = (load(PATH % board.level) as GDScript).new()
 	_look.shader = preload("res://shaders/glimpse_dark.gdshader")
-	_shade.material = _look
+	var plate := ColorRect.new()
+	plate.material = _look
+	plate.size = Vector2(2341, 3500)
+	plate.scale = Vector2.ONE / SMALL
+	_room.size = Vector2i(391, 584)
+	_room.disable_3d = true
+	_room.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_room.add_child(plate)
+	add_child(_room)
+	_veil.shader = preload("res://shaders/glimpse_veil.gdshader")
+	_shade.texture = _room.get_texture()
+	_shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_shade.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_shade.material = _veil
 	_shade.layout_direction = Control.LAYOUT_DIRECTION_LTR
 	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_shade.position = Vector2(-700, -900)
-	_shade.size = Vector2(2341, 3500)
+	_shade.size = Vector2(_room.size) * SMALL
 	# The shader counts in board units, so the rect itself starts at its corner.
 	add_child(_shade)
 	add_child(_marks)
@@ -86,6 +104,7 @@ func show_pin(pin: Pin) -> void:
 		radii.append(0.0)
 	_look.set_shader_parameter("ends", ends)
 	_look.set_shader_parameter("radii", radii)
+	_room.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 func relax() -> void:
@@ -117,7 +136,7 @@ func _process(delta: float) -> void:
 
 func _apply() -> void:
 	visible = dark > 0.0
-	_look.set_shader_parameter("amount", DARK * dark)
+	_veil.set_shader_parameter("amount", DARK * dark)
 	_marks.modulate.a = dark
 	_marks.flow = 0.35 if Fx.calm else fposmod(_flow * 1.5, 1.0)
 	_marks.queue_redraw()

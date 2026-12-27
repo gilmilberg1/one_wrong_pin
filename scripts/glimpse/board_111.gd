@@ -37,6 +37,7 @@ func _travel(g: Glimpse, b: Level111, to: float) -> void:
 	var lift: Array = [b._leaves[0], b._leaves[1]]
 	if b._aboard:
 		lift.append(b._miner)
+	g.bright([b.get_node("%Link")], [Vector2(560, 596), Vector2(700, 614)])
 	g.shifts(lift, Vector2(0, to - b._floor))
 	g.shifts([b._weight], Vector2(0, (b._floor - to) * 0.5))
 	g.light(Vector2(360, 600), Vector2(360, b._floor), 12.0)
