@@ -8,7 +8,7 @@ extends SceneTree
 const Rules := preload("res://logic/expedition_rules.gd")
 
 ## What has to be pulled before the first extra pin of a room is there.
-const BEFORE := {118: ["north"], 120: ["stop"]}
+const BEFORE := {14: ["stop", "key"], 120: ["stop", "bait", "cage", "lava", "water", "scout"]}
 var errors := 0
 var looks := 0
 var pulls := 0
@@ -43,7 +43,8 @@ func _run() -> void:
 		if id in Extras.LATER:
 			_forget()
 			await _first_time(id)
-			await _old_try(id)
+			if Rules.EXTRA.has(id):
+				await _old_try(id)
 			_forget()
 			Progress.record(id, 9, false)
 		await _every_look(id)
@@ -78,7 +79,7 @@ func _frames(count: int) -> void:
 func _first_time(id: int) -> void:
 	await _open(id)
 	for pin in main.board.pins:
-		check(pin.pin_id not in Rules.EXTRA[id], "%d shows %s too early" % [id, pin.pin_id])
+		check(pin.pin_id not in Rules.EXTRA.get(id, []), "%d shows %s too early" % [id, pin.pin_id])
 		check(not pin.silver, "%s is not an extra" % pin.pin_id)
 	if Extras.TRAPS.has(id):
 		var trap := main.board.pin(Extras.TRAPS[id])
@@ -90,13 +91,12 @@ func _first_time(id: int) -> void:
 		check(main.board.pin(pin_id) != null, "%d has a hint for a hidden pin" % id)
 		await main.board.pull(pin_id)
 	check(main.board.state.status == "won", "%d cannot be won with the pins in view" % id)
-	# In two rooms the rescue itself can bring the amber along.
-	check(main.trip.stars(id) == 1 or id in Extras.EARLY, "%d gave %d stars" % [id, main.trip.stars(id)])
+	check(main.trip.stars(id) == 3, "%d gave %d stars" % [id, main.trip.stars(id)])
 	await _frames(20)
 	await _close()
 	# The same save again: now they are there, and silver.
 	await _open(id)
-	for pin_id: String in Rules.EXTRA[id]:
+	for pin_id: String in Rules.EXTRA.get(id, []):
 		check(main.board.pin(pin_id) != null and main.board.pin(pin_id).silver, "%d keeps %s back after a win" % [id, pin_id])
 	if Extras.TRAPS.has(id):
 		var trap := main.board.pin(Extras.TRAPS[id])
@@ -104,18 +104,18 @@ func _first_time(id: int) -> void:
 	await _close()
 
 
-## A try that an older build saved in the middle, with an extra pin pulled.
+## A try saved in the middle with a silver pin pulled, before the room was ever won.
 func _old_try(id: int) -> void:
 	_forget()
 	var trip := Expedition.new()
 	trip.open()
 	trip.jump(Campaign.position_of(id))
-	var extra: String = Rules.EXTRA[id][0]
+	var extra: String = Rules.EXTRA[id].filter(func(pin: String) -> bool: return pin != "tray")[0]
 	for pin_id: String in BEFORE.get(id, []) + [extra]:
 		trip.pull(trip.state(), pin_id)
 	check(trip.stars(id) == 0, "The old try is not fresh")
-	main = load("res://scenes/main.tscn").instantiate()
 	Progress.set_current(Campaign.position_of(id))
+	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	await _frames(12)
 	var left := 600

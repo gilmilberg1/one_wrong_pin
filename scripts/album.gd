@@ -6,13 +6,13 @@ extends RefCounted
 ##
 ## Recipe, version 1:
 ## {"v": 1, "id": "13:crocodile", "board": 13, "entry": "none", "pulls": ["gate"],
-##  "variant": "quick", "ending": "crocodile", "rules": 1}
+##  "variant": "quick", "ending": "crocodile", "rules": 2}
 ## The ID is board:reason. variant is quick, or encore once the long one was seen.
 
 const Rules := preload("res://logic/expedition_rules.gd")
 const VERSION := 1
 ## Raise this when a change of the rules may lead the same pulls elsewhere.
-const RULES := 1
+const RULES := 2
 ## In the order of the pages. The riddle says what is waiting, never which ring.
 const ENTRIES := [
 	{"id": "13:crocodile", "title": "BLESS YOU", "riddle": "SOMEBODY HAS A COLD"},
@@ -60,13 +60,28 @@ static func is_playable(tape: Variant) -> bool:
 	return end.status == "lost" and end.reason == tape.ending
 
 
+## The same defeat without the rings that left the game with the amber. When one of
+## those had caused it, the shortest way to the same end takes its place.
+static func without_amber(tape: Dictionary) -> Dictionary:
+	if not tape.get("board") is int or not tape.get("pulls") is Array or not tape.get("entry") is String:
+		return tape
+	if not tape.pulls.any(func(pin: Variant) -> bool: return pin in Rules.RETIRED.get(tape.board, []) or pin in Rules.EXTRA.get(tape.board, [])):
+		# Every ring of it is still there.
+		return tape
+	var fresh := tape.duplicate(true)
+	fresh.pulls = Rules.still_do(tape.board, tape.entry, tape.pulls)
+	if not is_playable(fresh):
+		fresh.pulls = Rules.way_to(tape.board, tape.entry, str(tape.get("ending")))
+	return fresh if is_playable(fresh) else tape
+
+
 ## The pages of a save. Unknown ones are dropped, broken ones stay found.
 static func sound_pages(saved: Variant) -> Dictionary:
 	var pages := {}
 	if saved is Dictionary:
 		for entry: Dictionary in ENTRIES:
 			if saved.get(entry.id) is Dictionary:
-				pages[entry.id] = saved[entry.id]
+				pages[entry.id] = without_amber(saved[entry.id])
 	return pages
 
 

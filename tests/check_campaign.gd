@@ -397,7 +397,7 @@ func _hints(id: int) -> void:
 		await tap(want)
 		await settle()
 	await frames(20)
-	check(main.trip.stars(id) == Rules.stars(best, id in [101, 102]), "Following the hints on %d earns %d stars" % [id, main.trip.stars(id)])
+	check(main.trip.stars(id) == Rules.stars(best, true, id in [101, 102]), "Following the hints on %d earns %d stars" % [id, main.trip.stars(id)])
 	await restart()
 
 

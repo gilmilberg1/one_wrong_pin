@@ -29,10 +29,6 @@ func _build() -> void:
 	for i in 2:
 		_cords.append(_cord(front, _eye, HUNG, false, 0.72))
 	_cub(front, HUNG + Vector2(0, 30))
-	relic = Relic.new(0.62)
-	fox.add_child(relic)
-	relic.scale = Vector2.ONE * 0.46 / fox.size
-	relic.position = Vector2(26, -86)
 	_sling = _pic(front, "sling", HUNG, 0.76, Vector2(64, 9))
 	_stamp("sling")
 	fox.nod = 0.3
@@ -92,13 +88,10 @@ func play(previous: Dictionary, _next: Dictionary, _pin_id: String) -> void:
 	fox.joy = 0.2
 
 
-## Back over the ledge into the warm burrow. The clasp stays on the stones.
+## Back over the ledge into the warm burrow.
 func _retreat() -> void:
 	_left = true
 	fox.fear = 0.0
-	relic.reparent(_back)
-	board.create_tween().tween_property(relic, "position", Vector2(508, 1000), 0.3)
-	relic.dim()
 	await _go_home(LEDGE, DOOR)
 
 

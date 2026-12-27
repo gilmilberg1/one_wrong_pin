@@ -41,6 +41,7 @@ static func file() -> String:
 ## Load the last complete snapshot, or carry an older save over.
 func open() -> void:
 	data = SaveStore.read(file())
+	_lay_down(data)
 	if not _sound(data):
 		data = _carry_over() if data.is_empty() else _mend(data)
 		_commit(data.duplicate(true))
@@ -81,7 +82,7 @@ func stars(board_id: int) -> int:
 
 
 ## True when a room was won before, or this try already used a pin that a new
-## player does not see, in a save of an older build.
+## player does not see.
 func knows(board_id: int, pulls: Array) -> bool:
 	return stars(board_id) > 0 or Progress.best(board_id) > 0 or pulls.any(func(id: String) -> bool: return id in Rules.EXTRA.get(board_id, []))
 
@@ -90,25 +91,20 @@ func has_find(board_id: int) -> bool:
 	return data.finds.has(str(board_id))
 
 
-## No failure and no bought hint in this room of this trip.
-func is_clean() -> bool:
-	return data.run.failures == 0 and data.run.hint == 0
-
-
 ## True when a win here can still raise the stars of the room: always on a trip, and
 ## beside it once the room has been won.
 func pays_stars() -> bool:
 	return data.aside.is_empty() or stars(board()) > 0
 
 
-## No failure and no bought hint in this visit beside the trip.
-static func _spotless(beside: Dictionary) -> bool:
-	return beside.get("failures", 0) == 0 and beside.hint == 0
+## What a win of this try would miss a star for: "mistake", "hint", or both.
+static func flaws(here: Dictionary) -> Array:
+	return (["mistake"] if here.get("failures", 0) > 0 else []) + (["hint"] if here.hint > 0 else [])
 
 
-## True while the third star of this room is within reach of the next win.
-func third_star_open() -> bool:
-	return is_clean() if data.aside.is_empty() else pays_stars() and stars(board()) < 3 and _spotless(data.aside)
+## True while the first hint would cost the star for a win without one.
+func hint_costs_star() -> bool:
+	return place().hint == 0 and pays_stars() and (data.aside.is_empty() or stars(board()) < 3)
 
 
 ## What the next mistake would cost, never more than the pouch holds.
@@ -417,7 +413,7 @@ func _charge(run: Dictionary) -> int:
 func _close(here: Dictionary, kind: String, debit: int) -> void:
 	here.receipt = {
 		"kind": kind, "event": "%d-%d-%d-%d" % [here.id, here.seat, here.attempt, here.event],
-		"debit": debit, "pouch": here.pouch, "stars": 0, "relic": false, "find": false, "fox": "none", "carry": "none",
+		"debit": debit, "pouch": here.pouch, "stars": 0, "flaws": [], "find": false, "fox": "none", "carry": "none",
 		"gold": 0, "fox_lost": false, "bank": {},
 	}
 
@@ -429,8 +425,8 @@ func _award(draft: Dictionary, next: Dictionary) -> void:
 	if id in run.credited:
 		return
 	_close(run, "won", 0)
-	var earned := Rules.stars(next, run.failures == 0 and run.hint == 0)
-	var gold: int = BALANCE.survival + BALANCE.relic * int(Rules.has_treasure(next)) + BALANCE.third_star * int(earned == 3)
+	var earned := _stars_for(run, next)
+	var gold: int = BALANCE.survival + BALANCE.third_star * int(earned == 3)
 	run.pouch += gold
 	run.credited.append(id)
 	_fill_receipt(run, next, earned, gold)
@@ -452,7 +448,7 @@ func _finish_aside(draft: Dictionary, next: Dictionary) -> void:
 	var beside: Dictionary = draft.aside
 	var id := str(next.level)
 	_close(beside, "won", 0)
-	_fill_receipt(beside, next, Rules.stars(next, _spotless(beside)), 0)
+	_fill_receipt(beside, next, _stars_for(beside, next), 0)
 	if draft.stars.get(id, 0) > 0:
 		beside.receipt["more"] = beside.receipt.stars > draft.stars[id]
 		draft.stars[id] = maxi(draft.stars[id], beside.receipt.stars)
@@ -462,9 +458,14 @@ func _finish_aside(draft: Dictionary, next: Dictionary) -> void:
 		_stamp(draft, next)
 
 
+static func _stars_for(here: Dictionary, next: Dictionary) -> int:
+	var missed := flaws(here)
+	return Rules.stars(next, "mistake" not in missed, "hint" not in missed)
+
+
 func _fill_receipt(here: Dictionary, next: Dictionary, earned: int, gold: int) -> void:
 	here.receipt.merge({
-		"pouch": here.pouch, "stars": earned, "relic": Rules.has_treasure(next), "find": Rules.has_diamond(next),
+		"pouch": here.pouch, "stars": earned, "flaws": flaws(here), "find": Rules.has_diamond(next),
 		"fox": next.fox, "gold": gold, "carry": "riding" if next.fox == "riding" else "none",
 	}, true)
 
@@ -539,6 +540,34 @@ func _carry_over() -> Dictionary:
 	var seat := Progress.current()
 	fresh.run = _trip(fresh, (seat - 1) / ROOMS, seat)
 	return fresh
+
+
+## The amber left the game in 0.33.0 with the fifteen rings that only moved it. A try
+## of an older save goes on without those pulls. If it then stands somewhere else,
+## the room starts again, and that costs nothing. What was won stays won.
+static func _lay_down(saved: Dictionary) -> void:
+	for name: String in ["run", "aside"]:
+		var here: Variant = saved.get(name)
+		if not here is Dictionary or not _has(here, ["seat", "pulls", "entry", "status", "receipt", "attempt"]):
+			continue
+		if not here.pulls is Array or not here.entry is String or not Campaign.is_playable(here.seat):
+			continue
+		var id := Campaign.board_at(here.seat)
+		if here.pulls.all(func(pin: Variant) -> bool: return pin in Rules.pins(id)) and Rules.replay(id, here.entry, here.pulls).status == here.status:
+			here.pulls = Rules.still_do(id, here.entry, here.pulls)
+			continue
+		if not here.pulls.all(func(pin: Variant) -> bool: return pin in Rules.pins(id) or pin in Rules.RETIRED.get(id, [])):
+			# Nothing of ours. _mend looks after that.
+			continue
+		here.pulls = Rules.still_do(id, here.entry, here.pulls)
+		if Rules.replay(id, here.entry, here.pulls).status == here.status or here.status == "won":
+			continue
+		if here.status == "lost" and id != 108:
+			here.entry = "none"
+		here.pulls = []
+		here.status = "playing"
+		here.receipt = {}
+		here.attempt += 1
 
 
 ## Mend what a snapshot may lack, so that one bad part never costs the rest. What

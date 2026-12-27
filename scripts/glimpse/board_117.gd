@@ -33,10 +33,6 @@ func tell(g: Glimpse, b: Level117, pin_id: String) -> void:
 				g.shifts([b._raft], Vector2(to - b._drift, 0), [Vector2(b._drift - 20.0, b._raft.position.y), Vector2(to - 20.0, b._raft.position.y)])
 		"drain":
 			drain(g, b)
-		"hook":
-			var x := b.extras
-			g.shifts([x._hook], Vector2(0, 300))
-
 
 
 ## The bag falls, and the rope over the wheel ties it to the ferry.

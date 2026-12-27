@@ -1,5 +1,18 @@
 # One Wrong Pin · Agent handoff
 
+## The amber is gone, stars are simple, 0.33.0
+
+The owner did not understand what the small stone was for and said on Dec 27 to take it out.
+
+- **What left the game:** the stone, what caught it, and the fifteen silver pins that only moved it, listed by board in `ExpeditionRules.RETIRED`. What stayed in `EXTRA`: the four discoveries, the second outlet of 114, the sling of 108 and the basket of 109. In room 5 `echo` shakes the diamond loose and `tray` catches it, so `tray` can be used only after `echo`. `TRAPS` still wait for the first win.
+- **Stars** (`stars(state, faultless, unaided)`): one for a win, one for a win without a mistake, one for a win without a hint. The last two do not depend on each other. A mistake is a defeat or a restart after a pull. The place of a star on the win screen is its meaning, and `Copy.missed` says in a few words which one is missing. The fox decides no star. The hint and restart questions say what they cost.
+- **Gold:** 15 for a win and 5 more with all three stars, as much as before with the amber. A perfect campaign brings 500, so the last finish at 600 needs gold from the bonus rooms.
+- **`BESIDE`:** a pin that hints and plans leave alone because the room is won without it (`weir`).
+- **Old saves** (`Expedition._lay_down`): stars, gold, vault and diamonds stay. An open try is played again without the retired pins. Where that ends differently (17 of the 4,121 runs the old rules allow, all defeats by such a pin) the room starts again free of charge. `Album.without_amber` does the same for recorded defeats.
+- **Room 18** still has two ways, but the long one has no reward of its own any more.
+- The older sections below and the documents in `docs/campaign` still speak of the amber. This section wins.
+- **State of the tests:** all suites, all routes on the real scenes and the truth test of the look ahead. Saves made by the package of 0.32.0, ten of them in the middle of a room and one finished campaign, opened and could be won. Desktop only.
+
 ## Room 17 shows what pulls the ferry, 0.32.0
 
 - **Two bags of sand, board 117.** The cable, the capstan and the cleats are gone. A rope leads from each side of the ferry over a wheel to a bag under the bank (`Cable/RopeLeft`, `RopeRight`, `BagLeft`, `BagRight`), and a pin holds each bag. The bag that falls brings the ferry to its own side, the left one is the heavier. `return` now sits at the lower right, `dock` at the lower left. The rules, the ids and the order of the rescue are the same.
@@ -153,11 +166,11 @@ Read [the development brief](docs/campaign/expeditions.md), [the 20 room contrac
 - **Beside a trip:** `data.aside` is a practice room or the fox rescue. It can never touch `data.run`. Replaying a won room is practice too, but since 0.28.0 it can raise the stars.
 - **After the app was closed** `Main._catch_up` plays the saved pulls again behind the shade, fast and silent, then shows the settled result. No pull is counted there, because the board has no `judge` yet.
 - **New screens:** `scripts/purse.gd` (gold, risk, way to the vault), `scripts/pause_menu.gd` (trips, stars, finishes, settings), `scripts/sheet.gd` (every question that has a price). `scripts/ui.gd` holds the shared pieces, all pinned to left-to-right.
-- **New rings:** `logic/expedition_pins.json` holds their places, `scripts/extras/board_ID.gd` their props and motion. `Extras.owns` takes a pull over from the board script, `Extras.follow` rides along with it. `scripts/relic.gd` is the amber.
+- **New rings:** `logic/expedition_pins.json` holds their places, `scripts/extras/board_ID.gd` their props and motion. `Extras.owns` takes a pull over from the board script, `Extras.follow` rides along with it.
 - **An extras script** gets its layers with `_layer("Node")`, right behind a node of the board, puts painted pieces there with `_pic` and `_cord`, and moves them on the board's own clock with the helpers of `CaveBoard`. It never edits the board script. A shared resource (the tank of room 10) is a pull that `owns` takes over.
 - **The fox** is `scripts/fox.gd`, a puppet of painted parts with three poses. `scripts/extras/fox_room.gd` holds what rooms 8 to 10 share: `_jump_on`, `_dismount`, `_go_home`. It is never hurt: on a loss it leaps to dry ground or hides. The blue lantern on the miner's pack (`Miner.keepsake`) shows that the family is together.
 - **Their art** comes from `tools/art/campaign/fox.py` and `catchers.py`. Run `godot --headless --path . --import` after either.
-- **Every new way is played** by `tests/check_routes.gd`: the examples of the brief, then from every position the rules can reach every ring once, with and without the fox, on the real scenes. It also checks that amber and fox look like what the rules say. `-- 110 part:1:2` splits it.
+- **Every new way is played** by `tests/check_routes.gd`: the examples of the brief, then from every position the rules can reach every ring once, with and without the fox, on the real scenes. It also checks that the fox looks like what the rules say. `-- 110 part:1:2` splits it.
 - **The four discoveries** are `echo` (room 5), `mill` (room 10), `shunt` (room 15) and `haul` (room 20). Each room shows a carved sign: a fork, three beads, a bell, a coil. `Finale` shows the same four signs in the windows of the last arch, one pane per diamond. With four, the panes fold away and the miners and the fox walk along the far viaduct into the sun. The glass comes from `tools/art/campaign/mural.py`.
 - **No crossings:** the leads of neighbouring panes, ropes, rods, pipes and chains are laid so that no two of them form a cross. For that the inner rods of room 16 now start between pipe and neck, the rope of room 18 runs under the two rings, and the lift wheels of room 19 hang below the key rod. Keep it that way, it is a standing wish of the owner.
 - **Standing rods** always get the slim collar, `Board.add_pin`. A wide collar over a short shaft looked like a cross with a ring.

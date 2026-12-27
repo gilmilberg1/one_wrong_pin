@@ -58,11 +58,6 @@ func tell(g: Glimpse, b: Level120, pin_id: String) -> void:
 			g.spot(g.extent(b.get_node("Gap/Pipe")))
 			g.shifts([b.get_node("Winch/Car")], Vector2(0, -78))
 			g.pours([Vector2(781, 1330), Vector2(781, 1140)])
-		"parcel":
-			var x := b.extras
-			var held: bool = b.Rules.apply_pin(b.state, "parcel").relic == "held"
-			var to: Vector2 = x.FUNNEL + Vector2(0, -16) if held else Vector2(668, 1240)
-			g.shifts([x._parcel], to - x._parcel.position)
 		"haul":
 			var x := b.extras
 			g.shifts([x._stone], Vector2(-62, 0))

@@ -22,11 +22,6 @@ func tell(g: Glimpse, b: Level112, pin_id: String) -> void:
 			g.swings([b._flap], b._flap.position, -b._flap.rotation)
 		"axle":
 			g.shifts([b._scale, b._wheel], Vector2(0, 120))
-		"scoop":
-			var x := b.extras
-			g.swings([x._chute], g.place(x._chute).origin, -0.80 - x._chute.rotation)
-			g.rim([x.relic])
-			g.spot(g.extent(b.get_node("%Scale")))
 
 
 ## Where the beam turns to. Without the pawl it does not stop there.

@@ -34,13 +34,13 @@ var state := {}
 ## Who arrives with the miner, none or riding. Set it before the board is added.
 var passenger := "none"
 ## A room that was never won shows only the pins of its rescue. The ones for the
-## amber and the secrets come forward after the first win. Set it before the board
+## secrets and the traps come forward after the first win. Set it before the board
 ## is added.
 var plain := false
 ## Decides and stores a pull: takes the state and a pin ID, returns the next state,
 ## or the same one when nothing may happen. Without it the rules alone decide.
 var judge := Callable()
-## The new control of this room, its relic and the ways it opens.
+## The new control of this room and the ways it opens.
 var extras: Extras
 ## True while a pull is playing. Further pulls wait until the motion settles.
 var busy := false

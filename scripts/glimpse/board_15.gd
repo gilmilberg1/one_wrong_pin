@@ -13,5 +13,3 @@ func tell(g: Glimpse, b: Level15, pin_id: String) -> void:
 			g.shifts(b._planks, Vector2(0, 170))
 		"gate":
 			g.walks(b._miner, [b._miner.position, Vector2(238, b.ledge_y)])
-		"net":
-			g.arrives(b.extras._net, Transform2D(0.0, Vector2.ONE * 0.92, 0.0, b.extras.NET))

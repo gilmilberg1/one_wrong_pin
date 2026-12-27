@@ -250,9 +250,7 @@ func _every_page() -> void:
 				check(main.trip.data.album.has(entry.id), "%s is not collected" % entry.id)
 	check(main.trip.data.album.size() == 6, "Not all six can be found")
 	# Every way to the same ending has to run, not only the shortest.
-	for case: Array in [[15, ["rocks", "bridge"]], [14, ["key"]], [13, ["pan", "gate"]]]:
-		# The pins of the amber are there only after a first win.
-		Progress.record(case[0], 3)
+	for case: Array in [[15, ["rocks", "bridge"]], [14, ["key"]], [13, ["gate"]]]:
 		main.trip.jump(Campaign.position_of(case[0]))
 		main._travel()
 		await _open()
@@ -335,7 +333,7 @@ func _compare() -> void:
 		Progress.set_option("original_show", original)
 		main.apply_options()
 		Show.forget()
-		for pulls: Array in [["gate"], ["water"], ["lava", "gate"], ["lava", "pan", "water", "gate"]]:
+		for pulls: Array in [["gate"], ["water"], ["lava", "gate"], ["lava", "water", "gate"]]:
 			Progress.record(13, 3)
 			main.trip.practise(3)
 			main._travel()
@@ -351,9 +349,12 @@ func _compare() -> void:
 			if original:
 				var other: Array = ends[ends.size() - 5]
 				check(other[0] == ends[-1][0], "The two versions end differently")
-				# And the old one is what 0.21.0 really did.
-				var trace: Dictionary = known.filter(func(t: Dictionary) -> bool: return t.pulls == pulls)[0]
-				var seconds: float = trace.steps.reduce(func(sum: float, step: Dictionary) -> float: return sum + step.seconds, 0.0)
+				# And the old one is what 0.21.0 really did, without the ring of the amber.
+				var trace: Dictionary = known.filter(func(t: Dictionary) -> bool: return t.pulls.filter(func(pin: String) -> bool: return pin != "pan") == pulls)[0]
+				var seconds := 0.0
+				for i in trace.steps.size():
+					if trace.pulls[i] != "pan":
+						seconds += trace.steps[i].seconds
 				check(trace.steps[-1].status == main.board.state.status and trace.steps[-1].reason == main.board.state.reason and (coarse or absf(seconds - count / 60.0) < 0.15), "%s is not the recorded baseline, %.2f and %.2f s" % [pulls, seconds, count / 60.0])
 				var added: float = (other[1] - count) / 60.0
 				print("  %s: %.2f s, before %.2f s, added %.2f s" % [pulls, other[1] / 60.0, count / 60.0, added])

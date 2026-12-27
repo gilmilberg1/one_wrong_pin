@@ -27,10 +27,3 @@ func tell(g: Glimpse, b: Level17, pin_id: String) -> void:
 			for p: Vector2 in [b.FALL[1], b.FALL[2]] + b.SLOPE.slice(1) + [b.LANDING]:
 				points.append(b._side(p, who))
 			g.walks(who, points)
-		"chute":
-			var x := b.extras
-			g.swings([x._trough], x.HINGE, x.OPEN - x._trough.rotation)
-			if "water" in b.state.open and b._landed.is_empty():
-				g.rim([x._wheel])
-				g.light(x.WHEEL, x.WHEEL, 40.0)
-				g.pours([Vector2(446, 970), Vector2(446, 1030)])

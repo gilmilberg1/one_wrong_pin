@@ -28,6 +28,6 @@ func tell(g: Glimpse, b: Level14, pin_id: String) -> void:
 			g.rim([b.extras._rivet])
 			g.light(Vector2(190, 900), Vector2(190, 1220), 60.0)
 			var down := Vector2(0, 22)
-			g.ghost(b.extras._second, g.place(b.extras._second).translated(down))
+			g.ghost(b.extras._gem, g.place(b.extras._gem).translated(down))
 			g.light(b.extras.NICHE, b.extras.NICHE, 52.0)
 			g.way([Vector2(216, 896), Vector2(360, 800), b.extras.NICHE + Vector2(-34, 20)])

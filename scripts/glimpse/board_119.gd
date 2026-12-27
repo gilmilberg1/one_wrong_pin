@@ -10,7 +10,7 @@ func tell(g: Glimpse, b: Level119, pin_id: String) -> void:
 	var dock := Dock.new()
 	if "stop" not in open:
 		Crush.new().tell(g, b._crusher, pin_id, 118.0)
-		if pin_id not in ["raft", "chain", "locker"]:
+		if pin_id not in ["raft", "chain"]:
 			return
 	elif "fuse" in open:
 		tooth(g, b._drum, b._tooth[5 - int(b.state.teeth)], b.STOP)
@@ -52,8 +52,3 @@ func tell(g: Glimpse, b: Level119, pin_id: String) -> void:
 			g.shifts(parts, Vector2(0, b.LEDGE - b._car))
 		"drain":
 			dock.drain(g, b)
-		"locker":
-			var x := b.extras
-			var on_logs: bool = b._raft_down and b._drift < 700.0 and "stop" in open
-			var y: float = b._raft.position.y - 84.0 if on_logs else 1364.0
-			g.shifts([x._locker], Vector2(0, y - x._locker.position.y))

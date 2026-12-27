@@ -33,7 +33,3 @@ func tell(g: Glimpse, b: Level113, pin_id: String) -> void:
 			g.rim([b.get_node("Clock/Vent")])
 			g.spot(g.extent(b.get_node("Clock/Vent")))
 			g.pours([Vector2(748, 1176), Vector2(748, 1290), Vector2(690, 1300), Vector2(470, 1300)], Glimpse.LAVA)
-		"pouch":
-			var x := b.extras
-			var out: float = 1.0 if "pouch" in b.Rules.apply_pin(b.state, "pouch").marks else 0.12
-			g.shifts([x._bag], (x.HANG - x.HINGE) * out, [] if out > 0.5 else [x.HINGE, x.HINGE + (x.HANG - x.HINGE) * 0.3])

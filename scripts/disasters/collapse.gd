@@ -261,14 +261,6 @@ func _set_up() -> void:
 		if layer.get_parent() == board or layer.get_parent().get_parent() == board:
 			_ruin.take(layer, tower)
 			_small.append(layer)
-	# Before the first win its pin is not there yet.
-	if board.pin("pan") != null:
-		var ring := _loose("pan")
-		tower.add_child(ring)
-		ring.set_process(false)
-		ring.position = board.pin("pan").home() - tower.position
-		board.pin("pan").hide()
-		_small.append(ring)
 	for name_now: String in ["Treasure/ChestShadow", "Light/ChestRays", "Treasure/Chest"]:
 		_ruin.take(board.get_node(name_now), _ruin.vault)
 	_ruin.vault.move_child(_ruin.column, -1)
@@ -276,15 +268,6 @@ func _set_up() -> void:
 	for mist: Sprite2D in board._mist:
 		glide(mist, "modulate:a", 0.0, 0.3)
 	(board.get_node("%Den") as Control).size = Vector2(1500, 1400)
-
-
-## A pin that nobody pulls, only to be looked at.
-func _loose(id: String) -> Pin:
-	var item := Pin.new()
-	var was: Pin = board.pin(id)
-	item.setup("loose_" + id, [0, 0, was._length, 0], "rod", was._art_scale)
-	item.rotation = was.rotation
-	return item
 
 
 func _come_down() -> void:

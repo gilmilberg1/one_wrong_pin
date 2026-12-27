@@ -1,5 +1,7 @@
 # One Wrong Pin | Expedition design and implementation brief
 
+> **Since 0.33.0 the amber relic and the pins that only moved it are out of the game, by the owner's decision of Dec 27. A star is given for a win, one for a win without a mistake, one for a win without a hint. Where this document speaks of the amber, see the first section of [AGENTS.md](../../AGENTS.md).**
+
 **Target** • Godot 4.8, portrait mobile, campaign 1–20. Design baseline [0.18.0](https://github.com/gilmilberg1/one_wrong_pin/commit/9f9bf6180c979c4d8df4d767328b75cb097c9628) on `claude/level-13-play-bk1ayp`. This is a development brief. The changes below still need implementation.
 
 **Development order** • Build all five systems, starting with a playable end-to-end slice of 6–10. Run the tests at each milestone and continue through the remaining rooms. Keep the existing gameplay branch, art and player saves. The [campaign](README.md) still defines the original rescues and [fox brief](rescue-pilot.md) still describes the staging. This document governs new scoring, new actions, persistence, hints, input and scope where they differ. The fox is now in scope. The old experimental flag is useful during development. Ship the completed experience enabled. No additional approval gate between milestones.

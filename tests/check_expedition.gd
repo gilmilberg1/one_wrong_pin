@@ -21,7 +21,7 @@ func _initialize() -> void:
 	Lesson.offered = false
 	var cases: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CASES))
 	var b := Expedition.BALANCE
-	check([b.seed_gold, b.first_failure, b.later_failure, b.clue, b.reveal, b.survival, b.relic, b.third_star] == SaveStore.whole([cases.balance.seed, cases.balance.firstFailure, cases.balance.laterFailure, cases.balance.clue, cases.balance.reveal, cases.balance.survival, cases.balance.relic, cases.balance.clean]), "The balance differs from the brief")
+	check([b.seed_gold, b.first_failure, b.later_failure, b.clue, b.reveal, b.survival, b.third_star] == SaveStore.whole([cases.balance.seed, cases.balance.firstFailure, cases.balance.laterFailure, cases.balance.clue, cases.balance.reveal, cases.balance.survival, cases.balance.allStars]), "The balance differs from the brief")
 	for case: Dictionary in cases.accounting:
 		_accounting(case)
 	for case: Dictionary in cases.banking:
@@ -32,6 +32,7 @@ func _initialize() -> void:
 	_rescue()
 	_older_saves()
 	_storage()
+	_without_amber()
 	_forget()
 	print("Expedition failures = ", errors)
 	quit(1 if errors else 0)
@@ -74,7 +75,7 @@ func _play(path: String) -> Dictionary:
 	return s
 
 
-## Room 3 has a loss in one pull, an escape, a treasure win and a clean win.
+## Room 3 has a loss in one pull and a rescue in three.
 func _accounting(case: Dictionary) -> void:
 	_begin(3, int(case.start))
 	for event in String(case.events).split(" "):
@@ -96,9 +97,7 @@ func _accounting(case: Dictionary) -> void:
 			"reveal":
 				if trip.place().hint < 2:
 					trip.buy_hint()
-			"treasure", "clean":
-				_play("lava pan water gate")
-			"escape":
+			"rescue":
 				_play("lava water gate")
 			"free_restart":
 				trip.retry()
@@ -111,7 +110,7 @@ func _accounting(case: Dictionary) -> void:
 func _banking(case: Dictionary) -> void:
 	_begin(5)
 	trip.data.hauls[0] = int(case.prior)
-	trip.data.run.pouch = int(case.finish) - 15
+	trip.data.run.pouch = int(case.finish) - 20
 	trip.save_again()
 	var vault := trip.vault()
 	_play("stop key gate")
@@ -124,23 +123,26 @@ func _banking(case: Dictionary) -> void:
 	check(trip.data == after, "A settled win pays twice")
 
 
-## Twenty clean rooms: 150 a trip, all four hauls, and every finish.
+## Twenty clean rooms: 125 a trip, all four hauls, and every finish with two bonus rooms.
 func _whole_campaign() -> void:
 	_begin()
 	for seat in range(1, 21):
 		check(trip.place().seat == seat and trip.data.run.trip == (seat - 1) / 5, "Room %d is not next" % seat)
 		if seat % 5 == 1:
 			check(trip.data.run.pouch == 25, "A trip starts with %d" % trip.data.run.pouch)
-		var path := Rules.find(trip.state(), func(s: Dictionary) -> bool: return Rules.stars(s, true) == 3 and (s.diamond or not Rules.SECRET.has(s.level)))
+		var path := Rules.find(trip.state(), func(s: Dictionary) -> bool: return (s.diamond or not Rules.SECRET.has(s.level)) and Rules.passengers_safe(s))
 		_play(" ".join(path))
 		check(trip.stars(trip.board()) == 3, "Room %d earned %d stars" % [seat, trip.stars(trip.board())])
-		check(trip.data.run.pouch == 25 + 25 * ((seat - 1) % 5 + 1), "The pouch holds %d after room %d" % [trip.data.run.pouch, seat])
+		check(trip.data.run.pouch == 25 + 20 * ((seat - 1) % 5 + 1), "The pouch holds %d after room %d" % [trip.data.run.pouch, seat])
 		check(Progress.best(trip.board()) == path.size(), "The fewest pulls of room %d were lost" % seat)
 		var went := trip.advance()
 		check(went == ("done" if seat == 20 else ("trip" if seat % 5 == 0 else "next")), "Room %d leads to %s" % [seat, went])
 		_kill()
-	check(trip.data.hauls == [150, 150, 150, 150] and trip.vault() == 600, "A perfect campaign is worth %d" % trip.vault())
+	check(trip.data.hauls == [125, 125, 125, 125] and trip.vault() == 500, "A perfect campaign is worth %d" % trip.vault())
 	check(trip.data.finds.size() == 4 and trip.data.reunion, "Something was not found")
+	check(not trip.wears("cart"), "The last finish needs the bonus rooms too")
+	trip.win_bonus(1, 50)
+	trip.win_bonus(2, 50)
 	for finish: String in Expedition.FINISHES:
 		check(trip.wears(finish), finish + " stays locked")
 	trip.wear("helmet", false)
@@ -150,7 +152,7 @@ func _whole_campaign() -> void:
 	trip.start_trip(0)
 	check(trip.data.run.pouch == 25 and trip.place().seat == 1, "A new trip starts wrong")
 	_play("gate")
-	check(trip.vault() == 600 and trip.stars(101) == 3 and trip.data.run.pouch == 50, "A second trip pays wrong")
+	check(trip.vault() == 500 and trip.stars(101) == 3 and trip.data.run.pouch == 45, "A second trip pays wrong")
 
 
 ## The fox from room 8 to its family, and the ways to lose it.
@@ -172,8 +174,9 @@ func _escort() -> void:
 	check(trip.state().fox == "none" and trip.place().seat == 9 and Progress.is_open(9), "The try after giving up is wrong")
 	trip.retry()
 	check(trip.data.run.pouch == pouch - 8, "A restart before the first pull costs gold")
-	_play("bait basket cage gate")
-	check(trip.data.run.receipt.stars == 2, "Alone and after a failure there are two stars")
+	check(not Rules.available(trip.state(), "basket"), "The basket waits for nobody")
+	_play("bait cage gate")
+	check(trip.data.run.receipt.stars == 2 and trip.data.run.receipt.flaws == ["mistake"], "Alone and after a failure there are two stars")
 	trip.advance()
 	check(trip.state().fox == "none", "A passenger appeared out of nowhere")
 	# A lost room ends the escort, also with the fox on the far side.
@@ -209,7 +212,7 @@ func _practice() -> void:
 	_play("stop key echo tray gate")
 	check(Progress.best(14) == 5, "Practice may improve the fewest pulls")
 	trip.retry()
-	_play("tray")
+	_play("key")
 	trip.retry()
 	check(trip.hint_price() == 0, "Practice sells hints")
 	trip.buy_hint()
@@ -225,50 +228,55 @@ func _practice() -> void:
 	trip.retry()
 	check(trip.mode() == "practice" and trip.place().seat == 1, "Replaying a result is not practice")
 	_play("gate")
-	check(trip.data.run == run and trip.data.run.pouch == 50, "A replay paid")
+	check(trip.data.run == run and trip.data.run.pouch == 45, "A replay paid")
 	check(trip.advance() == "back" and trip.mode() == "scored", "Practice does not end")
 	check(trip.advance() == "next" and trip.place().seat == 2, "The pending next room was lost")
 	_replay_for_stars()
 	# The last room of a trip, played again from its result.
 	_begin(5)
-	_play("stop tray key gate")
+	_play("stop key gate")
 	run = trip.data.run.duplicate(true)
 	trip.retry()
-	_play("stop tray key gate")
+	_play("stop key gate")
 	trip.advance()
 	check(trip.data.run == run, "A replayed vault paid twice")
 
 
-## A won room gives the stars that were left behind, once, and never gold.
+## A won room gives the stars that were left behind, once, and never gold. No mistake
+## and no hint count on their own.
 func _replay_for_stars() -> void:
 	_begin(5)
+	_play("key")
+	trip.retry()
+	trip.buy_hint()
 	_play("stop key gate")
-	check(trip.stars(14) == 1, "The bare way gives %d stars" % trip.stars(14))
+	check(trip.stars(14) == 1 and trip.data.run.receipt.flaws == ["mistake", "hint"], "A mistake and a hint leave %d stars" % trip.stars(14))
+	check(trip.data.run.receipt.gold == 15, "One star pays %d" % trip.data.run.receipt.gold)
 	var run: Dictionary = trip.data.run.duplicate(true)
 	var vault := trip.vault()
 	trip.retry()
-	check(trip.third_star_open(), "The third star is out of reach in a replay")
-	_play("tray")
-	trip.retry()
-	_play("stop tray key gate")
-	check(trip.stars(14) == 2, "A replay after a mistake gives %d stars" % trip.stars(14))
-	check(trip.place().receipt.more and trip.place().receipt.gold == 0, "The receipt of a replay is wrong")
+	check(trip.hint_costs_star(), "The star for no hint is out of reach in a replay")
+	_play("key")
 	trip.retry()
 	_play("stop key gate")
-	check(trip.stars(14) == 2, "A replay took stars away")
+	check(trip.stars(14) == 2 and trip.place().receipt.flaws == ["mistake"], "A replay after a mistake gives %d stars" % trip.stars(14))
+	check(trip.place().receipt.more and trip.place().receipt.gold == 0, "The receipt of a replay is wrong")
 	trip.retry()
 	trip.buy_hint()
-	_play("stop tray key gate")
-	check(trip.stars(14) == 2, "A hint does not cost the third star")
+	check(not trip.hint_costs_star(), "The same star is lost twice")
+	_play("stop key gate")
+	check(trip.stars(14) == 2 and trip.place().receipt.flaws == ["hint"], "A hint does not cost its star")
 	trip.retry()
-	_play("stop tray key gate")
+	_play("stop key gate")
 	check(trip.stars(14) == 3, "A clean replay gives %d stars" % trip.stars(14))
 	_kill()
 	check(trip.stars(14) == 3 and trip.data.run == run and trip.vault() == vault, "A replay touched the trip")
+	trip.retry()
+	check(not trip.hint_costs_star(), "There is no star left to lose")
 	trip.leave_aside()
 	trip.practise(12)
 	_play("left")
-	check(trip.stars(112) == 0 and not trip.third_star_open(), "A room that was never won pays stars beside the trip")
+	check(trip.stars(112) == 0 and not trip.hint_costs_star(), "A room that was never won pays stars beside the trip")
 	trip.leave_aside()
 
 
@@ -314,14 +322,14 @@ func _older_saves() -> void:
 		check(trip.data.run.pouch == (25 if seat % 5 == 1 else 0) and trip.vault() == 0, "An old save at %d has %d gold" % [seat, trip.data.run.pouch])
 		check(trip.data.stars.size() == seat - 1 and trip.data.stars.values().all(func(count: int) -> bool: return count == 1), "An old save has invented stars")
 	# A partial trip banks what was earned.
-	_play("stop bait cage lava water scout key parcel partner winch")
-	check(trip.data.hauls == [0, 0, 0, 25], "A partial trip banks %s" % [trip.data.hauls])
+	_play("stop bait cage lava water scout key partner winch")
+	check(trip.data.hauls == [0, 0, 0, 20], "A partial trip banks %s" % [trip.data.hauls])
 
 
 ## Broken files and a full phone.
 func _storage() -> void:
 	_begin(3)
-	_play("lava pan")
+	_play("lava")
 	var before := trip.data.duplicate(true)
 	SaveStore.broken = true
 	var s := trip.state()
@@ -335,7 +343,7 @@ func _storage() -> void:
 	_scratch(Expedition.file())
 	trip = Expedition.new()
 	trip.open()
-	check(trip.data.run.pulls == ["lava", "pan", "water"] and trip.data.run.pouch == 25, "The spare snapshot was not used")
+	check(trip.data.run.pulls == ["lava", "water"] and trip.data.run.pouch == 25, "The spare snapshot was not used")
 	trip.pull(trip.state(), "gate")
 	check(trip.data == won, "The same win pays differently")
 	# Killed between the two renames: only the new and the spare name exist.
@@ -348,7 +356,7 @@ func _storage() -> void:
 		_scratch(Expedition.file() + name)
 	trip = Expedition.new()
 	trip.open()
-	check(Progress.best(13) == 4 and trip.stars(13) == 1 and trip.place().seat == 4 and Progress.is_open(4), "A broken new save cost old progress")
+	check(Progress.best(13) == 3 and trip.stars(13) == 1 and trip.place().seat == 4 and Progress.is_open(4), "A broken new save cost old progress")
 	# A sound file with a trip that no longer replays keeps everything permanent.
 	_begin(8)
 	trip.data.stars["110"] = 3
@@ -359,6 +367,62 @@ func _storage() -> void:
 	trip = Expedition.new()
 	trip.open()
 	check(trip.stars(110) == 3 and trip.vault() == 120 and trip.data.run.pouch == 61 and trip.place().seat == 8 and trip.place().pulls.is_empty(), "A bad trip cost the vault")
+
+
+## Saves of 0.32.0, in the middle of a room and after it, with a ring of the amber.
+func _without_amber() -> void:
+	# seat, entry, pulls, status then, pulls now, status now
+	for case: Array in [
+		[3, "none", ["lava", "pan"], "playing", ["lava"], "playing"],
+		[3, "none", ["lava", "pan", "water", "gate"], "won", ["lava", "water", "gate"], "won"],
+		[5, "none", ["tray"], "lost", [], "playing"],
+		[5, "none", ["stop", "tray", "key"], "playing", ["stop", "key"], "playing"],
+		[9, "none", ["bait", "basket"], "playing", ["bait"], "playing"],
+		[9, "riding", ["bait", "basket"], "playing", ["bait", "basket"], "playing"],
+		[10, "riding", ["cart", "wash", "water", "rocks"], "playing", ["cart", "rocks"], "playing"],
+		[10, "none", ["wash", "water", "cart", "rocks", "gate"], "won", ["cart", "rocks", "gate"], "won"],
+		[13, "none", ["guard", "key", "fuse", "pouch", "trolley", "gate"], "lost", [], "playing"],
+		[18, "none", ["north", "rope", "key"], "lost", [], "playing"],
+		[18, "none", ["north", "rope", "catch", "key", "bell"], "playing", ["north", "catch", "key", "bell"], "playing"],
+		[20, "none", ["stop", "bait", "cage", "lava", "water", "scout", "key", "parcel"], "playing", ["stop", "bait", "cage", "lava", "water", "scout", "key"], "playing"],
+	]:
+		for beside: bool in [false, true]:
+			_begin(case[0], 31)
+			trip.data.stars = {"101": 3, "13": 2}
+			trip.data.hauls = [137, 0, 0, 0]
+			trip.data.finds = {"14": true}
+			var here: Dictionary = trip.data.run
+			if beside:
+				trip.data.aside = trip._aside("practice", case[0], "none")
+				here = trip.data.aside
+			here.pulls = case[2]
+			here.entry = case[1]
+			here.status = case[3]
+			here.failures = 1
+			here.hint = 1
+			if case[3] != "playing":
+				here.receipt = {"kind": case[3], "event": "1", "debit": 0, "pouch": 31, "stars": 2, "relic": true, "find": false, "fox": "none", "carry": "none", "gold": 20, "fox_lost": false, "bank": {}}
+			trip.save_again()
+			var pouch: int = here.pouch
+			trip = Expedition.new()
+			trip.open()
+			var name := "%d %s" % [case[0], case[2]]
+			check(trip.data.aside.is_empty() != beside and trip.place().seat == case[0], name + " opens another room")
+			check(trip.place().pulls == case[4] and trip.place().status == case[5] and trip.state().status == case[5], "%s became %s %s" % [name, trip.place().pulls, trip.place().status])
+			check(trip.place().pouch == pouch and trip.place().failures == 1 and trip.place().hint == 1, name + " cost something")
+			check(trip.data.stars == {"101": 3, "13": 2} and trip.vault() == 137 and trip.has_find(14), name + " lost what was won")
+			check(case[5] != "won" or trip.place().receipt.stars == 2, name + " lost its receipt")
+	# A page of the album that a ring of the amber had opened.
+	_begin(5)
+	trip.data.album = {
+		"14:crusher_passed_stop_slot": {"v": 1, "id": "14:crusher_passed_stop_slot", "board": 14, "entry": "none", "pulls": ["tray"], "variant": "encore", "ending": "crusher_passed_stop_slot", "rules": 1},
+		"13:crocodile": {"v": 1, "id": "13:crocodile", "board": 13, "entry": "none", "pulls": ["pan", "gate"], "variant": "quick", "ending": "crocodile", "rules": 1},
+	}
+	trip.save_again()
+	trip = Expedition.new()
+	trip.open()
+	check(trip.data.album.size() == 2 and trip.data.album.values().all(Album.is_playable), "The album lost a page: %s" % [trip.data.album])
+	check(trip.data.album["14:crusher_passed_stop_slot"].variant == "encore" and trip.data.album["13:crocodile"].pulls == ["gate"], "A page of the album changed")
 
 
 func _scratch(path: String) -> void:

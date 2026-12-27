@@ -112,12 +112,10 @@ const LOSS_TEXT := {
 	"trough_is_dry": "THE TROUGH IS STILL DRY",
 	"beast_broke_the_trap": "HE WAS STILL OUTSIDE",
 	"cart_hit_the_bars": "THE BARS STOPPED THE CART",
-	"key_down_the_shaft": "THE KEY SWUNG AWAY",
 }
 
 const STAR := preload("res://art/expedition/star.png")
 const NO_STAR := preload("res://art/expedition/star_empty.png")
-const RELIC := preload("res://art/expedition/relic.png")
 const DIAMOND := preload("res://art/expedition/diamond.png")
 const PAW := preload("res://art/expedition/paw.png")
 const LINE_STEP := 44.0
@@ -354,8 +352,9 @@ func show_album(found: int, fresh: bool) -> void:
 
 
 ## Celebrate above the board and lead on. The button at the top still replays.
-## closing is the line over the round button. silver is true after the first win of
-## a room that kept pins back: nobody has seen its amber yet.
+## The first star is the rescue, the second is for no mistake, the third for no hint,
+## so a dark one says by its place what was missing. closing is the line over the
+## round button. silver is true after the first win of a room that kept a way back.
 func show_win(pulls: int, best: int, receipt: Dictionary, trip: Expedition, closing := "", with_fox := false, silver := false) -> void:
 	_has_next = true
 	_retry_icon.hide()
@@ -375,11 +374,14 @@ func show_win(pulls: int, best: int, receipt: Dictionary, trip: Expedition, clos
 		_score.text = "%d %s  ·  BEST %d" % [pulls, "PULL" if pulls == 1 else "PULLS", best]
 	else:
 		_score.text = "FOX RESCUE"
+	# A receipt from before 0.33.0 only knows how many there were.
+	var flaws: Array = receipt.get("flaws", [])
 	for i in 3:
+		var lit: bool = ["", "mistake", "hint"][i] not in flaws if receipt.has("flaws") else i < receipt.stars
 		_stars[i].visible = trip.pays_stars()
-		_stars[i].texture = STAR if i < receipt.stars else NO_STAR
+		_stars[i].texture = STAR if lit else NO_STAR
 		_stars[i].scale = Vector2.ONE * 1.3
-		if i < receipt.stars:
+		if lit:
 			_stars[i].scale = Vector2.ZERO
 			create_tween().tween_property(_stars[i], "scale", Vector2.ONE * 1.3, 0.36).set_delay(0.30 + i * 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if not receipt.bank.is_empty():
@@ -388,10 +390,10 @@ func show_win(pulls: int, best: int, receipt: Dictionary, trip: Expedition, clos
 		_line("A HIDDEN DIAMOND", Color(0.62, 0.88, 1.0), DIAMOND, 0.72)
 	if Copy.FOX.has(receipt.fox):
 		_line(Copy.FOX[receipt.fox], Ui.CREAM, PAW, 0.66)
+	if trip.pays_stars() and not flaws.is_empty():
+		_line(Copy.missed(flaws), Ui.CREAM)
 	if silver:
-		_line("SILVER PINS ARE WAITING HERE NOW", Ui.CREAM)
-	elif not receipt.relic:
-		_line("THE AMBER STAYED BEHIND", Ui.CREAM, RELIC, 0.62, Color(0.34, 0.38, 0.48))
+		_line("A SILVER PIN IS WAITING HERE NOW", Ui.CREAM)
 	if trip.pays_stars() and kept > receipt.stars:
 		_line("YOUR BEST HERE IS %d STARS" % kept, Ui.CREAM)
 	_award_foot = 90.0 + _lines.size() * LINE_STEP
@@ -407,19 +409,6 @@ func _put_shade(top: float, bottom: float) -> void:
 	var box := _shade.texture.get_size()
 	_shade.position = Vector2(0.0, (top + bottom) * 0.5)
 	_shade.scale = Vector2(1180.0, (bottom - top) * 1.55) / box
-
-
-## Fly something from the board into the pouch. at is a point on the screen.
-func collect(texture: Texture2D, at: Vector2) -> void:
-	var item := Ui.picture(texture, _footer.to_local(at), 0.8)
-	_footer.add_child(item)
-	var to := purse.mouth()
-	var from := item.position
-	var tween := create_tween()
-	tween.tween_method(func(t: float) -> void:
-		item.position = from.lerp(to, t) - Vector2(0.0, sin(t * PI) * 90.0)
-		item.scale = Vector2.ONE * lerpf(0.8, 0.42, t), 0.0, 1.0, 0.62).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tween.tween_callback(item.queue_free)
 
 
 ## One line under the golden words, with a small picture before it.

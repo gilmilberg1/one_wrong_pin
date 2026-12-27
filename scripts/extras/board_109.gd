@@ -1,7 +1,7 @@
 extends FoxRoom
 ## Dinner Bell: a basket on a line high over the den. The awning at its far end is
 ## tied to the bars. Whoever travels in it needs a quiet road and an open awning.
-## A miner who came alone finds a parcel in the basket.
+## Without a fox none of this is here.
 
 const FROM := Vector2(556.0, 700.0)
 const TO := Vector2(790.0, 748.0)
@@ -15,10 +15,8 @@ var _tip := 0.0
 var _basket: Node2D
 var _awning: Sprite2D
 var _tie: Cord
-var _parcel: Sprite2D
 var _cords: Array[Cord] = []
 var _wheel: Sprite2D
-var _in_basket := true
 var _back: Node2D
 
 
@@ -38,22 +36,12 @@ func _build() -> void:
 	_wheel = _pic(front, "res://art/shared/pulley.png", FROM, 0.5)
 	_basket = Node2D.new()
 	front.add_child(_basket)
-	relic = Relic.new(0.56)
-	if board.passenger == "riding":
-		fox = Fox.new()
-		_basket.add_child(fox)
-		fox.position = Vector2(2, -4)
-		fox.take(Fox.Pose.RIDE)
-		fox.add_child(relic)
-		relic.scale = Vector2.ONE * 0.44 / fox.size
-		relic.position = Vector2(4, 40)
-	else:
-		_parcel = _pic(_basket, "parcel", Vector2(-10, -4), 0.62)
-		_basket.add_child(relic)
-		relic.position = Vector2(14, -6)
+	fox = Fox.new()
+	_basket.add_child(fox)
+	fox.position = Vector2(2, -4)
+	fox.take(Fox.Pose.RIDE)
 	_pic(_basket, "basket", Vector2.ZERO, 0.66, Vector2(48, 18))
-	if fox != null:
-		_stamp("basket")
+	_stamp("basket")
 
 
 func loads(pin_id: String) -> Array:
@@ -80,9 +68,8 @@ func play(previous: Dictionary, next: Dictionary, _pin_id: String) -> void:
 		# He is still on the road, and he looks up.
 		board.glide(self, "_run", 0.34, 0.7, 0.1)
 		await board.wait(0.6)
-		if fox != null:
-			fox.fear = 1.0
-			fox.nod = 0.6
+		fox.fear = 1.0
+		fox.nod = 0.6
 		croc.mood = Crocodile.Mood.HUNGRY
 		croc.jaw = 0.9
 		board.glide(croc, "head_move", Vector2(6, -34), 0.16)
@@ -100,19 +87,10 @@ func play(previous: Dictionary, next: Dictionary, _pin_id: String) -> void:
 	board.glide(self, "_run", 0.80, 1.25, 0.1)
 	board.glide(self, "_tip", 0.05, 0.4, 0.6)
 	board.glide(self, "_tip", 0.0, 0.4, 1.3)
-	if fox != null:
-		fox.nod = 0.4
+	fox.nod = 0.4
 	await board.wait(1.40)
 	board.create_tween().tween_property(_awning, "scale:y", 0.60, 0.08)
 	board.create_tween().tween_property(_awning, "scale:y", 0.68, 0.4).set_delay(0.08).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
-	if fox == null:
-		for item: Node2D in [_parcel, relic]:
-			item.reparent(_back)
-			_toss(item, FAR + Vector2(-14 if item == _parcel else 16, -16), 0.34, 26.0)
-		await board.wait(0.36)
-		_glad(FAR + Vector2(0, -20))
-		await board.wait(0.5)
-		return
 	var from := _back.to_local(fox.global_position)
 	fox.reparent(_back, false)
 	fox.position = from + Vector2(0, 36)
@@ -128,16 +106,9 @@ func play(previous: Dictionary, next: Dictionary, _pin_id: String) -> void:
 	fox.joy = 0.15
 
 
-## Out of the basket, back to the burrow. The amber stays behind.
+## Out of the basket, back to the burrow.
 func _retreat() -> void:
-	relic.dim()
-	if fox == null:
-		return
 	var at := _back.to_local(fox.global_position)
-	var stone := _back.to_local(relic.global_position)
-	relic.reparent(_back)
-	relic.position = stone
-	board.create_tween().tween_property(relic, "position", Vector2(566, 792), 0.3)
 	fox.reparent(_back, false)
 	fox.position = at + Vector2(0, 30)
 	fox._last = fox.position
@@ -152,17 +123,12 @@ func follow(previous: Dictionary, next: Dictionary, pin_id: String) -> void:
 		board.glide(_tie, "modulate:a", 0.0, 0.3)
 		Fx.dust(board.get_node("%Front"), Vector2(764, 820), 5, 0.3)
 		if "basket" not in previous.open:
-			if fox != null:
-				fox.fear = 0.6
+			fox.fear = 0.6
 			await board.wait(0.9)
 			await _retreat()
 	elif next.status == "won" and "basket" in next.marks:
 		var miner: Miner = board.get_node("%Miner")
 		await _until(func() -> bool: return miner.position.x > 640.0)
-		if fox != null:
-			await _jump_on(0.52)
-		else:
-			relic.ride(miner._pack)
-			board.glide(relic, "position", Vector2(-70, -110), 0.4)
-	elif next.status == "lost" and fox != null and fox.visible:
+		await _jump_on(0.52)
+	elif next.status == "lost" and fox.visible:
 		fox.fear = 0.8

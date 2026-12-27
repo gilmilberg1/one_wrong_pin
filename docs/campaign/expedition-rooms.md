@@ -1,5 +1,7 @@
 # Room contracts | One Wrong Pin 1–20
 
+> **Since 0.33.0 the amber relic and the pins that only moved it are out of the game, by the owner's decision of Dec 27. A star is given for a win, one for a win without a mistake, one for a win without a hint. Where this document speaks of the amber, see the first section of [AGENTS.md](../../AGENTS.md).**
+
 Read [the integrated specification](expeditions.md) first. Use positions for the player and board IDs in code. The following are functional requirements, not a list of the only allowed solutions. In each original rescue example, finish with the original objective. In each full example, assume a clean scored room and a passenger entering 9 and 10. Room 1 and 2 intentionally award the relic with the lesson.
 
 ## Shared interaction rules

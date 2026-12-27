@@ -70,7 +70,7 @@ func _board(id: int, position: int, won := false) -> void:
 	check(board.level == id, "Scene of %d holds board %d" % [id, board.level])
 	check(main.get_node("Hud/Header/Title").text == "LEVEL %d" % position, "Wrong number on board %d" % id)
 	# A fresh save has won nothing, so some rooms keep their extra pins back.
-	check(board.pins.size() == Rules.pins(id).size() - (Rules.EXTRA[id].size() if id in Extras.LATER and not won else 0), "Pin count of %d differs from the rules" % id)
+	check(board.pins.size() == Rules.pins(id).size() - (Rules.EXTRA.get(id, []).size() if id in Extras.LATER and not won else 0), "Pin count of %d differs from the rules" % id)
 	var together := _together(id)
 	for pin in board.pins:
 		check(pin.pin_id in Rules.pins(id), "Unknown pin " + pin.pin_id)

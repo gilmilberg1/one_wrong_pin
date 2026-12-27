@@ -24,11 +24,6 @@ func tell(g: Glimpse, b: Level118, pin_id: String) -> void:
 				g.spot(g.extent(b.get_node("Links/Lockbox")))
 		"key":
 			_key(g, b)
-		"rope":
-			var x := b.extras
-			g.rim([b._key])
-			g.spot(g.extent(b._key))
-			g.way([x.PULLEY + Vector2(-16, 6), b._key.position + Vector2(20, 10)])
 		"rocks":
 			var there: bool = "cart" in open
 			g.shifts([b._rock], Vector2(b.CART_STOP, b.TRACK - b.PLATE - (b.IN_STRAW if there else 34.0)) - b._rock.position)
@@ -59,13 +54,6 @@ func tell(g: Glimpse, b: Level118, pin_id: String) -> void:
 
 func _key(g: Glimpse, b: Level118) -> void:
 	var open: Array = b.state.open
-	var x := b.extras
-	if "rope" in open:
-		var points := PackedVector2Array()
-		for i in 13:
-			points.append(x._arc_at(i / 12.0))
-		g.arrives(b._key, Transform2D(-0.9, Vector2.ONE * 0.5, 0.0, x.FAR), points)
-		return
 	if "north" not in open or "bell" in open:
 		g.arrives(b._key, Transform2D(0.4, Vector2.ONE * 0.5, 0.0, Vector2(222, b.PERCH - 16.0)))
 		return

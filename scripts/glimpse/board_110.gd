@@ -26,8 +26,6 @@ func tell(g: Glimpse, b: Level110, pin_id: String) -> void:
 				g.ghost(x._span, Transform2D(0.293, x._span.scale, 0.0, Vector2(351, 1048)))
 				g.light(Vector2(351, 1048), Vector2(690, 1149), 40.0)
 				g.way([Vector2(520, 1240), Vector2(520, 1130)])
-			elif "wash" in open:
-				g.pours([Vector2(330, 480), Vector2(371, 530), Vector2(376, 690), Vector2(466, 716), Vector2(466, 962)])
 			else:
 				g.pours([Vector2(330, 480), Vector2(371, 530), Vector2(371, 1046), Vector2(420, 1066), Vector2(560, 1066), Vector2(570, 1100), Vector2(570, 1226)])
 		"gate":
@@ -41,8 +39,6 @@ func tell(g: Glimpse, b: Level110, pin_id: String) -> void:
 			g.walks(b._miner, points)
 		"bridge":
 			g.shifts([b._plank], Vector2(0, 170))
-		"wash":
-			g.swings([x._trough], x.SPOUT, 0.18 - x._trough.rotation)
 		"mill":
 			g.shifts([x._rosette], Vector2(-104, 0))
 			g.rim([x._wheel])

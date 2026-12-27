@@ -1,20 +1,15 @@
 extends Extras
-## The Last Crossing: a parcel with the amber can go down the chute after the key.
-## The same cable reaches one more thing, a locker behind a carved stone. It cannot
-## fetch both.
+## The Last Crossing: the cable over the lift reaches one more thing, a locker behind
+## a carved stone.
 
-const SHELF := Vector2(744.0, 792.0)
-const FUNNEL := Vector2(820.0, 772.0)
 const STONE := Vector2(742.0, 1070.0)
 const TOP := Vector2(742.0, 742.0)
 const HOISTED := 806.0
 
-var _parcel: Sprite2D
 var _stone: Sprite2D
 var _hole: Sprite2D
 var _locker: Sprite2D
 var _cable: Cord
-var _second: Relic
 var _gem: Sprite2D
 var _glint := 0.0
 var _riding := false
@@ -33,19 +28,8 @@ func _build() -> void:
 	var near := _layer("Chute")
 	_cable = _cord(near, TOP, TOP, false, 0.6)
 	_cable.hide()
-	_pic(near, "tray", SHELF, 0.62, Vector2(61, 10))
-	_parcel = _pic(near, "parcel", SHELF + Vector2(0, -20), 0.66)
-	relic = Relic.new(0.5)
-	relic.scale = Vector2.ONE * 0.5 / 0.66
-	relic.position = Vector2(4, -26)
-	relic.show_behind_parent = true
-	_parcel.add_child(relic)
-	_second = Relic.new(0.6)
 	_gem = _pic(near, "res://art/expedition/diamond.png", Vector2.ZERO, 0.6, Vector2.INF, 1.0)
-	near.add_child(_second)
-	_second.modulate.a = 0.0
 	_gem.modulate.a = 0.0
-	_badge("parcel", "parcel", 0.56)
 	_badge("haul", "sign_cable", 0.56)
 
 
@@ -69,42 +53,8 @@ func _process(delta: float) -> void:
 		_locker.position = board.to_local(winch.to_global(_seat))
 
 
-func loads(pin_id: String) -> Array:
-	return ["ExtraChute"] if pin_id == "parcel" else []
-
-
-func play(_previous: Dictionary, next: Dictionary, pin_id: String) -> void:
-	if pin_id == "haul":
-		await _raise_the_locker()
-		return
-	_unpin("parcel", 220.0)
-	await board.wait(0.12)
-	if next.relic != "held":
-		# It misses the funnel and is gone through the side drain.
-		_toss(_parcel, Vector2(668, 1252), 0.62, 12.0, -3.0)
-		relic.dim()
-		board.glide(_parcel, "modulate:a", 0.0, 0.12, 0.55)
-		await board.wait(0.62)
-		board._splash(Vector2(668, 1440), 0.6)
-		await board.wait(0.5)
-		return
-	_toss(_parcel, FUNNEL + Vector2(0, -16), 0.32, 26.0, 0.3)
-	await board.wait(0.32)
-	board.knock(2.0)
-	board.glide(_parcel, "scale", Vector2(0.36, 0.72), 0.12)
-	board.glide(_parcel, "position", FUNNEL + Vector2(0, 40), 0.14)
-	await board.wait(0.14)
-	board.glide(_parcel, "scale", Vector2.ONE * 0.62, 0.1)
-	var scout: Miner = board._scout
-	_toss(_parcel, scout.position + Vector2(24, -76), 0.34, 0.0, 0.4)
-	await board.wait(0.34)
-	scout.hop(1, 22.0)
-	_parcel.reparent(scout)
-	_parcel.rotation = 0.0
-	_glad(scout.position + Vector2(24, -76))
-	scout.feel(Miner.Mood.HAPPY)
-	await board.wait(0.6)
-	scout.feel(Miner.Mood.CALM)
+func play(_previous: Dictionary, _next: Dictionary, _pin_id: String) -> void:
+	await _raise_the_locker()
 
 
 ## The carved stone rolls away. Behind it stands what the cable was really for.
@@ -117,7 +67,6 @@ func _raise_the_locker() -> void:
 	board.create_tween().tween_property(_stone, "rotation", -1.9, 0.6).set_delay(0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 	board.glide(_stone, "modulate", Color(0.55, 0.55, 0.62), 0.6, 0.12)
 	Fx.dust(front, STONE + Vector2(0, 26), 9, 0.4)
-	relic.dim()
 	await board.wait(0.8)
 	_cable.show()
 	_cable.modulate.a = 0.0
@@ -140,8 +89,6 @@ func follow(previous: Dictionary, next: Dictionary, pin_id: String) -> void:
 	if pin_id == "partner" and next.status != "lost":
 		var partner: Miner = board._partner
 		if "haul" not in previous.open:
-			if next.relic == "missed":
-				relic.dim()
 			return
 		await _until(func() -> bool: return partner in board._riders, 9.0)
 		# Her weight on the plate lets the cable down beside her.
@@ -152,17 +99,12 @@ func follow(previous: Dictionary, next: Dictionary, pin_id: String) -> void:
 		_cable.hide()
 		_seat = winch.to_local(board.to_global(seat))
 		_riding = true
-		relic = _second
-		_second.position = seat + Vector2(0, -8)
-		_second.modulate.a = 1.0
 		_glad(seat)
 		board.knock(2.0)
 		_locker.get_parent().move_child(_locker, -1)
 	elif pin_id == "winch" and next.status == "won" and next.diamond:
-		board.create_tween().tween_method(func(_t: float) -> void: _second.position = _locker.position + Vector2(0, -8), 0.0, 1.0, 2.9)
 		await board.wait(3.6)
 		_gem.position = _locker.position
 		_gem.modulate.a = 1.0
 		_toss(_gem, _locker.position + Vector2(38, -92), 0.5, 40.0, 0.0)
-		_toss(_second, _locker.position + Vector2(-6, -76), 0.5, 30.0, 0.0)
 		_glad(_locker.position + Vector2(10, -70))

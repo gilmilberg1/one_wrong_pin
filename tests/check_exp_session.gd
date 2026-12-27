@@ -147,17 +147,17 @@ func _checkpoint() -> void:
 	await begin(5, 90)
 	for pin: String in ["stop", "key", "gate"]:
 		await pull(pin)
-	check(main.trip.vault() == 105 and run().banked and gold() == 105, "The vault holds %d" % main.trip.vault())
-	check(main._hud._lines.any(func(line: Node2D) -> bool: return "VAULT +105" in (line.get_child(0) as Label).text), "The bank is not named")
+	check(main.trip.vault() == 110 and run().banked and gold() == 110, "The vault holds %d" % main.trip.vault())
+	check(main._hud._lines.any(func(line: Node2D) -> bool: return "VAULT +110" in (line.get_child(0) as Label).text), "The bank is not named")
 	for i in 3:
 		await relaunch()
-	check(main.trip.vault() == 105 and Progress.current() == 6, "The bank paid twice")
+	check(main.trip.vault() == 110 and Progress.current() == 6, "The bank paid twice")
 	button("Hud/Header/Restart")
 	await frames(40)
 	check(main.trip.mode() == "practice", "A paid room is played again for gold")
 	for pin: String in ["stop", "key", "gate"]:
 		await pull(pin)
-	check(main.trip.vault() == 105 and not main._hud.purse._amount.visible, "Practice pays")
+	check(main.trip.vault() == 110 and not main._hud.purse._amount.visible, "Practice pays")
 	button("Hud/Footer")
 	await opened()
 	button("Hud/Footer")
@@ -197,7 +197,7 @@ func _beside() -> void:
 	await frames(4)
 	button("Hud/Curtain/Paused/Back")
 	await opened()
-	check(main.board.level == 109 and main.board.state.status == "won" and gold() == 48, "The finished room did not wait")
+	check(main.board.level == 109 and main.board.state.status == "won" and gold() == 53, "The finished room did not wait")
 	await stop()
 
 

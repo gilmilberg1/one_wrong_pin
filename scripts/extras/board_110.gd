@@ -1,22 +1,16 @@
 extends FoxRoom
 ## The Fork: the family waits behind a blue arch at the end of the lower lane, a
-## warm shelter over the upper deck. One tank, three uses: the hot lane, a wash
-## over the deck, or a wheel that nobody has seen turning for a long time.
+## warm shelter over the upper deck. One tank, two uses: the hot lane, or a wheel
+## that nobody has seen turning for a long time.
 
-const SPOUT := Vector2(386.0, 698.0)
 const WHEEL := Vector2(200.0, 610.0)
-const LOWER := Vector2(684.0, 1118.0)
-const UPPER := Vector2(470.0, 934.0)
 const TUNNEL := Vector2(780.0, 1322.0)
 const SHELTER := Vector2(790.0, 912.0)
 
-var _upper: Relic
-var _trough: Sprite2D
 var _wheel: Sprite2D
 var _rosette: Sprite2D
 var _span: Sprite2D
 var _gem: Sprite2D
-var _wash := Stream.new()
 var _race := Stream.new()
 var _parent: Fox
 var _lamp: Sprite2D
@@ -45,17 +39,10 @@ func _build() -> void:
 	_high = _layer("Giant")
 	_pic(_high, "burrow", SHELTER + Vector2(0, 2), 0.70, Vector2(55, 103))
 	_pic(_high, "shelf", SHELTER + Vector2(0, 8), 0.62, Vector2(75, 14))
-	_amber(_low, LOWER)
 	if board.passenger == "riding":
 		_mount()
 	if asleep:
 		return
-	_upper = _amber(_high, UPPER, false, 0.72)
-	_trough = _pic(_high, "trough", SPOUT, 0.72, Vector2(12, 18))
-	_trough.rotation = -1.42
-	_wash.size = Vector2(26.0, 262.0)
-	_wash.position = SPOUT + Vector2(80, 16)
-	_high.add_child(_wash)
 	_race.size = Vector2(34.0, 62.0)
 	_race.position = Vector2(236.0, 512.0)
 	_low.add_child(_race)
@@ -65,39 +52,25 @@ func _build() -> void:
 
 
 func loads(pin_id: String) -> Array:
-	return ["ExtraGiant"] if pin_id == "wash" else (["ExtraTreasure"] if pin_id == "mill" else [])
+	return ["ExtraTreasure"] if pin_id == "mill" else []
 
 
 func owns(previous: Dictionary, next: Dictionary, pin_id: String) -> bool:
-	if pin_id in ["wash", "mill"]:
+	if pin_id == "mill":
 		return true
 	if pin_id == "water":
-		return "wash" in previous.open or "mill" in previous.open
+		return "mill" in previous.open
 	return pin_id == "gate" and "mill" in previous.open and next.reason != "bridge_collapsed"
 
 
-func play(previous: Dictionary, next: Dictionary, pin_id: String) -> void:
+func play(_previous: Dictionary, next: Dictionary, pin_id: String) -> void:
 	match pin_id:
-		"wash":
-			await _set_the_spout()
 		"mill":
 			await _open_the_rosette()
-		"water" when "wash" in previous.open:
-			await _wash_the_deck(next.relic == "held")
 		"water":
 			await _turn_the_wheel()
 		"gate":
 			await _cross_the_middle(next)
-
-
-## The trough swings out of the pipe. From now on the tank empties over the deck.
-func _set_the_spout() -> void:
-	_unpin("wash", 200.0)
-	board.create_tween().tween_property(_trough, "rotation", 0.18, 0.42).set_delay(0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	await board.wait(0.5)
-	board.knock(3.0)
-	Fx.sparks(board.get_node("%Front"), SPOUT, Vector2(6, 6), 7, 0.06, 0.45)
-	await board.wait(0.5)
 
 
 ## The cracked stone rolls aside. The pipe folds away, the tongue stands up.
@@ -121,34 +94,6 @@ func _empty(seconds := 1.5) -> void:
 	board.pin("water").pull(420.0, 0.26)
 	board._startle()
 	board.create_tween().tween_property(board.get_node("%Water").material, "shader_parameter/level", 0.0, seconds).set_delay(0.12)
-
-
-## Clean water over the boards. What is loose goes where the cart is, or away.
-func _wash_the_deck(caught: bool) -> void:
-	_empty()
-	board.cue([[0.40, _wash.pour.bind(1.4, 0.16)]])
-	await board.wait(0.60)
-	var front: Node2D = board.get_node("%Front")
-	Fx.spray(front, Vector2(470, 976), Vector2(28, 3), 24, 0.6)
-	Fx.steam(front, Vector2(480, 976), Vector2(40, 4), 9, 0.9, Color(0.62, 0.82, 0.95, 0.7), 0.45, 0.4)
-	board._giant.feel(Giant.Mood.STARTLED)
-	var cart: Node2D = board.get_node("%Cart")
-	if caught:
-		_upper.reparent(front)
-		_toss(_upper, cart.position + Vector2(4, -84), 0.46, 34.0, TAU)
-		await board.wait(0.46)
-		_upper.reparent(board.get_node("%Load"))
-		relic = _upper
-		_glad(cart.position + Vector2(4, -84))
-	else:
-		_upper.reparent(front)
-		_toss(_upper, Vector2(436, 1136), 0.62, 14.0, -TAU)
-		await board.wait(0.62)
-		_upper.dim()
-		relic.dim()
-	await board.wait(1.0)
-	board._giant.feel(Giant.Mood.GRUMPY)
-	await board.wait(0.4)
 
 
 ## The old wheel turns, chains run, and a narrow bridge comes up out of the dark.
@@ -211,8 +156,6 @@ func follow(_previous: Dictionary, next: Dictionary, pin_id: String) -> void:
 	var miner: Miner = board.get_node("%Miner")
 	var low: bool = "switch" in next.open or "mill" in next.open
 	await _until(func() -> bool: return miner.position.x > (704.0 if low else 690.0), 9.0)
-	if low:
-		_take(relic, miner)
 	if next.diamond:
 		_gem.reparent(board.get_node("%Front"))
 		_toss(_gem, Vector2(board.treasure_x + 34.0, 1040), 0.8, 60.0)

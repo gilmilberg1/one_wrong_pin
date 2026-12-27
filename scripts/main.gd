@@ -795,7 +795,7 @@ func ask_restart() -> void:
 	var escort := trip.has_escort()
 	_ask("RESTART THIS ROOM?", "%d GOLD STAY IN THE POUCH" % (here.pouch - cost) if cost > 0 else "THE POUCH IS EMPTY, NOTHING TO LOSE", [
 		["restart", "RESTART · LOSE %d" % cost, true], ["no", "CANCEL", false],
-	], {"restart": restart}, "THE FOX GOES BACK TO CAMP" if escort else "", Hud.PAW if escort else null)
+	], {"restart": restart}, "THE FOX GOES BACK TO CAMP" if escort else ("THIS COUNTS AS A MISTAKE" if here.failures == 0 else ""), Hud.PAW if escort else null)
 
 
 ## Throw the old board away and start over. Its tweens and waiting steps are
@@ -903,16 +903,13 @@ func _show_outcome(settled: bool) -> void:
 		if BonusRoom.offered and trip.bonus_due() > 0:
 			closing = "NEXT: BONUS ROOM"
 		ResourceLoader.load_threaded_request(Campaign.SCENES[Campaign.board_at(here.seat + 1)])
-	_hud.show_win(here.pulls.size(), Progress.best(board.level), receipt, trip, closing, _fox_waits(), board.extras.asleep)
+	_hud.show_win(here.pulls.size(), Progress.best(board.level), receipt, trip, closing, _fox_waits(), board.extras.asleep and ExpeditionRules.EXTRA.has(board.level))
 	# A rod that nobody needs any more steps back behind the words.
 	for pin in board.pins:
 		if not pin.pulled and absf(pin.pull_direction().x) > 0.5 and absf(pin.home().y - _hud.award_foot() + 60.0) < 80.0:
 			create_tween().tween_property(pin, "modulate:a", 0.25, 0.4).set_delay(0.4)
-	if not settled and trip.mode() == "scored":
-		if receipt.relic and board.extras.relic != null:
-			_hud.collect(Hud.RELIC, board.extras.relic.global_position)
-			board.extras.relic.hide()
-			create_tween().tween_callback(Sound.play.bind("coins", -4.0)).set_delay(0.55)
+	if not settled and receipt.gold > 0:
+		create_tween().tween_callback(Sound.play.bind("coins", -4.0)).set_delay(0.55)
 
 
 ## True when the fox could still be fetched for this room and is not here.
@@ -968,7 +965,7 @@ func _hint() -> void:
 		return
 	var price := trip.hint_price()
 	var tag := "FREE" if trip.mode() != "scored" else ("%d GOLD" % price if price > 0 else "FREE, THE POUCH IS EMPTY")
-	var stars := "NO THIRD STAR IN THIS ROOM AFTER THAT" if trip.third_star_open() else ""
+	var stars := "A HINT COSTS ONE STAR HERE" if trip.hint_costs_star() else ""
 	match int(trip.place().hint):
 		0:
 			_ask("SHOW A CLUE?", tag, [["clue", "SHOW" if price == 0 else "SHOW · %d" % price, true], ["no", "CANCEL", false]], {"clue": _buy_hint.bind(plan)}, stars)
@@ -1000,11 +997,7 @@ func _show_clue(plan: Dictionary) -> void:
 
 ## What a hint admits when the best is out of reach.
 func _left(plan: Dictionary) -> String:
-	# Nobody was told about anything but the way out yet.
-	if board.extras.asleep:
-		return ""
-	var secret: bool = plan.goal == "exit" and board.plan(true).goal != "exit"
-	return Copy.left(plan.goal, board.state, secret)
+	return Copy.left(plan.goal, board.state)
 
 
 ## Another trip costs the open pouch, so it asks when there is something to lose.

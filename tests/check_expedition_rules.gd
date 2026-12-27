@@ -47,11 +47,11 @@ func _cases() -> void:
 			check(Rules.apply_pin(next, pin) == next, name + " takes a pull twice")
 			s = next
 		check(s.status == case.status, "%s is %s" % [name, s.status])
-		check(Rules.has_treasure(s) == case.treasure, "%s has relic %s" % [name, s.relic])
-		check(Rules.stars(s, true) == int(case.stars), "%s earns %d stars" % [name, Rules.stars(s, true)])
+		check(Rules.stars(s, true, true) == int(case.stars), "%s earns %d stars" % [name, Rules.stars(s, true, true)])
 		check(Rules.has_diamond(s) == case.diamond, "%s diamond %s" % [name, s.diamond])
 		check(s.fox == case.get("foxResult", "none"), "%s leaves the fox %s" % [name, s.fox])
-		check(Rules.stars(s, false) <= 2, name + " is clean after a failure")
+		var won := int(s.status == "won")
+		check(Rules.stars(s, false, true) == 2 * won and Rules.stars(s, true, false) == 2 * won and Rules.stars(s, false, false) == won, name + " does not count its stars one by one")
 	print("Cases ", routes.size())
 
 
@@ -107,7 +107,6 @@ func _board(board: int) -> void:
 					seen[Rules.key(next)] = true
 					queue.append(next)
 	var fresh := Rules.initial(board, "riding")
-	check(not Rules.find(fresh, func(s: Dictionary) -> bool: return Rules.stars(s, true) == 3).is_empty(), "%d has no clean way to three stars" % board)
 	check(not Rules.find(fresh, func(_s: Dictionary) -> bool: return true).is_empty(), "%d cannot be won" % board)
 	var hidden := Rules.find(fresh, func(s: Dictionary) -> bool: return s.diamond)
 	check(hidden.is_empty() != Rules.SECRET.has(board), "%d hidden find: %s" % [board, hidden])
@@ -115,11 +114,12 @@ func _board(board: int) -> void:
 	var watch := Time.get_ticks_usec()
 	var plan := Rules.plan(fresh)
 	watch = Time.get_ticks_usec() - watch
-	check(Rules.stars(Rules.replay(board, "riding", plan.path), true) == 3, "%d: the best plan %s is not the best" % [board, plan.path])
+	var best := Rules.replay(board, "riding", plan.path)
+	check(best.status == "won" and Rules.passengers_safe(best), "%d: the best plan %s is not the best" % [board, plan.path])
 	check(Rules.SECRET.get(board, "-") not in plan.path, "%d gives its secret away" % board)
 	var s := fresh
 	for pin: String in plan.path:
-		check(Rules.plan(s).path[0] == pin or Rules.stars(Rules.replay(board, "riding", s.open), true) >= 0, "%d changes its mind" % board)
+		check(Rules.plan(s).path[0] == pin or s.status == "playing", "%d changes its mind" % board)
 		s = Rules.apply_pin(s, pin)
 	print("Board ", board, " | positions ", positions, " | pulls ", pulls, " | plan ", " ".join(plan.path), " | ", watch / 1000, " ms | hidden ", " ".join(hidden), " | ", Time.get_ticks_msec() - started, " ms")
 
@@ -128,17 +128,15 @@ func _board(board: int) -> void:
 func _details() -> void:
 	# The lockout of the four ways of room 10.
 	var s := Rules.replay(110, "riding", ["shield"])
-	check(not Rules.available(s, "wash") and not Rules.available(s, "mill"), "A lowered shield must keep the ordinary flow")
+	check(not Rules.available(s, "mill"), "A lowered shield must keep the ordinary flow")
 	s = Rules.replay(110, "riding", ["mill"])
-	for pin: String in ["wash", "switch", "shield"]:
+	for pin: String in ["switch", "shield"]:
 		check(not Rules.available(s, pin), "The mill leaves %s in place" % pin)
 	check(Rules.apply_pin(Rules.replay(110, "none", ["mill", "water"]), "bridge").status == "lost", "The plank must stay on the hidden way")
-	check(Rules.replay(110, "riding", ["cart", "wash", "water", "rocks", "gate"]).fox == "shelter", "The upper way ends at the shelter")
-	check(Rules.stars(Rules.replay(110, "riding", ["cart", "wash", "water", "rocks", "gate"]), true) == 3, "A sheltered fox is a safe fox")
-	# One cable in room 20.
-	s = Rules.replay(120, "none", ["stop", "bait", "cage", "lava", "water", "parcel", "scout"])
-	check(not Rules.available(s, "haul"), "A spent cable hauls again")
-	check(not Rules.available(Rules.initial(120), "parcel"), "The parcel shows before the stop")
+	s = Rules.replay(110, "riding", ["cart", "rocks", "gate"])
+	check(s.fox == "shelter" and Rules.passengers_safe(s), "The upper way ends at the shelter")
+	check(not Rules.available(Rules.initial(109), "basket"), "There is a basket without a fox")
+	check(not Rules.available(Rules.replay(14, "none", ["stop", "key"]), "tray"), "The tray comes before the stone")
 	# The empty bucket is parked, the ramp stays hot.
 	check(Rules.replay(114, "none", ["bucket", "weir", "water", "gate"]).status == "won", "A lowered bucket blocks the trough")
 	check(not Rules.available(Rules.replay(114, "none", ["weir"]), "tip"), "The bucket still tips on the trough's way")
@@ -149,3 +147,4 @@ func _details() -> void:
 	check(Rules.plan(Rules.replay(115, "none", ["shunt", "bait", "cage"])).goal == "none", "A blocked spur has no way out")
 	check(Rules.plan(Rules.replay(14, "none", ["stop", "key"])).goal == "exit", "The hint must not know the echo")
 	check(Rules.plan(Rules.replay(14, "none", ["stop", "key", "echo"])).path == ["tray", "gate"], "After the echo the hint may go on")
+	check(Rules.plan(Rules.replay(114, "none", ["weir"])).path == ["water", "gate"], "The hint is lost beside the trough")

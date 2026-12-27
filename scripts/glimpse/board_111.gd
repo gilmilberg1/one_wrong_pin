@@ -27,9 +27,6 @@ func tell(g: Glimpse, b: Level111, pin_id: String) -> void:
 			g.way([Vector2(b.LIFT_X, b._floor + 16.0), Vector2(b.LIFT_X, minf(b._floor + 130.0, b.PIT))])
 			if "gate" in open:
 				g.light(b._miner.position + Vector2(0, -30), b._miner.position + Vector2(0, -120), 62.0)
-		"pocket":
-			var net: Node2D = b.extras._net
-			g.arrives(net, Transform2D(0.0, Vector2(0.62, 0.70), 0.0, g.place(net).origin))
 
 
 ## Both ends of the same chain.

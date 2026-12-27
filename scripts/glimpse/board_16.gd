@@ -59,10 +59,6 @@ func tell(g: Glimpse, b: Level16, pin_id: String) -> void:
 		"chest":
 			g.spot(g.extent(b.get_node("%Chest")))
 			g.way([Vector2(612, b.ledge_y - 30.0), Vector2(716, b.ledge_y - 30.0)])
-		"skim":
-			g.shifts([b.extras._net], Vector2(0, 48), [Vector2(470, 800), Vector2(470, 862)])
-			g.rim([b.extras.relic])
-			g.light(b.extras.relic.position, b.extras.relic.position, 40.0)
 
 
 func _bowl(g: Glimpse) -> void:

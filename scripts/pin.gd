@@ -25,7 +25,7 @@ const KITS := {
 var pin_id := ""
 ## A finish of the vault: rings of moonstone.
 static var moonstone := false
-## Pins for the amber and the secrets are silver, the way out is gold.
+## Pins for the fox, the secrets and the traps are silver, the way out is gold.
 var silver := false:
 	set(on):
 		silver = on

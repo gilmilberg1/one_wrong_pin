@@ -21,6 +21,3 @@ func tell(g: Glimpse, b: Level106, pin_id: String) -> void:
 			g.walks(b._miner, [b._miner.position, Vector2(204, b.ledge_y)])
 		"axle":
 			g.shifts([b._beam], Vector2(0, 96), [Vector2(465, 1330), Vector2(465, 1430)])
-		"bag":
-			var to: Vector2 = Vector2(214, 892) if "ore" in b.state.open else b._cart.position + b.extras.ON_CART
-			g.arrives(b.extras._bag, Transform2D(0.0, b.extras._bag.scale, 0.0, to))

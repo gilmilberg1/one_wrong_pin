@@ -149,11 +149,6 @@ func _look(board: Board, state: Dictionary, named: String) -> void:
 		if not node.global_transform.is_finite() or absf(at.x) > 5000.0 or absf(at.y) > 5000.0:
 			check(false, "%s throws %s out of the picture" % [named, node.name])
 			break
-	var relic := board.extras.relic
-	if state.relic == "held" and state.status == "won":
-		check(relic != null and relic.warmth > 0.5 and relic.is_visible_in_tree(), "%s: the amber is held but does not look like it" % named)
-	elif state.relic == "missed":
-		check(relic == null or relic.warmth < 0.5, "%s: the amber still glows although it is out of reach" % named)
 	if board.extras is FoxRoom:
 		var fox: Fox = board.extras.fox
 		match state.fox:

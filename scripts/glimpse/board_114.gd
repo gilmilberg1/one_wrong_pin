@@ -41,8 +41,6 @@ func tell(g: Glimpse, b: Level114, pin_id: String) -> void:
 			g.ghost(rail, turn * g.place(rail))
 			g.light(turn * Vector2(260, 650), turn * Vector2(840, 650), 34.0)
 			g.way(_arc(hinge, 560.0, 0.05, 0.38))
-		"sieve":
-			_net(g, b)
 		"weir":
 			var hanger: Node2D = b._hanger
 			var away := Vector2(476.0 - hanger.position.x, 0.0)
@@ -96,23 +94,6 @@ func _tip(g: Glimpse, b: Level114, mouth: Vector2) -> void:
 	if b._full:
 		var out := mouth + ear + Vector2(32, 40)
 		g.way([out + Vector2(0, 90), Vector2(out.x, b.ledge_y - 14.0)], Glimpse.WATER)
-
-
-## Where the net goes depends on whether there is something to hang it on.
-func _net(g: Glimpse, b: Level114) -> void:
-	var extras := b.extras
-	var from: Vector2 = extras.FOLDED
-	g.light(from, from, 44.0)
-	if "sieve" not in b.Rules.apply_pin(b.state, "sieve").marks:
-		g.way([from, Vector2(300, 900), Vector2(300, 1300)])
-		return
-	var to: Vector2 = extras.AT_MOUTH
-	if "weir" not in b.state.open:
-		to = g.place(b._load) * extras.UNDER_TUB
-	var web: Node2D = extras._web
-	g.ghost(web, Transform2D(0.0, Vector2.ONE * 0.86, 0.0, to))
-	g.light(to + Vector2(-40, 14), to + Vector2(40, 14), 46.0)
-	g.way([from, to + Vector2(-20, 10)])
 
 
 func _lift_the_bridge(g: Glimpse, b: Level114) -> void:
