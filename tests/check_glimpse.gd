@@ -80,6 +80,9 @@ func _first_time(id: int) -> void:
 	for pin in main.board.pins:
 		check(pin.pin_id not in Rules.EXTRA[id], "%d shows %s too early" % [id, pin.pin_id])
 		check(not pin.silver, "%s is not an extra" % pin.pin_id)
+	if Extras.TRAPS.has(id):
+		var trap := main.board.pin(Extras.TRAPS[id])
+		check(not trap.active and not trap.visible, "%d shows its trap before the first win" % id)
 	var way: Array = main.board.plan().path
 	check(not way.is_empty(), "%d has no plan" % id)
 	check(main._left(main.board.plan()) == "", "%d speaks of something that is not in view" % id)
@@ -95,6 +98,9 @@ func _first_time(id: int) -> void:
 	await _open(id)
 	for pin_id: String in Rules.EXTRA[id]:
 		check(main.board.pin(pin_id) != null and main.board.pin(pin_id).silver, "%d keeps %s back after a win" % [id, pin_id])
+	if Extras.TRAPS.has(id):
+		var trap := main.board.pin(Extras.TRAPS[id])
+		check(trap.active and trap.visible and trap.silver, "%d keeps its trap back after a win" % id)
 	await _close()
 
 

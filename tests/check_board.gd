@@ -46,6 +46,11 @@ func _initialize() -> void:
 	Lesson.offered = false
 	for position in range(1, Campaign.last_playable() + 1):
 		await _board(Campaign.board_at(position), position)
+		# Once more as somebody who has won it, with every silver ring in its place.
+		if Campaign.board_at(position) in Extras.LATER:
+			Progress.record(Campaign.board_at(position), 9, false)
+			await _board(Campaign.board_at(position), position, true)
+			SaveStore.forget(Progress.path)
 		await _languages(Campaign.board_at(position))
 	await _screens()
 	SaveStore.forget(Expedition.file())
@@ -55,7 +60,7 @@ func _initialize() -> void:
 
 
 ## Rings, touch targets and layers of one board.
-func _board(id: int, position: int) -> void:
+func _board(id: int, position: int, won := false) -> void:
 	var main: Main = load("res://scenes/main.tscn").instantiate()
 	main.start_board = id
 	root.add_child(main)
@@ -65,11 +70,12 @@ func _board(id: int, position: int) -> void:
 	check(board.level == id, "Scene of %d holds board %d" % [id, board.level])
 	check(main.get_node("Hud/Header/Title").text == "LEVEL %d" % position, "Wrong number on board %d" % id)
 	# A fresh save has won nothing, so some rooms keep their extra pins back.
-	check(board.pins.size() == Rules.pins(id).size() - (Rules.EXTRA[id].size() if id in Extras.LATER else 0), "Pin count of %d differs from the rules" % id)
+	check(board.pins.size() == Rules.pins(id).size() - (Rules.EXTRA[id].size() if id in Extras.LATER and not won else 0), "Pin count of %d differs from the rules" % id)
 	var together := _together(id)
 	for pin in board.pins:
 		check(pin.pin_id in Rules.pins(id), "Unknown pin " + pin.pin_id)
-		check(pin.active == Rules.available(board.state, pin.pin_id), "%s opens at the wrong time" % pin.pin_id)
+		var waits: bool = not won and Extras.TRAPS.get(id, "") == pin.pin_id
+		check(pin.active == (Rules.available(board.state, pin.pin_id) and not waits), "%s opens at the wrong time" % pin.pin_id)
 	for pin in board.pins:
 		# With every ring that can ever be there together with this one.
 		for other in board.pins:

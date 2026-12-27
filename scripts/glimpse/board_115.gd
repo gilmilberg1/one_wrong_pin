@@ -15,14 +15,14 @@ func tell(g: Glimpse, b: Level115, pin_id: String) -> void:
 			g.shifts([b._cart], Vector2((500.0 if "shunt" in open else b.cart_stop) - b._cart.position.x, 0))
 		"rocks":
 			var hit: Vector2 = b.guard_at + Vector2(6.0, -490.0 * b.guard_size - 20.0)
+			# With nobody under it any more it hits the road itself and jumps from there.
 			if "bell_struck" in b.state.marks:
-				g.shifts([b._rock], Vector2(626, 1106) - b._rock.position)
-				return
-			var end: Vector2 = b._cart.position + b.rock_seat if b._cart_ready else Vector2(498, 1112)
+				hit = Vector2(626, 1106)
+			var end: Vector2 = b._cart.position + b.rock_seat if b._cart_ready else b.HOLE
 			var points := PackedVector2Array([b._rock.position + Vector2(0, 62), hit + Vector2(0, -24)])
 			for i in range(1, 11):
 				var t := i / 10.0
-				points.append((hit + Vector2(-26, 0)).lerp(end, t) + Vector2(0, -4.0 * 58.0 * t * (1.0 - t)))
+				points.append((hit + Vector2(-26, 0)).lerp(end, t) + Vector2(0, -4.0 * b.bounce.y * t * (1.0 - t)))
 			g.shifts([b._rock], end - b._rock.position, points)
 			if b._cart_ready:
 				g.rim([b._cart])

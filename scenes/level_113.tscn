@@ -14,14 +14,13 @@
 [ext_resource type="Texture2D" path="res://art/shared/ember.png" id="12"]
 [ext_resource type="Texture2D" path="res://art/level_113/bed.png" id="13"]
 [ext_resource type="Texture2D" path="res://art/level_106/wheel.png" id="14"]
-[ext_resource type="Texture2D" path="res://art/shared/chain.png" id="15"]
-[ext_resource type="Texture2D" path="res://art/level_13/glow_chest.png" id="16"]
-[ext_resource type="Texture2D" path="res://art/level_14/chest_shut.png" id="17"]
-[ext_resource type="Texture2D" path="res://art/level_14/chest_open.png" id="18"]
-[ext_resource type="Texture2D" path="res://art/level_113/canopy.png" id="19"]
-[ext_resource type="Texture2D" path="res://art/level_113/vent.png" id="20"]
-[ext_resource type="Texture2D" path="res://art/level_14/key.png" id="21"]
-[ext_resource type="Script" path="res://scripts/miner.gd" id="22"]
+[ext_resource type="Texture2D" path="res://art/level_13/glow_chest.png" id="15"]
+[ext_resource type="Texture2D" path="res://art/level_14/chest_shut.png" id="16"]
+[ext_resource type="Texture2D" path="res://art/level_14/chest_open.png" id="17"]
+[ext_resource type="Texture2D" path="res://art/level_113/canopy.png" id="18"]
+[ext_resource type="Texture2D" path="res://art/level_113/vent.png" id="19"]
+[ext_resource type="Texture2D" path="res://art/level_14/key.png" id="20"]
+[ext_resource type="Script" path="res://scripts/miner.gd" id="21"]
 
 [sub_resource type="ShaderMaterial" id="m0"]
 shader = ExtResource("4")
@@ -260,21 +259,9 @@ position = Vector2(793, 1307)
 scale = Vector2(0.3, 0.3)
 material = SubResource("m0")
 
-[node name="Coupling" type="Sprite2D" parent="Treasure"]
-unique_name_in_owner = true
-texture = ExtResource("15")
-centered = false
-position = Vector2(827, 1288)
-region_enabled = true
-texture_repeat = 2
-region_rect = Rect2(0, 0, 19, 36)
-offset = Vector2(-9.5, 0)
-scale = Vector2(0.8, 0.8)
-rotation = -1.35
-
 [node name="ChestRays" type="Sprite2D" parent="Light"]
 unique_name_in_owner = true
-texture = ExtResource("16")
+texture = ExtResource("15")
 centered = false
 position = Vector2(671.14, 1142.06)
 scale = Vector2(0.45798, 0.45798)
@@ -290,7 +277,7 @@ modulate = Color(0, 0, 0, 0.75)
 
 [node name="ChestShut" type="Sprite2D" parent="Treasure"]
 unique_name_in_owner = true
-texture = ExtResource("17")
+texture = ExtResource("16")
 centered = false
 position = Vector2(698.2, 1176.85)
 scale = Vector2(0.426, 0.426)
@@ -298,7 +285,7 @@ material = SubResource("m0")
 
 [node name="Chest" type="Sprite2D" parent="Treasure"]
 unique_name_in_owner = true
-texture = ExtResource("18")
+texture = ExtResource("17")
 centered = false
 position = Vector2(698.2, 1176.85)
 scale = Vector2(0.426, 0.426)
@@ -307,7 +294,7 @@ visible = false
 
 [node name="Canopy" type="Sprite2D" parent="Clock"]
 unique_name_in_owner = true
-texture = ExtResource("19")
+texture = ExtResource("18")
 centered = false
 position = Vector2(598, 915)
 material = SubResource("m0")
@@ -316,7 +303,7 @@ rotation = 1.5
 
 [node name="Vent" type="Sprite2D" parent="Clock"]
 unique_name_in_owner = true
-texture = ExtResource("20")
+texture = ExtResource("19")
 centered = false
 position = Vector2(700, 912)
 material = SubResource("m0")
@@ -337,7 +324,7 @@ material = SubResource("m1")
 
 [node name="Key" type="Sprite2D" parent="Clock"]
 unique_name_in_owner = true
-texture = ExtResource("21")
+texture = ExtResource("20")
 position = Vector2(166, 486)
 scale = Vector2(0.66, 0.66)
 material = SubResource("m0")
@@ -359,7 +346,7 @@ modulate = Color(0, 0, 0, 0.8)
 
 [node name="Miner" type="Node2D" parent="Heroes"]
 unique_name_in_owner = true
-script = ExtResource("22")
+script = ExtResource("21")
 position = Vector2(136, 1326)
 size = 0.47
 pace = 170

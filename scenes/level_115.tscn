@@ -17,11 +17,10 @@
 [ext_resource type="Texture2D" path="res://art/level_15/boulder_2.png" id="15"]
 [ext_resource type="Texture2D" path="res://art/level_13/glow_chest.png" id="16"]
 [ext_resource type="Texture2D" path="res://art/shared/chest.png" id="17"]
-[ext_resource type="Texture2D" path="res://art/shared/pads.png" id="18"]
+[ext_resource type="Texture2D" path="res://art/level_115/straw_heap.png" id="18"]
 [ext_resource type="Texture2D" path="res://art/level_106/cart.png" id="19"]
 [ext_resource type="Texture2D" path="res://art/level_106/wheel.png" id="20"]
-[ext_resource type="Texture2D" path="res://art/level_115/straw_heap.png" id="21"]
-[ext_resource type="Script" path="res://scripts/miner.gd" id="22"]
+[ext_resource type="Script" path="res://scripts/miner.gd" id="21"]
 
 [sub_resource type="ShaderMaterial" id="m0"]
 shader = ExtResource("4")
@@ -45,6 +44,7 @@ guard_size = 0.41
 alcove_size = 0.25
 cart_stop = 540
 rock_seat = Vector2(2, -122)
+bounce = Vector2(0.56, 64)
 
 [node name="Lair" type="Node2D" parent="."]
 unique_name_in_owner = true
@@ -146,30 +146,47 @@ offset = Vector2(-4, 0)
 [node name="Den" type="Node2D" parent="."]
 unique_name_in_owner = true
 
+[node name="Doorway" type="Control" parent="."]
+unique_name_in_owner = true
+layout_direction = 2
+clip_contents = true
+offset_left = 558
+offset_top = 940
+offset_right = 694
+offset_bottom = 1152
+mouse_filter = 2
+
+[node name="DoorwayInside" type="Node2D" parent="Doorway"]
+unique_name_in_owner = true
+position = Vector2(-558, -940)
+
 [node name="Bridge" type="Node2D" parent="."]
 unique_name_in_owner = true
 
 [node name="Plank0" type="Sprite2D" parent="Bridge"]
 unique_name_in_owner = true
 texture = ExtResource("10")
-position = Vector2(466, 1166)
+position = Vector2(466, 1167)
 material = SubResource("m0")
+rotation = 0.05
 region_enabled = true
 region_rect = Rect2(0, 0, 32, 58)
 
 [node name="Plank1" type="Sprite2D" parent="Bridge"]
 unique_name_in_owner = true
 texture = ExtResource("10")
-position = Vector2(498, 1166)
+position = Vector2(498, 1171)
 material = SubResource("m0")
+rotation = -0.04
 region_enabled = true
 region_rect = Rect2(32, 0, 32, 58)
 
 [node name="Plank2" type="Sprite2D" parent="Bridge"]
 unique_name_in_owner = true
 texture = ExtResource("10")
-position = Vector2(530, 1166)
+position = Vector2(530, 1168)
 material = SubResource("m0")
+rotation = 0.06
 region_enabled = true
 region_rect = Rect2(64, 0, 32, 58)
 
@@ -268,15 +285,6 @@ unique_name_in_owner = true
 position = Vector2(742, 1150)
 scale = Vector2(0.76, 0.76)
 
-[node name="PadsBack" type="Sprite2D" parent="Cart"]
-unique_name_in_owner = true
-texture = ExtResource("18")
-centered = false
-position = Vector2(-66, -108)
-scale = Vector2(0.88, 0.88)
-material = SubResource("m0")
-modulate = Color(0.55, 0.5, 0.55, 1)
-
 [node name="Load" type="Node2D" parent="Cart"]
 unique_name_in_owner = true
 
@@ -284,8 +292,7 @@ unique_name_in_owner = true
 unique_name_in_owner = true
 texture = ExtResource("18")
 centered = false
-position = Vector2(-66, -98)
-scale = Vector2(0.88, 0.88)
+position = Vector2(-75, -152)
 material = SubResource("m0")
 
 [node name="Body" type="Sprite2D" parent="Cart"]
@@ -308,13 +315,6 @@ unique_name_in_owner = true
 texture = ExtResource("20")
 position = Vector2(34, -18)
 scale = Vector2(0.295, 0.295)
-material = SubResource("m0")
-
-[node name="Straw" type="Sprite2D" parent="Cart"]
-unique_name_in_owner = true
-texture = ExtResource("21")
-centered = false
-position = Vector2(-75, -152)
 material = SubResource("m0")
 
 [node name="Heroes" type="Node2D" parent="."]
@@ -340,7 +340,7 @@ modulate = Color(0, 0, 0, 0.8)
 
 [node name="Miner" type="Node2D" parent="Heroes"]
 unique_name_in_owner = true
-script = ExtResource("22")
+script = ExtResource("21")
 position = Vector2(118, 1150)
 size = 0.42
 pace = 160

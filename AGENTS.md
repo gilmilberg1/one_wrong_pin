@@ -1,5 +1,13 @@
 # One Wrong Pin · Agent handoff
 
+## Rooms 13 and 15 say what they are about, 0.30.0
+
+- **Room 13, board 113.** The trolley hangs on a thick rope (`TIE`, `_hang_the_rope`): from its tail up through two holes in the stone and over a pulley to the hook under the striker. The cord runs through the same hook, so the first spark bites through the rope and then goes on to the barrels. The burnt rope falls away completely. Two gold rings mark the thirds of the cord. A trolley pulled too early hangs on the rope and loses its axle. The rope crosses no rod: the rings of `guard`, `pouch` and `vent` moved to the left of it.
+- **Room 15, board 115.** Holding `rocks` shows the whole way: his head, the bounce, and then the cracked bridge that breaks or the straw in the cart. The cart stops on the bridge (`cart_stop` 540, `CART_BACK` a little to the rear, the miner walks past in front of it) and hides nobody. The giant feels the pain, turns and runs out of a lit door and round the corner (`Doorway` clips him).
+- **A painted run for the giant.** Put `giant_run.png` into `art/level_15/` as described at `Giant.running`, and it takes the place of the folded arms while he runs. Without it he runs as he is.
+- **Traps wait too.** `Extras.TRAPS`: the red pipe of 113 and the rod under the bridge of 115 are never part of a rescue. They come with the silver pins after the first win.
+- Two boards share `GuardedBoard`: its `bounce` is the time and height of the rock's jump. `tools/art/campaign/rooms.py` makes the straw and the cracks.
+
 ## Hold to look, tap to pull, 0.29.0
 
 The owner's words on Dec 27: a long press shows, a short press pulls. The same for everybody, without a setting.
@@ -145,7 +153,7 @@ Read [the development brief](docs/campaign/expeditions.md), [the 20 room contrac
 
 ## Status
 
-**The whole campaign, levels 1 to 20, is playable in one session**, version 0.29.0. The last playable position is 20, board 120, and it leads to the completion view. The plan is [docs/campaign/README.md](docs/campaign/README.md) with [acceptance.json](docs/campaign/acceptance.json). It supersedes every older level number in this file. All four work orders of the plan are built.
+**The whole campaign, levels 1 to 20, is playable in one session**, version 0.30.0. The last playable position is 20, board 120, and it leads to the completion view. The plan is [docs/campaign/README.md](docs/campaign/README.md) with [acceptance.json](docs/campaign/acceptance.json). It supersedes every older level number in this file. All four work orders of the plan are built.
 
 - **Position and board ID are two things.** `scripts/campaign.gd` holds the order. The HUD, the picker and Next use the position, 1 to 20. Rules, `pins.json`, scenes, art folders and `best_pulls` use the board ID, which never changes. To add a board: rules, pin coordinates, a scene, its line in `Campaign.SCENES`, its loss words in `Hud.LOSS_TEXT`.
 - **Entry points:** `scenes/main.tscn` starts the game. `scripts/main.gd` fits the layers, routes fingers and swaps boards. Set `Main.start_board` to open one board directly. `scripts/board.gd` is the base for every level: state, lock, hint, clock. `scripts/cave_board.gd` adds what the campaign boards share: lamp, chest light, lifted gate, the look back, the coins, the tossed helmet, thrown arcs and splashes. `scripts/level_*.gd` hold only choreography. The crocodile board still extends `Board` directly and was not changed.

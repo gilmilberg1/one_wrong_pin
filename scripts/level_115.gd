@@ -9,6 +9,9 @@ const PEN_SIZE := 0.355
 const DOOR_FALL := 212.0
 const CELLAR := 1322.0
 const FISH_FLOOR := 1128.0
+## Where the rock comes down on the bridge.
+const HOLE := Vector2(498.0, 1112.0)
+const CART_BACK := 1143.0
 
 ## Where the crocodile looks: -1 left as painted, 1 right.
 var _side := -1.0
@@ -28,33 +31,8 @@ var _turning: Tween
 @onready var _planks: Array[Sprite2D] = [%Plank0, %Plank1, %Plank2]
 
 
-func _ready() -> void:
-	super()
-	# Not needed for the rescue: it waits for the first win, like the silver pins.
-	pin("bridge").active = false
-	pin("bridge").hide()
-	# The cart is full of straw: what falls in lies on it.
-	%Pads.hide()
-	$Cart/PadsBack.hide()
-	$Cart.move_child($Cart/Straw, $Cart/Load.get_index() + 1)
-	for i in 3:
-		_planks[i].rotation = [0.05, -0.04, 0.06][i]
-		_planks[i].position.y += [1.0, 5.0, 2.0][i]
-
-
-## The rock hurts. He runs out of the door behind him, into the night.
-func _hide_the_giant() -> void:
-	super()
-	for i in 5:
-		cue([[0.05 + i * 0.14, func() -> void: Fx.dust(_steam, _giant.position + Vector2(20, 0), 5, 0.4)]])
-	glide(_giant, "modulate:a", 0.0, 0.45, 0.95)
-	glide(_giant, "size", 0.16, 0.6, 0.78)
-	glide(_giant, "position:x", 664.0, 0.6, 0.78)
-
-
 func _process(delta: float) -> void:
 	super(delta)
-	pin("bridge").visible = false
 	_beast.scale = Vector2(-_side, 1.0) * _size
 	_tail.rotation = 0.03 * sin(_clock * 1.9) + 0.10 * _croc.scramble * sin(_clock * 21.0)
 	var dark := 1.0 - _croc.shadow
@@ -168,6 +146,32 @@ func _go_to(place: Vector2, size: float, seconds: float, shade := 0.0) -> void:
 	Fx.dust(_steam, _beast.position + Vector2(-60.0 * _side, 0), 6, 0.4)
 	await wait(seconds)
 	glide(_croc, "scramble", 0.0, 0.10)
+
+
+## The cart comes to stand on the cracked planks, a little to the back, so that a
+## man can walk past it.
+func _roll_the_cart() -> void:
+	glide(_cart, "position:y", CART_BACK, 0.4, 0.55)
+	await super()
+
+
+## Pain first, then his legs. He turns to the open door, runs out into the night and
+## round the corner.
+func _hide_the_giant() -> void:
+	_giant.feel(Giant.Mood.STARTLED)
+	_giant.jolt(0.8)
+	Fx.sparks(_front, _giant.position + Vector2(8, -186), Vector2(46, 10), 16, 0.12, 0.7)
+	_giant.running = true
+	glide(_giant, "facing", -1.0, 0.07, 0.34)
+	glide(_giant, "hurry", 1.0, 0.1, 0.30)
+	glide(_giant, "position", alcove_at, 0.45, 0.36, Tween.TRANS_QUAD, Tween.EASE_IN_OUT)
+	glide(_giant, "size", alcove_size, 0.45, 0.36, Tween.TRANS_QUAD, Tween.EASE_IN_OUT)
+	glide(_giant, "duck", 0.2, 0.3, 0.30)
+	cue([[0.81, func() -> void: _giant.reparent(%DoorwayInside, false)]])
+	glide(_giant, "position:x", alcove_at.x + 190.0, 0.55, 0.82, Tween.TRANS_QUAD, Tween.EASE_IN)
+	for i in 6:
+		cue([[0.36 + i * 0.13, func() -> void: Fx.dust(_steam, Vector2(clampf(_giant.position.x, 560.0, 690.0) - 16.0, 1148.0), 5, 0.42)]])
+	cue([[1.42, _giant.hide]])
 
 
 func _drop_the_door() -> void:
@@ -333,7 +337,7 @@ func _walk_the_road() -> void:
 
 
 func _meet_the_giant() -> void:
-	await _pass_the_pen(520.0)
+	await _pass_the_pen(452.0 if _cart_ready else 520.0)
 	await _roar_at_him(Vector2(404.0, 1150.0))
 	pin("rocks").beckon()
 	if not pin("cart").pulled:
@@ -344,8 +348,8 @@ func _meet_the_giant() -> void:
 ## Off his skull and straight through the wooden part of the road.
 func _smash_the_road() -> void:
 	await _knock_his_head()
-	_throw(_rock, Vector2(498, 1112), 0.52, 60.0, -4.0)
-	await wait(0.52)
+	_throw(_rock, HOLE, bounce.x, bounce.y, -4.0)
+	await wait(bounce.x)
 	knock(9.0)
 	Fx.dust(_front, Vector2(498, 1150), 14, 0.7)
 	pin("bridge").pull(200.0, 0.2)

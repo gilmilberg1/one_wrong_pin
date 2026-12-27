@@ -11,6 +11,8 @@ extends StageBoard
 ## Where the cart stops under the rock.
 @export var cart_stop := 0.0
 @export var rock_seat := Vector2(0.0, -92.0)
+## How long the rock is in the air between his head and the cart, and how high it goes.
+@export var bounce := Vector2(0.40, 40.0)
 
 var _cart_ready := false
 
@@ -69,8 +71,8 @@ func _knock_his_head() -> void:
 ## It lands in the padding, and he has had enough.
 func _rock_into_the_cart() -> void:
 	await _knock_his_head()
-	_throw(_rock, _cart.position + rock_seat, 0.40, 40.0, 1.2)
-	await wait(0.40)
+	_throw(_rock, _cart.position + rock_seat, bounce.x, bounce.y, 1.2)
+	await wait(bounce.x)
 	_rock.reparent(%Load)
 	knock(6.0)
 	Fx.steam(_front, _cart.position + Vector2(0, -80), Vector2(40, 6), 10, 0.10, Color(0.80, 0.70, 0.55), 0.5, 0.5)

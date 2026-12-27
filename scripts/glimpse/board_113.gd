@@ -19,12 +19,12 @@ func tell(g: Glimpse, b: Level113, pin_id: String) -> void:
 			# The spark bites through the rope, and nothing holds the trolley any more.
 			g.bright(b._strands, PackedVector2Array(b.TIE))
 			g.light(b.TIE[0], b.TIE[0], 44.0)
-			g.rim([b._trolley.get_node("Bed")] if b._trolley.has_node("Bed") else [])
+			g.rim([b.get_node("%Bed")])
 			g.light(Vector2(660, 1270), Vector2(780, 1270), 60.0)
 			g.way([Vector2(472, 660), Vector2(472, b.ROOF if b._covered else b.FLOOR - 20.0)], Glimpse.LAVA)
 		"trolley":
 			var parts: Array = b._trolley.get_children().filter(func(item: Node) -> bool: return item is Sprite2D and item.visible)
-			g.shifts(parts, Vector2(b.DOCK + 22.0 if "fuse" in open else -24.0, 0))
+			g.shifts(parts, Vector2(b.DOCK - b.REST if "fuse" in open else -24.0, 0))
 			if "fuse" not in open:
 				g.bright(b._strands, PackedVector2Array(b.TIE))
 		"gate":

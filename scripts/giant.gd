@@ -47,6 +47,7 @@ var _squash := 0.0
 var _squash_speed := 0.0
 var _body := SkinnedSprite.new()
 var _head := Node2D.new()
+var _run: Sprite2D
 var _jaw: Sprite2D
 var _brow_l: Sprite2D
 var _brow_r: Sprite2D
@@ -146,8 +147,31 @@ func _apply() -> void:
 		eye.put("lid_color", Color(LID * tint, 1.0))
 		eye.put("shade", 1.0 - shadow * 0.25)
 		eye.swell(1.0 + float(_now.wide) * (0.12 if small else 0.32))
-	scale = Vector2(1.0 + _squash * 0.10, 1.0 - _squash * 0.12) * size
+	if _run != null:
+		_run.position.y = -bob
+		_run.rotation = sin(step * 0.5) * 0.06 * hurry
+		_run.modulate = tint
+	scale = Vector2((1.0 + _squash * 0.10) * facing, 1.0 - _squash * 0.12) * size
 
+
+## 1 looks the way he was painted, -1 the other way.
+var facing := 1.0
+## Away from here. With a painting of him at a run in art/level_15/giant_run.png, feet
+## in the middle of its lowest row and as tall as the others, looking the way he was
+## painted, that picture takes the place of the body with the folded arms.
+var running := false:
+	set(on):
+		running = on
+		if on and _run == null and ResourceLoader.exists(ART + "run.png"):
+			_run = Sprite2D.new()
+			_run.texture = load(ART + "run.png")
+			_run.centered = false
+			_run.offset = Vector2(-0.5, -1.0) * _run.texture.get_size()
+			add_child(_run)
+		if _run != null:
+			_run.visible = on
+			_body.visible = not on
+			_head.visible = not on
 
 ## Size on the board. 1 is as painted, smaller stands further back.
 var size := 1.0

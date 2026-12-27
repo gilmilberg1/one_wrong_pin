@@ -18,6 +18,10 @@ const TIE := [Vector2(706, 506), Vector2(842, 506), Vector2(850, 514), Vector2(8
 ## Where stone hides it: the floor of the clock room and the lintel of the tunnel.
 const HOLES := [[640.0, 676.0], [1138.0, 1166.0]]
 
+## The trolley at rest, and the colour of its rope.
+const REST := -22.0
+const ROPE := Color(0.92, 0.78, 0.62)
+
 var _tie := Curve2D.new()
 var _gone := 0.0
 var _strands: Array[Line2D] = []
@@ -43,46 +47,13 @@ var _path := Curve2D.new()
 
 func _ready() -> void:
 	super()
-	_trolley.position.x = -22.0
-	%Coupling.hide()
-	%Vent.hide()
-	pin("vent").active = false
-	for spot: Vector2 in TIE:
-		_tie.add_point(spot)
-	for i in 3:
-		var strand := Line2D.new()
-		strand.width = 17.0
-		strand.texture = load("res://art/level_113/cord.png")
-		strand.texture_mode = Line2D.LINE_TEXTURE_TILE
-		strand.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-		strand.joint_mode = Line2D.LINE_JOINT_ROUND
-		strand.default_color = Color(0.92, 0.78, 0.62)
-		strand.add_child(Edge.new(1.0))
-		$Clock.add_child(strand)
-		$Clock.move_child(strand, 1)
-		_strands.append(strand)
-	for at: Array in [["res://art/shared/pulley.png", Vector2(846, 510), 0.42], ["res://art/level_111/collar.png", Vector2(850, 636), 0.72], ["res://art/level_111/collar.png", Vector2(850, 1168), 0.72], ["res://art/shared/pulley.png", Vector2(846, 1284), 0.34], ["res://art/level_114/button_knot.png", Vector2(698, 506), 1.1]]:
-		var part := Sprite2D.new()
-		part.texture = load(at[0])
-		part.position = at[1]
-		part.scale = Vector2.ONE * at[2]
-		$Clock.add_child(part)
-		if at[1].y > 1100.0:
-			$Clock.move_child(part, 4)
-	_draw_tie()
+	_trolley.position.x = REST
+	_hang_the_rope()
 	var points := [Vector2(682, 456), Vector2(700, 500), Vector2(676, 548), Vector2(644, 584), Vector2(630, 616), Vector2(654, 634), Vector2(690, 618), Vector2(714, 578), Vector2(738, 541)]
 	for i in points.size():
 		var along: Vector2 = (points[mini(i + 1, points.size() - 1)] - points[maxi(i - 1, 0)]) / 6.0
 		_path.add_point(points[i], -along, along)
-	for part in [0.36, 0.68]:
-		var ring := Sprite2D.new()
-		ring.texture = load("res://art/level_111/collar.png")
-		ring.scale = Vector2.ONE * 0.40
-		ring.position = _path.sample_baked(_path.get_baked_length() * part)
-		ring.rotation = _path.sample_baked_with_rotation(_path.get_baked_length() * part).get_rotation() + PI / 2.0
-		ring.set_meta("part", part)
-		$Clock.add_child(ring)
-		_thirds.append(ring)
+	_mark_the_cord()
 	_draw_cord()
 	_flame.emitting = false
 	_rain.emitting = false
@@ -90,9 +61,51 @@ func _ready() -> void:
 	_rain_glow.modulate = Color.BLACK
 
 
+## Rope, pulleys, the two holes in the stone and the hook that the cord runs through.
+func _hang_the_rope() -> void:
+	for spot: Vector2 in TIE:
+		_tie.add_point(spot)
+	for i in 3:
+		var strand := Line2D.new()
+		strand.width = 17.0
+		strand.texture = preload("res://art/level_113/cord.png")
+		strand.texture_mode = Line2D.LINE_TEXTURE_TILE
+		strand.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+		strand.joint_mode = Line2D.LINE_JOINT_ROUND
+		strand.default_color = ROPE
+		strand.add_child(Edge.new(1.0))
+		$Clock.add_child(strand)
+		$Clock.move_child(strand, 1)
+		_strands.append(strand)
+	for spec: Array in [["shared/pulley", Vector2(846, 510), 0.42], ["level_111/collar", Vector2(850, 636), 0.72], ["level_111/collar", Vector2(850, 1168), 0.72], ["shared/pulley", Vector2(846, 1284), 0.34], ["level_114/button_knot", Vector2(698, 506), 1.1]]:
+		var part := _fitting(spec[0], spec[1], spec[2])
+		if spec[1].y > 1100.0:
+			$Clock.move_child(part, 4)
+	_draw_tie()
+
+
+## Two gold rings divide the cord into its three thirds.
+func _mark_the_cord() -> void:
+	for share: float in [1.0 - LEFT[1] + 0.02, 1.0 - LEFT[2] + 0.01]:
+		var at := _path.sample_baked_with_rotation(_path.get_baked_length() * share)
+		var ring := _fitting("level_111/collar", at.origin, 0.40)
+		ring.rotation = at.get_rotation() + PI / 2.0
+		ring.set_meta("share", share)
+		_thirds.append(ring)
+
+
+func _fitting(art: String, at: Vector2, size: float) -> Sprite2D:
+	var part := Sprite2D.new()
+	part.texture = load("res://art/%s.png" % art)
+	part.position = at
+	part.scale = Vector2.ONE * size
+	$Clock.add_child(part)
+	return part
+
+
 func _process(delta: float) -> void:
 	super(delta)
-	pin("vent").visible = false
+	%Vent.visible = not extras.asleep
 	if not _lit:
 		return
 	var shake := 0.78 + 0.22 * sin(_clock * 31.0) * sin(_clock * 13.0)
@@ -111,6 +124,7 @@ func _draw_tie() -> void:
 			if spot.y >= spans[i][0] and spot.y <= spans[i][1]:
 				points.append(spot)
 		_strands[i].points = points
+		(_strands[i].get_child(0) as Edge).points = points
 		_strands[i].visible = points.size() > 1 and _gone < 0.97
 
 
@@ -123,7 +137,7 @@ func _draw_cord() -> void:
 	_cord.points = points
 	_cord.visible = _burn < 0.985
 	for ring in _thirds:
-		ring.modulate = Color.WHITE if _burn < float(ring.get_meta("part")) else Color(0.34, 0.30, 0.30)
+		ring.modulate = Color.WHITE if _burn < float(ring.get_meta("share")) else Color(0.34, 0.30, 0.30)
 	_flame.position = points[0]
 	_flame_glow.position = points[0]
 
@@ -235,16 +249,38 @@ func _light_the_fuse() -> void:
 	_aim_the_rain()
 	_rain.emitting = true
 	Fx.sparks(_front, TIE[0], Vector2(8, 8), 22, 0.06, 0.8)
-	create_tween().tween_method(func(t: float) -> void: _gone = t; _draw_tie(), 0.0, 1.0, 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	await wait(0.75)
+	# The rope is through. Its own weight takes it down, out of the wall and off the trolley.
+	create_tween().tween_method(func(t: float) -> void: _gone = t; _draw_tie(), 0.0, 1.0, 0.85).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	cue([[0.78, _drop_the_end]])
+	await wait(1.15)
 	_miner.feel(Miner.Mood.SCARED)
 	await wait(0.2)
+
+
+## The last of it slips off the trolley and lies there no longer than a moment.
+func _drop_the_end() -> void:
+	var end := Line2D.new()
+	end.width = 15.0
+	end.texture = preload("res://art/level_113/cord.png")
+	end.texture_mode = Line2D.LINE_TEXTURE_TILE
+	end.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	end.joint_mode = Line2D.LINE_JOINT_ROUND
+	end.default_color = ROPE
+	end.points = PackedVector2Array([Vector2(-26, -4), Vector2(-14, 5), Vector2(0, 2), Vector2(12, -6), Vector2(20, 0)])
+	end.position = Vector2(836, 1262)
+	_front.add_child(end)
+	_throw(end, Vector2(836, FLOOR - 8.0), 0.22, 6.0, 0.7)
+	glide(end, "modulate:a", 0.0, 0.35, 0.40)
+	cue([[0.22, func() -> void: Fx.dust(_front, Vector2(836, FLOOR), 4, 0.3)], [0.8, end.queue_free]])
 
 
 func _move_trolley(to: float, seconds: float, ease := Tween.EASE_IN_OUT) -> void:
 	var from := _trolley.position.x
 	create_tween().tween_method(func(t: float) -> void:
 		_trolley.position.x = lerpf(from, to, t)
+		if _gone == 0.0:
+			_tie.set_point_position(TIE.size() - 1, TIE[-1] + Vector2(_trolley.position.x - REST, 0))
+			_draw_tie()
 		for wheel in _wheels:
 			wheel.rotation = (_trolley.position.x) / 19.0, 0.0, 1.0, seconds).set_trans(Tween.TRANS_QUAD).set_ease(ease)
 
@@ -269,7 +305,7 @@ func _roll_the_trolley() -> void:
 	_miner.feel(Miner.Mood.CALM)
 
 
-## The chock is out while the chain still holds. Something has to give.
+## The chock is out while the rope still holds. Something has to give.
 func _shear_the_coupling() -> void:
 	pin("trolley").pull(260.0, 0.22)
 	_startle()
@@ -278,8 +314,6 @@ func _shear_the_coupling() -> void:
 	await wait(0.24)
 	knock(8.0)
 	Fx.sparks(_front, Vector2(826, 1288), Vector2(8, 6), 24, 0.08, 0.9)
-	%Coupling.reparent(_front)
-	_throw(%Coupling, Vector2(812, 1320), 0.4, 40.0, 1.6)
 	# The front axle tears out and the bed drops on its nose.
 	var lost := _wheels[0]
 	var spot := lost.position + _trolley.position

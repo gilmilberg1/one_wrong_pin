@@ -88,9 +88,11 @@ def channel(s, x, y, k, glow=1.):
     s.node('Channel/Embers', 'CPUParticles2D', position=(x, y - 4), material=s.material('add'), texture=s.res('art/shared/ember.png'), amount=12, lifetime=2., preprocess=3., seed=11, use_fixed_seed=True, emission_shape=3, emission_rect_extents=(100. * k, 4.), direction=(.1, -1.), spread=20., gravity=(0., -4.), initial_velocity_min=16., initial_velocity_max=58., scale_amount_min=.35, scale_amount_max=.8)
 
 
-def cart(s, path, x, y, k):
+def cart(s, path, x, y, k, pads=('art/shared/pads.png', (-66, -98), .88)):
     """The mine cart with stuffed padding along its rim. Things that fall in go to Load."""
-    s.node(path, position=(x, y), scale=(k, k)); s.pic(path + '/PadsBack', 'art/shared/pads.png', (-66, -108), .88, modulate=(.55, .5, .55, 1.)); s.node(path + '/Load'); s.pic(path + '/Pads', 'art/shared/pads.png', (-66, -98), .88); s.pic(path + '/Body', 'art/level_106/cart.png', (-69, -88), .49)
+    s.node(path, position=(x, y), scale=(k, k))
+    if 'pads' in pads[0]: s.pic(path + '/PadsBack', 'art/shared/pads.png', (-66, -108), .88, modulate=(.55, .5, .55, 1.))
+    s.node(path + '/Load'); s.pic(path + '/Pads', *pads); s.pic(path + '/Body', 'art/level_106/cart.png', (-69, -88), .49)
     s.pic(path + '/WheelBack', 'art/level_106/wheel.png', (-36, -18), .295, corner=False); s.pic(path + '/WheelFront', 'art/level_106/wheel.png', (34, -18), .295, corner=False)
 
 
@@ -273,7 +275,7 @@ def board_113():
     burning(s, 'Clock/Flame', (682, 456)); s.clip('Clock/Fall', 380, 686, 590, 1332); burning(s, 'Clock/Fall/FallInside/Rain', (472, 688), amount=30, lifetime=1.24, emission_shape=3, emission_rect_extents=(62., 4.), direction=(0., 1.), spread=12., gravity=(0., 640.), initial_velocity_min=50., initial_velocity_max=150., scale_amount_min=.35, scale_amount_max=.85)
     s.node('Treasure'); w = [('WheelBack', 697), ('WheelFront', 793)]
     s.pic('Treasure/Bed', 'art/level_113/bed.png', (659, 1265)); [s.pic('Treasure/' + n, 'art/level_106/wheel.png', (x, 1307), .30, corner=False) for n, x in w]
-    s.rope('Treasure/Coupling', (827, 1288), 36, .8, rotation=-1.35); s.treasure(697, 1271, .30, True)
+    s.treasure(697, 1271, .30, True)
     s.pic('Steam/Canopy' if False else 'Clock/Canopy', 'art/level_113/canopy.png', (598, 915), offset=(-206, -17), rotation=1.5); s.pic('Clock/Vent', 'art/level_113/vent.png', (700, 912))
     s.node('Heroes'); s.node('Steam'); s.pic('Clock/KeyGlow', 'art/shared/glow_soft.png', (0, 0), .62, 'add'); s.pic('Clock/Key', 'art/level_14/key.png', (166, 486), .66, corner=False)
     s.hero(136, 1326, .47); s.node('Pins'); s.node('Front'); s.save()
@@ -296,15 +298,15 @@ def board_114():
 
 def board_115():
     s = Scene(115, gate_pins=['gate', 'cart', 'bridge'], pin_scales=dict(bait=.56, cage=.58, cart=.50, rocks=.60, gate=.60, bridge=.50), gate_slot_y=900., ledge_y=1150., treasure_x=752., gate_lift=420., coins_at=coins(790, 1150, .27),
-              guard_at=(626, 1150), alcove_at=(626, 1146), guard_size=.41, alcove_size=.25, cart_stop=540., rock_seat=(2., -122.))
+              guard_at=(626, 1150), alcove_at=(626, 1146), guard_size=.41, alcove_size=.25, cart_stop=540., rock_seat=(2., -122.), bounce=(.56, 64.))
     s.node('Lair'); s.pic('Lair/PenWall', 'art/level_115/pen.png', (226, 924), mat=None); s.node('Lair/Stage'); s.pic('Lair/Door', 'art/level_109/bars.png', (217, 650), .80, modulate=(1.7, 1.65, 1.6, 1.)); s.node('Scenery')
     s.pic('Scenery/Hall', 'art/level_115/hall.png', (0, 170), mat=None); s.light([(102, 1032, 130), (252, 776, 150), (808, 940, 180), (560, 892, 120)])
     s.rope('Scenery/BellChain', (334, 262), 92); s.pic('Scenery/Bell', 'art/level_109/bell.png', (334, 348), .84, offset=(-75, -6)); s.rope('Scenery/BellRope', (334, 482), 300, tex='art/shared/rope.png')
-    s.node('Den'); s.node('Bridge')
-    for i in range(3): s.pic(f'Bridge/Plank{i}', 'art/level_115/road_cracked.png', (450 + 16 + 32 * i, 1166), corner=False, region_enabled=True, region_rect=f'Rect2({32 * i}, 0, 32, 58)')
+    s.node('Den'); s.clip('Doorway', 558, 940, 694, 1152); s.node('Bridge')
+    for i in range(3): s.pic(f'Bridge/Plank{i}', 'art/level_115/road_cracked.png', (466 + 32 * i, 1166 + (1, 5, 2)[i]), corner=False, rotation=(.05, -.04, .06)[i], region_enabled=True, region_rect=f'Rect2({32 * i}, 0, 32, 58)')
     s.node('Road'); s.node('Road/Beast', position=(322, 1162), scale=(.40, .40)); s.pic('Road/Beast/BeastShadow', 'art/shared/glow_soft.png', (-190, -22), (3., .26), None, modulate=(0., 0., 0., .8)); s.pic('Road/Beast/Tail', 'art/level_109/tail.png', (302, -22), offset=(0, -55)); s.script('Road/Beast/Crocodile', 'scripts/crocodile.gd')
     s.node('Catch', position=(338, 868)); s.rope('Catch/Line', (0, -78), 40, tex='art/shared/rope.png', scale=(.75, 1.)); s.pic('Catch/Fish', 'art/level_109/fish.png', (0, 0), .66, corner=False, rotation=-1.5708)
-    s.script('Giant', 'scripts/giant.gd', position=(626, 1150)); s.pic('Rock', 'art/level_15/boulder_2.png', (626, 520), .62, corner=False); s.node('Treasure'); s.treasure(790, 1150, .27); cart(s, 'Cart', 742, 1150, .76); s.pic('Cart/Straw', 'art/level_115/straw_heap.png', (-75, -152))
+    s.script('Giant', 'scripts/giant.gd', position=(626, 1150)); s.pic('Rock', 'art/level_15/boulder_2.png', (626, 520), .62, corner=False); s.node('Treasure'); s.treasure(790, 1150, .27); cart(s, 'Cart', 742, 1150, .76, ('art/level_115/straw_heap.png', (-75, -152)))
     s.node('Heroes'); s.node('Steam'); s.hero(118, 1150, .42, 160.); s.node('Pins'); s.node('Front'); s.save()
 
 
