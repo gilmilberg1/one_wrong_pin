@@ -16,7 +16,12 @@ func tell(g: Glimpse, b: Level118, pin_id: String) -> void:
 			var to := Vector2(218.0 if pin_id == "north" else 682.0, b.PERCH)
 			g.walks(who, [who.position, Vector2(sill, b.TOP), Vector2(lerpf(sill, to.x, 0.6), lerpf(b.TOP, to.y, 0.36)), to])
 			if pin_id == "south":
-				g.bright([b.get_node("%Pedal"), b.get_node("%BrakeRod")], [Vector2(652, 780), Vector2(652, 960)])
+				g.bright([b.get_node("%Pedal"), b._leash], PackedVector2Array([Vector2(664, 760), Vector2(624, 930)]))
+				g.rim([b._cart])
+				g.spot(g.extent(b._cart))
+			else:
+				g.rim([b.get_node("Links/Lockbox")])
+				g.spot(g.extent(b.get_node("Links/Lockbox")))
 		"key":
 			_key(g, b)
 		"rope":
@@ -36,10 +41,12 @@ func tell(g: Glimpse, b: Level118, pin_id: String) -> void:
 			var parts: Array = [b._cart]
 			g.shifts(parts, Vector2(780.0 - b._cart.position.x, -b.PLATE))
 		"catch":
-			g.swings([b._hook], b._hook.position, -b._hook.rotation)
+			g.shifts([b._hook], Vector2(0, b.TRACK - 30.0 - b._hook.position.y))
 		"bell":
-			g.rim([b._bell])
-			g.spot(g.extent(b._bell))
+			g.rim([b._winch])
+			g.light(b._winch.position, b._winch.position, 54.0)
+			g.light(Vector2(394, 384), Vector2(394, 500), 18.0)
+			g.light(Vector2(586, 384), Vector2(586, 500), 18.0)
 			g.shifts([b.get_node("Lift/LeafLeft"), b.get_node("Lift/LeafRight")] + b._riders, Vector2(0, b.LANE - b._car))
 		"exit":
 			if down:
@@ -81,4 +88,4 @@ func _door(g: Glimpse, b: Level118, to: float) -> void:
 	if absf(to - b._open_door) < 0.5:
 		return
 	var rise := Vector2(0, -b.DOOR_LIFT * (to - b._open_door))
-	g.shifts([b._door], rise, [Vector2(284, 1226), Vector2(284, 1226) + rise])
+	g.shifts([b._door], rise, [Vector2(118, 1290), Vector2(118, 1290) + rise * 0.6])

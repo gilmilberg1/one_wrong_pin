@@ -15,8 +15,8 @@ const CART_STOP := 790.0
 ## How far the two buttons stand out: hers for a person, the other for a weight.
 const STEP := 17.0
 const PLATE := 14.0
-const DOOR_SHUT := 1124.0
-const DOOR_LIFT := 200.0
+const DOOR_SHUT := 1177.0
+const DOOR_LIFT := 128.0
 
 ## Height of the lift's floor, and who rides on it.
 var _car := TOP
@@ -24,7 +24,6 @@ var _riders: Array[Miner] = []
 var _open_door := 0.0
 var _plate_down := 0.0
 var _step_down := 0.0
-var _ringing := 0.0
 
 @onready var _explorer: Explorer = %Explorer
 @onready var _explorer_glow: Sprite2D = %ExplorerGlow
@@ -35,7 +34,8 @@ var _ringing := 0.0
 @onready var _rock: Sprite2D = %Rock
 @onready var _hook: Sprite2D = %Hook
 @onready var _plate: Sprite2D = %Plate
-@onready var _bell: Sprite2D = %Bell
+@onready var _winch: Sprite2D = %Winch
+@onready var _leash: Line2D = %Leash
 @onready var _key_line: Line2D = %KeyLine
 @onready var _plate_line: Line2D = %PlateLine
 @onready var _planks: Array[Sprite2D] = [%Plank0, %Plank1, %Plank2]
@@ -47,6 +47,19 @@ func _ready() -> void:
 	_explorer.facing = -1.0
 	for who in _riders:
 		_stand(who, TOP)
+	for i in 2:
+		var side := i * 2 - 1
+		var chain := Cord.new(true, 0.7)
+		%Winch.get_parent().add_child(chain)
+		%Winch.get_parent().move_child(chain, %Winch.get_index())
+		chain.ends(Vector2(490 + side * 100, 372), Vector2(490 + side * 30, 322))
+	# The rod goes through the keystone, not over it.
+	var stone := Polygon2D.new()
+	stone.texture = load("res://art/level_118/hall.png")
+	stone.polygon = PackedVector2Array([Vector2(452, 172), Vector2(528, 172), Vector2(527, 184), Vector2(518, 192), Vector2(511, 233), Vector2(509, 254), Vector2(470, 254), Vector2(469, 233), Vector2(462, 192), Vector2(453, 184)])
+	stone.uv = Transform2D(0.0, Vector2(0, -170)) * stone.polygon
+	_front.add_child(stone)
+	_leash.add_child(Edge.new(2.0))
 	_key_line.antialiased = true
 	_key_line.add_child(Edge.new())
 
@@ -70,9 +83,18 @@ func _process(delta: float) -> void:
 	%Pedal.position.y = PERCH - 34.0 + _step_down
 	%Pedal.region_rect.size.y = 55.0 - _step_down / 0.72
 	_cart.position.y = TRACK + (_plate_down - PLATE) * smoothstep(CART_FROM + 30.0, CART_FROM + 80.0, _cart.position.x)
-	_bell.rotation = 0.34 * _ringing * sin(_clock * 11.0)
-	_key_line.points = PackedVector2Array([Vector2(104, 742), Vector2(93, 1092), Vector2(97, 1104), Vector2(108, 1107), Vector2(264, 1085), Vector2(275, 1090), Vector2(279, 1100), Vector2(279, 1120)])
-	_plate_line.points = PackedVector2Array([Vector2(801, TRACK + _plate_down), Vector2(801, 1176), Vector2(797, 1184), Vector2(788, 1187), Vector2(304, 1055), Vector2(294, 1058), Vector2(289, 1068), Vector2(289, 1120)])
+	_winch.rotation = (_car - TOP) / 44.0
+	# From her button to the tail of the cart: slack until somebody stands on it.
+	var from := Vector2(664, 790)
+	var to := _cart.position + Vector2(-46, -52)
+	var sag := Vector2(-16, 46) * (1.0 - _step_down / STEP)
+	var hang := PackedVector2Array()
+	for i in 13:
+		var t := i / 12.0
+		hang.append(from.lerp(to, t) + sag * 4.0 * t * (1.0 - t))
+	_leash.points = hang
+	_key_line.points = PackedVector2Array([Vector2(104, 742), Vector2(104, 1186)])
+	_plate_line.points = PackedVector2Array([Vector2(799, TRACK + _plate_down), Vector2(799, 1342), Vector2(790, 1351), Vector2(222, 1351), Vector2(213, 1342), Vector2(213, 1184), Vector2(206, 1175), Vector2(152, 1175), Vector2(144, 1186)])
 	for i in 4:
 		(get_node("%Turn" + str(i)) as Sprite2D).rotation = (_open_door if i < 2 else -_open_door) * 9.0
 
@@ -154,8 +176,6 @@ func _jump_to_the_pedal() -> void:
 	# Her weight brings the brake down on the rail.
 	glide(self, "_step_down", STEP, 0.16)
 	glide(_explorer, "position:y", PERCH, 0.16)
-	glide(%BrakeRod, "position:y", %BrakeRod.position.y + 26.0, 0.14)
-	Fx.sparks(_front, Vector2(652, 966), Vector2(10, 3), 10, 0.06, 0.5)
 	await wait(0.35)
 	_explorer.feel(Miner.Mood.RELIEF)
 	await wait(0.35)
@@ -167,7 +187,7 @@ func _raise_the_door(rope: Line2D) -> void:
 	glide(rope, "default_color", Color(2.2, 1.6, 0.8), 0.2)
 	glide(self, "_open_door", 1.0, 1.0, 0.05)
 	for i in 4:
-		cue([[0.1 + i * 0.22, func() -> void: Fx.dust(_steam, Vector2(284, LANE), 3, 0.3)]])
+		cue([[0.1 + i * 0.22, func() -> void: Fx.dust(_steam, Vector2(118, LANE), 3, 0.3)]])
 	await wait(1.05)
 	knock(4.0)
 	glide(rope, "default_color", Color(1.25, 1.0, 0.72), 0.6)
@@ -211,9 +231,11 @@ func _set_the_hook() -> void:
 	pin("catch").pull(260.0, 0.22)
 	_startle()
 	await wait(0.14)
-	create_tween().tween_property(_hook, "rotation", 0.0, 0.30).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	Fx.sparks(_front, Vector2(850, TRACK - 6.0), Vector2(6, 3), 9, 0.05, 0.5)
-	await wait(0.5)
+	_throw(_hook, Vector2(852, TRACK - 30.0), 0.26, 0.0)
+	await wait(0.26)
+	knock(5.0)
+	Fx.dust(_front, Vector2(856, TRACK), 8, 0.5)
+	await wait(0.4)
 	_both(Miner.Mood.CALM)
 
 
@@ -234,7 +256,7 @@ func _roll_the_cart() -> void:
 		cue([[0.1 + i * 0.18, func() -> void: Fx.sparks(_steam, Vector2(_cart.position.x - 30.0, TRACK - 3.0), Vector2(6, 2), 5, 0.05, 0.4)]])
 	await wait(1.1)
 	knock(3.0)
-	create_tween().tween_property(_hook, "rotation", 0.12, 0.06)
+	create_tween().tween_property(_hook, "rotation", 0.08, 0.06)
 	create_tween().tween_property(_hook, "rotation", 0.0, 0.14).set_delay(0.06)
 	await wait(0.4)
 	_explorer.feel(Miner.Mood.CALM)
@@ -258,11 +280,8 @@ func _load_the_cart() -> void:
 
 func _ring() -> void:
 	pin("bell").pull(420.0, 0.26)
-	_ringing = 1.0
-	create_tween().tween_property(self, "_ringing", 0.0, 2.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	for i in 3:
-		cue([[0.10 + i * 0.29, func() -> void: Fx.sparks(_front, Vector2(216, 978), Vector2(34, 6), 6 - i, 0.05, 0.35)]])
-	await wait(0.5)
+	Fx.sparks(_front, Vector2(490, 264), Vector2(12, 6), 9, 0.05, 0.4)
+	await wait(0.4)
 
 
 func _ride_to(y: float, seconds: float) -> void:
@@ -312,7 +331,7 @@ func _slam_the_door() -> void:
 	glide(self, "_open_door", 0.0, 0.26, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
 	await wait(0.26)
 	knock(9.0)
-	Fx.dust(_front, Vector2(284, LANE), 12, 0.6)
+	Fx.dust(_front, Vector2(118, LANE), 12, 0.6)
 
 
 ## Two gates open and nobody left on the lift that was held by their weight.
@@ -426,7 +445,7 @@ func _leave_too_early() -> void:
 	for i in 2:
 		create_tween().tween_property(_door, "position:x", _door.position.x + 3.0, 0.04)
 		create_tween().tween_property(_door, "position:x", _door.position.x, 0.08).set_delay(0.04)
-		Fx.dust(_front, Vector2(284, LANE), 3, 0.3)
+		Fx.dust(_front, Vector2(118, LANE), 3, 0.3)
 		await wait(0.25)
 	if not pin("north").pulled and not pin("south").pulled:
 		pin("north").beckon()

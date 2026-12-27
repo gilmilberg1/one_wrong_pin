@@ -158,18 +158,18 @@ def board_117():
 
 def board_118():
     s = Scene(118, gate_pins=['north', 'south', 'exit', 'cart', 'catch', 'floor'], pin_scales=dict(north=.56, south=.56, key=.60, rocks=.60, bell=.58, cart=.50, catch=.50, exit=.60, floor=.52), gate_slot_y=230., ledge_y=1326., treasure_x=196., gate_lift=420., coins_at=coins(58, 1326, .30))
-    s.node('Scenery'); s.pic('Scenery/Hall', 'art/level_118/hall.png', (0, 170), mat=None); s.light([(490, 1040, 170), (420, 1200, 130), (128, 622, 150), (676, 618, 130), (842, 832, 150), (214, 1168, 140)]); s.pic('Light/KeyBeam', 'art/shared/key_beam.png', (110, 236), mat='add')
+    s.node('Scenery'); s.pic('Scenery/Hall', 'art/level_118/hall.png', (0, 170), mat=None); s.light([(490, 1040, 170), (420, 1200, 130), (128, 622, 150), (676, 618, 130), (748, 860, 140), (214, 1168, 140)]); s.pic('Light/KeyBeam', 'art/shared/key_beam.png', (110, 236), mat='add')
     s.node('Trap')
     for i in range(3): s.pic(f'Trap/Plank{i}', 'art/level_115/road.png', (458 + 32 * i, 1341), corner=False, region_enabled=True, region_rect=f'Rect2({32 * i}, 0, 32, 58)')
-    s.rope('Scenery/BellChain', (216, 846), 40, .8); s.pic('Scenery/Bell', 'art/level_109/bell.png', (216, 872), .66, offset=(-75, -6))
     s.node('Links'); line(s, 'Links/KeyLine', 10., default_color=(1., .96, .88, 1.)); line(s, 'Links/PlateLine', 13., texture=s.res('art/shared/chain_along.png'), default_color=(1., 1., 1., 1.))
-    for i, (x, y) in enumerate(((104, 1096), (268, 1096), (300, 1066), (790, 1176))): s.pic(f'Links/Turn{i}', 'art/shared/pulley.png', (x, y), .62, corner=False)
-    s.clip('Doorway', 240, 1118, 346, 1330); s.pic('Doorway/DoorwayInside/Door', 'art/level_14/door.png', (276, 1124), (.86, .49))
-    s.pic('Links/Lockbox', 'art/level_118/lockbox.png', (104, 760), 1.2, offset=(-31, -57)); s.pic('Links/Pedal', 'art/level_114/button.png', (676, 726), .72, offset=(-64, 0), region_enabled=True, region_rect='Rect2(26, 0, 144, 55)'); s.pic('Links/BrakeRod', 'art/level_106/latch.png', (652, 868), (.8, 3.7), corner=False)
-    s.pic('Links/Plate', 'art/shared/button_plain.png', (790, 948), .8, offset=(-90, 0), region_enabled=True, region_rect='Rect2(0, 0, 170, 47)'); s.pic('Links/Hook', 'art/level_106/latch.png', (850, 979), 1.25, offset=(-9, -36), rotation=1.5708)
+    for i, (x, y) in enumerate(((799, 1344), (213, 1344), (207, 1182), (150, 1182))): s.pic(f'Links/Turn{i}', 'art/shared/pulley.png', (x, y), .46, corner=False)
+    s.pic('Links/Lockbox', 'art/level_118/lockbox.png', (104, 760), 1.2, offset=(-31, -57)); s.pic('Links/Pedal', 'art/level_114/button.png', (676, 726), .72, offset=(-64, 0), region_enabled=True, region_rect='Rect2(26, 0, 144, 55)'); line(s, 'Links/Leash', 8.)
+    s.pic('Links/Plate', 'art/shared/button_plain.png', (790, 948), .8, offset=(-90, 0), region_enabled=True, region_rect='Rect2(0, 0, 170, 47)'); s.pic('Links/Hook', 'art/level_14/stone.png', (852, 842), .24, corner=False)
+    s.pic('Links/Winch', 'art/level_112/wheel.png', (490, 312), .66, corner=False)
     [s.pic(f'Links/LiftTurn{i}', 'art/shared/pulley.png', (x, 384), .62, corner=False) for i, x in enumerate((394, 586))]; s.node('Lift', position=(490, 512)); s.rope('Lift/ChainLeft', (-96, 4), 900, scale=(.9, -.9)); s.rope('Lift/ChainRight', (96, 4), 900, scale=(.9, -.9)); s.pic('Lift/LeafLeft', 'art/level_111/leaf.png', (-105, -14), (.94, 1.)); s.pic('Lift/LeafRight', 'art/level_111/leaf.png', (105, -14), (-.94, 1.))
-    s.pic('Rock', 'art/level_15/boulder_2.png', (790, 454), .58, corner=False); cart(s, 'Cart', 668, 980, .72)
+    s.pic('Rock', 'art/level_15/boulder_2.png', (790, 454), .58, corner=False); cart(s, 'Cart', 668, 980, .72, ('art/level_115/straw_heap.png', (-75, -152)))
     s.node('Treasure'); s.treasure(58, 1326, .30); s.pic('Treasure/KeyGlow', 'art/shared/glow_soft.png', (0, 0), .62, 'add'); s.pic('Treasure/Key', 'art/level_14/key.png', (216, 426), .62, corner=False)
+    s.clip('Doorway', 52, 1194, 186, 1330); s.pic('Doorway/DoorwayInside/Door', 'art/level_109/bars.png', (53, 1177), (.465, .40), modulate=(1.7, 1.65, 1.6, 1.))
     s.node('Heroes'); s.node('Steam'); explorers(s, 440, 540, 512, .36, 170.); s.node('Pins'); s.node('Front'); s.save()
 
 

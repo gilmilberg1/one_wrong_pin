@@ -18,7 +18,7 @@ func _build() -> void:
 	var cart: Node2D = board.get_node("%Cart")
 	relic = Relic.new(0.62)
 	relic.scale = Vector2.ONE * 0.62 / cart.scale.x
-	relic.position = Vector2(26, -96)
+	relic.position = Vector2(20, -138)
 	cart.add_child(relic)
 	cart.move_child(relic, cart.get_node("%Pads").get_index())
 	if asleep:
