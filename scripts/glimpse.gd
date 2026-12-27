@@ -10,8 +10,9 @@ extends Node2D
 ## Nothing here touches a node of the board, so no motion can fight with it.
 
 const PATH := "res://scripts/glimpse/board_%d.gd"
-const LIGHT := Color(1.0, 0.93, 0.74)
-const WATER := Color(0.55, 0.90, 1.0)
+## The gold of the pins and the blue of the tanks, nothing that is not in the room.
+const LIGHT := Color(1.0, 0.76, 0.34)
+const WATER := Color(0.36, 0.78, 1.0)
 const DARK := 0.60
 const GAP := 27.0
 ## A touch that is already a pull is over before this, so a quick tap never flashes.
@@ -128,7 +129,6 @@ func _clear() -> void:
 	_groups.clear()
 	_bound.clear()
 	_marks.ways.clear()
-	_marks.threads.clear()
 	_ends.clear()
 	_radii.clear()
 
@@ -182,17 +182,25 @@ func way(points: PackedVector2Array, tint := LIGHT, wide := 40.0) -> void:
 		light(points[i - 1], points[i], wide)
 
 
-## A rope or rod that passes the pull on.
-func thread(points: PackedVector2Array) -> void:
-	_marks.threads.append(points)
-	for i in range(1, points.size()):
-		light(points[i - 1], points[i], 12.0)
+## A rope, chain or rod that passes the pull on: it is lit as if the lamp shone on it.
+func bright(nodes: Array, along: PackedVector2Array) -> void:
+	var group := _group(1.0, LIGHT)
+	var look: ShaderMaterial = group.material
+	look.set_shader_parameter("wash", 0.10)
+	look.set_shader_parameter("gain", 1.45)
+	for node: Node2D in nodes:
+		var copy := _copy(node)
+		copy.transform = place(node)
+		group.add_child(copy)
+		_bound.append([copy, node])
+	for i in range(1, along.size()):
+		light(along[i - 1], along[i], 14.0)
 
 
 func _group(body: float, tint: Color) -> CanvasGroup:
 	var group := CanvasGroup.new()
-	group.fit_margin = 16.0
-	group.clear_margin = 16.0
+	group.fit_margin = 22.0
+	group.clear_margin = 22.0
 	var look := ShaderMaterial.new()
 	look.shader = preload("res://shaders/glimpse_ghost.gdshader")
 	look.set_shader_parameter("body", body)
@@ -215,43 +223,35 @@ static func _copy(node: Node2D) -> Node2D:
 	return copy
 
 
-## The dots and threads, above everything else.
+## The beads and tips, above everything else. They are pictures made of the same
+## gold and water as the room.
 class Marks:
 	extends Node2D
 
+	const BEADS := {false: preload("res://art/glimpse/bead.png"), true: preload("res://art/glimpse/drop.png")}
+	const TIPS := {false: preload("res://art/glimpse/bead_tip.png"), true: preload("res://art/glimpse/drop_tip.png")}
+
 	## Each [points, colour].
 	var ways: Array = []
-	var threads: Array[PackedVector2Array] = []
 	var flow := 0.0
 
 	func _draw() -> void:
-		var inked := Color(0.03, 0.04, 0.08, 0.85)
-		for line in threads:
-			draw_polyline(line, inked, 11.0, true)
-			draw_polyline(line, Glimpse.LIGHT, 5.0, true)
 		for item: Array in ways:
 			var points: PackedVector2Array = item[0]
-			var tint: Color = item[1]
+			var wet: bool = item[1] == Glimpse.WATER
 			var total := 0.0
 			for i in range(1, points.size()):
 				total += points[i - 1].distance_to(points[i])
 			var tip := _at(points, total)
 			var back := _at(points, maxf(total - 22.0, 0.0))
-			var dots: Array[Vector2] = []
 			var s := flow * Glimpse.GAP
-			while s < total - 24.0:
-				dots.append(_at(points, s))
+			while s < total - 26.0:
+				# They come out of the thing and fade in on their way.
+				draw_texture(BEADS[wet], _at(points, s) - Vector2(10, 10), Color(1, 1, 1, clampf(s / 14.0, 0.0, 1.0)))
 				s += Glimpse.GAP
-			for at in dots:
-				draw_circle(at, 9.0, inked, true, -1.0, true)
-			var ahead := (tip - back).normalized()
-			var side := ahead.orthogonal()
-			var head := PackedVector2Array([tip + ahead * 6.0, tip - ahead * 24.0 + side * 21.0, tip - ahead * 24.0 - side * 21.0])
-			var rim := PackedVector2Array([tip + ahead * 13.0, tip - ahead * 28.0 + side * 28.0, tip - ahead * 28.0 - side * 28.0])
-			draw_colored_polygon(rim, inked)
-			for at in dots:
-				draw_circle(at, 6.4, tint, true, -1.0, true)
-			draw_colored_polygon(head, tint)
+			draw_set_transform(tip, (tip - back).angle() - PI * 0.5)
+			draw_texture(TIPS[wet], Vector2(-24, -40))
+			draw_set_transform(Vector2.ZERO)
 
 	static func _at(points: PackedVector2Array, s: float) -> Vector2:
 		for i in range(1, points.size()):

@@ -30,7 +30,9 @@ void fragment() {
 		pearl += vec3(0.10, 0.02, 0.12) * sin(spot.x * 0.16 + spot.y * 0.11) * v;
 		c.rgb = mix(c.rgb, pearl, in_stone * 0.92);
 	}
-	c.rgb = mix(c.rgb, vec3(0.74, 0.86, 1.0) * smoothstep(0.02, 0.86, v) * 1.12, silver * 0.94);
+	// Old silver in the same light: dark in the hollows, a warm glint of the lamps.
+	vec3 old = mix(vec3(0.05, 0.045, 0.06), vec3(0.97, 0.92, 0.86), smoothstep(0.04, 0.90, v)) + vec3(0.10, 0.035, -0.02) * v * (1.0 - v) * 2.0;
+	c.rgb = mix(c.rgb, old, silver * 0.95);
 	c.rgb += c.rgb * shine * 0.55 + vec3(1.0, 0.86, 0.50) * shine * v * 0.35;
 	COLOR = c;
 }

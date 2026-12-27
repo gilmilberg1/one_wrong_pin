@@ -70,7 +70,7 @@ func _walk(g: Glimpse, b: Level114, mouth: Vector2) -> void:
 	g.figure(b._miner, Vector2(b.TREADLE, b.ledge_y - b.RAISED))
 	g.light(Vector2(280, 1316), Vector2(380, 1316), 34.0)
 	g.way([feet + Vector2(40, 0), Vector2(b.TREADLE - 10.0, feet.y - 14.0)])
-	g.thread(b.rope())
+	g.bright([b._haul, b._knot], b.rope())
 	g.light(mouth + Vector2(0, 20), mouth + Vector2(0, 60), 82.0)
 	if "bucket" in b.state.open:
 		var away := Vector2(b.DOCK - b._hanger.position.x, 0.0)
@@ -79,7 +79,7 @@ func _walk(g: Glimpse, b: Level114, mouth: Vector2) -> void:
 		g.way([mouth + Vector2(74, 40), mouth + away + Vector2(-20, 40)])
 
 
-## The weight falls, its red line pulls one ear of the tub down.
+## The weight falls, its chain pulls one ear of the tub down.
 func _tip(g: Glimpse, b: Level114, mouth: Vector2) -> void:
 	var weight: Node2D = b.get_node("%Weight")
 	var at := g.place(weight).origin
@@ -87,7 +87,7 @@ func _tip(g: Glimpse, b: Level114, mouth: Vector2) -> void:
 	g.light(at, at + Vector2(0, DROP), 62.0)
 	g.ghost(weight, g.place(weight).translated(Vector2(0, DROP)))
 	g.way([at + Vector2(0, 66), at + Vector2(0, DROP + 14)])
-	g.thread(b.tether())
+	g.bright([b._tie], b.tether())
 	var ear := Vector2(-b.EAR, 0.0)
 	var home := g.place(b._bucket)
 	g.ghost(b._bucket, Transform2D(1.8, home.origin + ear + Vector2(b.EAR, 0.0).rotated(1.8)))

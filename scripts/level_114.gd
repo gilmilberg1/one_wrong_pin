@@ -8,10 +8,10 @@ const DOCK := 400.0
 const TREADLE := 330.0
 ## The button on the floor: how far its cap stands out, where its picture begins,
 ## and the eye at its side where the rope is tied.
-const RAISED := 19.0
-const SUNK := 17.0
-const CAP := Vector2(240.0, 1284.0)
-const EYE := Vector2(254.0, 1294.0)
+const RAISED := 24.0
+const SUNK := 21.0
+const CAP := Vector2(240.0, 1279.0)
+const EYE := Vector2(254.0, 1291.0)
 const EAR := 55.0
 const HIGH := 70.0
 const LOW := 160.0
@@ -32,11 +32,15 @@ var _last_x := PARK
 @onready var _bucket: Node2D = %Bucket
 @onready var _fill: Sprite2D = %Fill
 @onready var _haul: Line2D = %Haul
-## The line that ties the weight to one ear of the tub. Red, so that nobody takes
-## it for the rope of the plate.
-var _tie := Line2D.new()
-## The knot at the other end of the green rope, on the carriage of the tub.
+## The iron chain that ties the weight to one ear of the tub. Links are told apart
+## by what they are made of, a thick rope and a chain, never by a colour.
+var _tie := Cord.new(true, 0.74)
+## The ring at the other end of the rope, on the carriage of the tub.
 var _knot := Sprite2D.new()
+## The dark edge that every painted thing has, under the rope.
+var _shade := Line2D.new()
+## A faint warm light on the wall around the button, as if a lamp stood by.
+var _warmth := Sprite2D.new()
 
 @onready var _treadle: Sprite2D = %Treadle
 @onready var _tank: Sprite2D = %Water
@@ -45,16 +49,24 @@ var _knot := Sprite2D.new()
 
 func _ready() -> void:
 	super()
-	_tie.width = 8.0
-	_tie.texture = _haul.texture
-	_tie.texture_mode = Line2D.LINE_TEXTURE_TILE
-	_tie.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-	_tie.default_color = Color(1.0, 0.36, 0.30)
+	_shade.width = 15.0
+	_shade.default_color = Color(0.03, 0.02, 0.02, 0.8)
+	_shade.antialiased = true
+	_haul.antialiased = true
+	_shade.joint_mode = Line2D.LINE_JOINT_ROUND
+	add_child(_shade)
+	move_child(_shade, _haul.get_index())
+	_warmth.texture = preload("res://art/shared/glow_soft.png")
+	_warmth.material = Fx._add()
+	_warmth.position = Vector2(330.0, 1300.0)
+	_warmth.scale = Vector2(260.0, 130.0) / _warmth.texture.get_size()
+	add_child(_warmth)
+	move_child(_warmth, get_node("%ButtonFrame").get_index())
 	add_child(_tie)
 	move_child(_tie, _track.get_index())
 	_treadle.region_enabled = true
 	_knot.texture = preload("res://art/level_114/button_knot.png")
-	_knot.position = Vector2(70.0, 50.0)
+	_knot.position = Vector2(69.0, 48.0)
 	_hanger.add_child(_knot)
 	_stand_on_the_way()
 
@@ -66,9 +78,9 @@ func _stand_on_the_way() -> void:
 	_ways[_miner] = PackedVector2Array([Vector2(-200, y), Vector2(262, y), Vector2(278, top), Vector2(384, top), Vector2(402, y), Vector2(900, y)])
 
 
-## The green rope from the eye of the button over both wheels to the tub.
+## The rope from the ring of the button over both wheels to the tub.
 func rope() -> PackedVector2Array:
-	var hand := _track.position + _hanger.position + Vector2(66.0, 50.0)
+	var hand := _track.position + _hanger.position + Vector2(80.0, 48.0)
 	return [EYE + Vector2(0.0, _press), Vector2(254, 706), Vector2(258, 690), Vector2(271, 681), Vector2(806, 681), Vector2(821, 688), Vector2(827, 700), Vector2(821, 713), Vector2(806, 718), hand]
 
 
@@ -81,7 +93,8 @@ func tether() -> PackedVector2Array:
 func _process(delta: float) -> void:
 	super(delta)
 	if not _tipped and not _slack:
-		_tie.points = tether()
+		var ends := tether()
+		_tie.ends(ends[0], ends[1])
 	# The tub lags behind its rollers.
 	var push := (_hanger.position.x - _last_x) / maxf(delta, 0.001)
 	_last_x = _hanger.position.x
@@ -94,11 +107,14 @@ func _process(delta: float) -> void:
 		(get_node("%Roller" + str(i)) as Sprite2D).rotation = _hanger.position.x / 15.0
 	%WeightChain.region_rect.size.y = (%Weight.position.y - 40.0 - %WeightChain.position.y) / 0.9
 	_treadle.position.y = CAP.y + _press
-	_treadle.region_rect = Rect2(0.0, 0.0, 170.0, 50.0 - _press)
+	_treadle.region_rect = Rect2(0.0, 0.0, 170.0, 55.0 - _press)
 	_knot.modulate.a = _haul.modulate.a
+	_shade.modulate.a = _haul.modulate.a
+	_warmth.modulate = Color(0.95, 0.55, 0.20) * (0.86 + 0.14 * sin(_clock * 2.1)) * (1.0 - 0.6 * _press / SUNK)
 	if _slack:
 		return
 	_haul.points = rope()
+	_shade.points = _haul.points
 	%PulleyLeft.rotation = -_hanger.position.x / 19.0
 	%PulleyRight.rotation = -_hanger.position.x / 19.0
 

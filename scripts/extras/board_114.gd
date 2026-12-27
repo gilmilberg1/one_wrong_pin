@@ -185,7 +185,7 @@ func _down_the_spout() -> void:
 func _cross_beside() -> void:
 	var miner: Miner = board.get_node("%Miner")
 	await board._set_off()
-	board._ways[miner] = PackedVector2Array([Vector2(60, 1326), Vector2(262, 1326), Vector2(278, 1307), Vector2(384, 1307), Vector2(402, 1326), Vector2(430, 1326), Vector2(462, 1348), Vector2(780, 1348), Vector2(800, 1330), Vector2(900, 1326)])
+	board._ways[miner] = PackedVector2Array([Vector2(60, 1326), Vector2(262, 1326), Vector2(278, 1302), Vector2(384, 1302), Vector2(402, 1326), Vector2(430, 1326), Vector2(462, 1348), Vector2(780, 1348), Vector2(800, 1330), Vector2(900, 1326)])
 	miner.walk_to(board.treasure_x)
 	await miner.arrived
 	await board._find_treasure()
