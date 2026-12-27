@@ -40,6 +40,8 @@ func check(ok: bool, message: String) -> void:
 
 
 func _initialize() -> void:
+	# The home screen has a suite of its own, check_home.gd.
+	HomeScreen.offered = false
 	Progress.path = "user://test_board_%d.cfg" % OS.get_process_id()
 	for position in range(1, Campaign.last_playable() + 1):
 		await _board(Campaign.board_at(position), position)

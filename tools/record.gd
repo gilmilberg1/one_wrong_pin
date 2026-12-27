@@ -16,6 +16,8 @@ var _held_at := Vector2.ZERO
 
 
 func _initialize() -> void:
+	# The home screen has a suite of its own, check_home.gd.
+	HomeScreen.offered = false
 	Progress.path = "user://record_%d.cfg" % OS.get_process_id()
 	_forget()
 	if "done" in OS.get_cmdline_user_args():

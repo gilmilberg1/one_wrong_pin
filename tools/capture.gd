@@ -5,6 +5,8 @@ extends SceneTree
 ##   --script tools/capture.gd -- out.png 13
 
 func _initialize() -> void:
+	# The home screen has a suite of its own, check_home.gd.
+	HomeScreen.offered = false
 	Progress.path = "user://capture_progress.cfg"
 	var args := OS.get_cmdline_user_args()
 	var main: Main = load("res://scenes/main.tscn").instantiate()

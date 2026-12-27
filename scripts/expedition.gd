@@ -121,11 +121,12 @@ func bonus_won(id: int) -> int:
 
 
 ## The bonus room that comes before the next level, or 0. It is offered once
-## after its level in every trip, until it has been won.
-func bonus_due() -> int:
+## after its level in every trip, until it has been won. beside looks at the trip
+## itself while somebody practises.
+func bonus_due(beside := false) -> int:
 	var run: Dictionary = data.run
 	var id := BonusRules.after(run.seat)
-	if id == 0 or mode() != "scored" or run.status != "won" or bonus_won(id) > 0 or data.bonus.left == _bonus_stamp():
+	if id == 0 or mode() != "scored" and not beside or run.status != "won" or bonus_won(id) > 0 or data.bonus.left == _bonus_stamp():
 		return 0
 	return id
 

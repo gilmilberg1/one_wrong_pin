@@ -1,5 +1,21 @@
 # One Wrong Pin · Agent handoff
 
+## Home screen, built in 0.26.0
+
+The owner asked for it on Dec 26: the very first start leads straight into level 1, every later one opens a beautiful home screen, ready for a shop, a choice of levels and skins. He painted it himself and chose the title of one sketch with the idea of another: **the painting is the menu.**
+
+- **Who sees it:** `Main._ready` asks `Main.is_known()` before the session opens. No save of any build: level 1, no menu. Otherwise `_open_home()`, and no board is loaded at all until the pin is pulled, so `Main.board` may be null. The house on the pause screen calls `go_home()`, which frees the board. Every pull is saved, so nothing is lost.
+- **`scripts/home_screen.gd`:** golden pin and PLAY, chest = vault, crocodile = disasters, balloon = bonus rooms, his own backpack = levels, gear = settings. Places are pixels of the painting. `SPOTS` are the touch areas. Motion is one function of time, `_pose()`, so any moment of the pull can be looked at alone. Pictures are loaded, never preloaded, so all of it leaves the memory with the screen.
+- **The pull:** tap or draw the ring. The stone opens, the tank comes down on the miner, he looks at the player, soaked, in a round frame with the number. `covered` is emitted when that picture stands still, the board loads behind it, then the hole closes. The full show comes once per app start (`HomeScreen.pulled`), later 2.7 times as fast, a tap hurries it.
+- **PLAY** (`Main._settle`): an open try goes on untouched, a practice is left, a lost try starts again, a won room leads to the next one unless a bonus room is due.
+- **Pages:** `scripts/home_pages.gd` builds a page when it is opened: `levels_page.gd` (four painted cards, new), the vault and the settings (new), and the bonus and album pages of the pause screen. The button names are the same as on the pause screen, so `Main._use` serves both. A bonus room or a replay leads back to the page it came from (`_from_home`). The owner may still prefer a trail for the levels: write another node with `fit`, `refresh`, `button_at`, `target` and `rest_size`.
+- **His rulings on the backpack:** a large flat map for LEVELS stuck out "like a bone in the throat", and a map laid on the backpack made it ugly. So the backpack stays exactly as he painted it, with glow and sign. Only the end of a rolled map looks out from behind it, `scroll.png`. Never lay anything over it.
+- **Shop and skins** are not shown, nothing here leads nowhere. Their places in the sketch: a boat on the water at the lower right and a helmet on the rocks at the lower left.
+- **Art:** `tools/home/paint.py` cuts everything in `art/home/` out of `references/home/` and prints `PLACES`. The letters of the title are Cinzel Black (OFL, licence beside it), used only by that script. The I is a pin without a collar, so it never reads as a cross. The logs of the target picture lay across each other, the flames cover that.
+- **Tests:** `tests/check_home.gd`. Every other suite and tool sets `HomeScreen.offered = false`. `tools/home/shots.gd` takes pictures of the screen, its pages and the pull.
+- **State of the tests for 0.26.0:** all suites passed at 60 frames a second, `check_home.gd` also at 10 and 6. The home, bonus and session suites passed on the files of the exported package too. There a save written by the exported 0.25.0, in the middle of level 7, opened on the home screen with its file unchanged and went on exactly where it stood, and a phone without a save started in level 1. Desktop software renderer: home screen after 0.7 s with 49 MB of textures, a board needs 65 to 82 MB. The full pull takes 1.6 s until the board loads behind it. Desktop only.
+- **Weak:** speed on a phone is not known. The pause screen still has its own lists of levels, vault and settings, now there twice.
+
 ## The show and the disaster album, built in 0.22.0, one great scene since 0.23.0, painted since 0.25.0
 
 Milestones M0, M1 and M2 of [docs/roadmap.md](docs/roadmap.md). A wrong pin is meant to be a funny reward. Milestone M3 and later belong to Codex on `codex/m3-fix-my-fail`. The rules, what a defeat costs in a scored try, and the ways to win are unchanged.
@@ -90,7 +106,7 @@ Read [the development brief](docs/campaign/expeditions.md), [the 20 room contrac
 
 ## Status
 
-**The whole campaign, levels 1 to 20, is playable in one session**, version 0.25.0. The last playable position is 20, board 120, and it leads to the completion view. The plan is [docs/campaign/README.md](docs/campaign/README.md) with [acceptance.json](docs/campaign/acceptance.json). It supersedes every older level number in this file. All four work orders of the plan are built.
+**The whole campaign, levels 1 to 20, is playable in one session**, version 0.26.0. The last playable position is 20, board 120, and it leads to the completion view. The plan is [docs/campaign/README.md](docs/campaign/README.md) with [acceptance.json](docs/campaign/acceptance.json). It supersedes every older level number in this file. All four work orders of the plan are built.
 
 - **Position and board ID are two things.** `scripts/campaign.gd` holds the order. The HUD, the picker and Next use the position, 1 to 20. Rules, `pins.json`, scenes, art folders and `best_pulls` use the board ID, which never changes. To add a board: rules, pin coordinates, a scene, its line in `Campaign.SCENES`, its loss words in `Hud.LOSS_TEXT`.
 - **Entry points:** `scenes/main.tscn` starts the game. `scripts/main.gd` fits the layers, routes fingers and swaps boards. Set `Main.start_board` to open one board directly. `scripts/board.gd` is the base for every level: state, lock, hint, clock. `scripts/cave_board.gd` adds what the campaign boards share: lamp, chest light, lifted gate, the look back, the coins, the tossed helmet, thrown arcs and splashes. `scripts/level_*.gd` hold only choreography. The crocodile board still extends `Board` directly and was not changed.
@@ -136,6 +152,7 @@ godot --headless --fixed-fps 60 --language he --path . --script tests/check_expe
 godot --headless --fixed-fps 60 --language he --path . --script tests/check_exp_session.gd
 godot --headless --fixed-fps 60 --path . --script tests/check_routes.gd
 godot --headless --fixed-fps 60 --language he --path . --script tests/check_album.gd
+godot --headless --fixed-fps 60 --language he --path . --script tests/check_home.gd
 ~~~
 
 0 failures in every suite for 0.19.0, the play suite in English and Hebrew, the input suite at 60 and 10 frames a second. For 0.20.0 and 0.21.0 all suites passed again at 60 frames a second, without the `each` and `every` runs. `check_routes.gd` (every new and old ring from every position, with and without the fox) and `check_campaign.gd -- each:ID` (every original ring from every position, by touch) passed for all twenty boards at 6, 9 and 60 frames a second, the routes also at 10.

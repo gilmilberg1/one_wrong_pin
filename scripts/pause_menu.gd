@@ -44,6 +44,8 @@ var _rows: Array = []
 var _finishes := {}
 var _toggles := {}
 var _resume := Node2D.new()
+## To the home screen.
+var _home := Node2D.new()
 var _back := Ui.Pill.new("", Vector2(400.0, 88.0), 29)
 var _vault := Ui.label("", 36, Ui.GOLD, HORIZONTAL_ALIGNMENT_LEFT, 460.0)
 var _next := Ui.label("", 30, Ui.CREAM, HORIZONTAL_ALIGNMENT_RIGHT, 460.0)
@@ -70,7 +72,12 @@ func _ready() -> void:
 	_resume.add_child(Ui.picture(BLANK, Vector2.ZERO, 0.86))
 	_resume.add_child(Ui.picture(PLAY, Vector2(3, 0), 1.05))
 	add_child(_resume)
-	_heading = _say("PAUSED", 58, Ui.CREAM, HORIZONTAL_ALIGNMENT_LEFT, Vector2(-290, 58))
+	_home.name = "Home"
+	_home.position = Vector2(-240.0, 60.0)
+	_home.add_child(Ui.picture(BLANK, Vector2.ZERO, 0.80))
+	_home.add_child(Ui.picture(load("res://art/home/icon_home.png"), Vector2.ZERO, 0.92))
+	add_child(_home)
+	_heading = _say("PAUSED", 52, Ui.CREAM, HORIZONTAL_ALIGNMENT_LEFT, Vector2(-166, 58))
 	_back.name = "Back"
 	_back.position = Vector2(246.0, 60.0)
 	_back.lit = true
@@ -274,6 +281,7 @@ func _turn(page: Node2D, title: String, on: bool) -> void:
 	if on == page.visible:
 		return
 	_heading.text = title if on else "PAUSED"
+	Ui.place(_heading, Vector2(-290 if on else -166, 58))
 	if on:
 		for item: CanvasItem in get_children():
 			if item not in [_resume, _heading, page]:
@@ -298,6 +306,8 @@ func button_at(point: Vector2, reach: float) -> String:
 		return _page.button_at(at, room)
 	if _album.visible:
 		return _album.button_at(at, room)
+	if at.distance_to(_home.position) < maxf(60.0, room):
+		return "home"
 	if _disasters.holds(at, room):
 		return "disasters"
 	if _compare.holds(at, room):
@@ -329,6 +339,8 @@ func target(button: String) -> Node2D:
 	match button.get_slice(":", 0):
 		"pause":
 			return _resume
+		"home":
+			return _home
 		"back":
 			return _back
 		"details":

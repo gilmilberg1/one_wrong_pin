@@ -16,6 +16,8 @@ func check(ok: bool, message: String) -> void:
 
 
 func _initialize() -> void:
+	# The home screen has a suite of its own, check_home.gd.
+	HomeScreen.offered = false
 	Progress.path = "user://test_album_%d.cfg" % OS.get_process_id()
 	_forget()
 	_run()

@@ -50,6 +50,14 @@ var _bonus: BonusRoom
 var _bonus_picked := false
 ## Tries of the bonus room so far. On the way there are two.
 var _bonus_tries := 0
+## The home screen while it is open, and the page of it that a bonus room or a replay
+## was opened from. An empty name leads back to the pause screen.
+var _home: HomeScreen
+var _from_home := ""
+## Where the finger took hold of the pin of the home screen.
+var _held_at := Vector2.ZERO
+## Scale of the board, also while there is none.
+var _unit := 1.0
 ## The recipe that is played again, or empty, and how it is presented. A replay has a
 ## board of its own and never asks the trip anything. See Album.
 var _tape := {}
@@ -108,11 +116,22 @@ func _ready() -> void:
 	_painting_front.region_rect = Rect2(0, PAINTED_LAKE, 756, 1844 - PAINTED_LAKE)
 	$Backdrop.add_child(_painting)
 	$Foreground.add_child(_painting_front)
+	# Whoever plays for the first time lands in the first room, without any menu.
+	var known := is_known()
 	trip.open()
 	if start_board > 0:
 		trip.jump(Campaign.position_of(start_board), start_with)
 	apply_finishes()
-	_open()
+	if HomeScreen.offered and known and start_board == 0:
+		_changing = true
+		_open_home()
+	else:
+		_open()
+
+
+## True when this phone has a save of any build.
+static func is_known() -> bool:
+	return [Progress.path, Expedition.file(), Expedition.file() + ".new", Expedition.file() + ".old"].any(FileAccess.file_exists)
 
 
 ## Load the room of the session, draw every effect once behind the shade, then
@@ -135,6 +154,10 @@ func _open() -> void:
 		_to_album = false
 		set_paused(true)
 		_hud.menu.show_album(true)
+	if _home != null:
+		await _home.close()
+		_shade.color.a = 1.0
+		_close_home()
 	_changing = false
 	_speed.clear()
 	create_tween().tween_property(_shade, "color:a", 0.0, 0.25)
@@ -153,6 +176,7 @@ func _travel() -> void:
 	set_paused(false)
 	_close_finale()
 	_close_bonus()
+	_close_home()
 	_open()
 
 
@@ -238,6 +262,112 @@ func _close_finale() -> void:
 		layer.show()
 
 
+## --- The home screen ----------------------------------------------------------
+
+## Leave the board for the home screen. Every pull is saved, so PLAY leads back to
+## exactly this place.
+func go_home() -> void:
+	if _changing or _home != null:
+		return
+	_changing = true
+	_let_go()
+	_sheet.hide()
+	var tween := create_tween()
+	tween.tween_property(_shade, "color:a", 1.0, 0.16)
+	await tween.finished
+	set_paused(false)
+	_open_home()
+
+
+## Behind the shade: the board leaves the memory, the painting comes.
+func _open_home(page := "") -> void:
+	_from_home = ""
+	Sound.stop()
+	Sound.hushed = true
+	Sound.silent_board = false
+	_drop_board()
+	_home = HomeScreen.new()
+	add_child(_home)
+	for layer: CanvasItem in [$Backdrop, _stage, $Foreground, _hud]:
+		layer.hide()
+	_home.refresh(trip, _next_seat())
+	_fit()
+	_home.warm_up()
+	for i in 2:
+		await get_tree().process_frame
+	_home.is_warm()
+	_home.turn_to(page)
+	await get_tree().process_frame
+	Sound.hushed = false
+	Sound.fresh()
+	Sound.music(true)
+	_changing = false
+	create_tween().tween_property(_shade, "color:a", 0.0, 0.30)
+
+
+func _close_home() -> void:
+	if _home == null:
+		return
+	_home.free()
+	_home = null
+	for layer: CanvasItem in [$Backdrop, _stage, $Foreground, _hud]:
+		layer.show()
+
+
+func _drop_board() -> void:
+	if _pace != 1.0 or _running:
+		Engine.time_scale = 1.0
+		_pace = 1.0
+		_running = false
+	if board != null:
+		_stage.remove_child(board)
+		board.free()
+		board = null
+	_scene = null
+	for picture: Sprite2D in [_painting, _painting_front]:
+		picture.texture = null
+
+
+## The level that the golden pin opens.
+func _next_seat() -> int:
+	if trip.mode() == "rescue":
+		return trip.place().seat
+	var run: Dictionary = trip.data.run
+	var on: bool = run.status == "won" and run.seat < Campaign.ORDER.size() and not (BonusRoom.offered and trip.bonus_due(true) > 0)
+	return run.seat + int(on)
+
+
+## Make the session ready for PLAY: a practice is left, a lost try starts again, and a
+## won room leads to the next one. An open try is not touched.
+func _settle() -> bool:
+	if trip.mode() == "practice" and not trip.leave_aside():
+		return false
+	var here := trip.place()
+	if here.status == "lost":
+		return trip.retry()
+	if here.status == "won" and trip.mode() == "scored" and _next_seat() != here.seat:
+		return trip.advance() != ""
+	return true
+
+
+## The golden pin came out. The board loads while the soaked miner looks at the player.
+func _play() -> void:
+	if _changing or _home == null:
+		return
+	if not _settle():
+		_home.let_go()
+		_ask_to_save(_play)
+		return
+	_changing = true
+	_sheet.hide()
+	ResourceLoader.load_threaded_request(Campaign.SCENES[trip.board()])
+	_home.pull(trip.place().seat)
+	await _home.covered
+	for layer: CanvasItem in [$Backdrop, _stage, $Foreground, _hud]:
+		layer.show()
+	_open()
+
+
 ## --- Bonus rooms --------------------------------------------------------------
 
 ## Open a bonus room, on the way after a level, or picked on the pause screen. The
@@ -253,6 +383,7 @@ func open_bonus(id: int, picked := false) -> void:
 	await tween.finished
 	set_paused(false)
 	_close_bonus()
+	_close_home()
 	_bonus_picked = picked
 	_bonus_tries = 1
 	_bonus = BonusRoom.new()
@@ -303,6 +434,9 @@ func _leave_bonus() -> void:
 	tween.tween_property(_shade, "color:a", 1.0, 0.16)
 	await tween.finished
 	_close_bonus()
+	if _from_home != "":
+		_open_home(_from_home)
+		return
 	set_paused(true)
 	_hud.menu.show_bonus(true)
 	_changing = false
@@ -387,6 +521,7 @@ func open_tape(tape: Dictionary, variant := "") -> void:
 	tween.tween_property(_shade, "color:a", 1.0, 0.16)
 	await tween.finished
 	set_paused(false)
+	_close_home()
 	_hud.hide()
 	Sound.hushed = true
 	_tape = tape
@@ -450,6 +585,9 @@ func _leave_tape() -> void:
 	await tween.finished
 	_tape = {}
 	_hud.show()
+	if _from_home != "":
+		_open_home(_from_home)
+		return
 	_to_album = true
 	_open()
 
@@ -558,7 +696,7 @@ func _notification(what: int) -> void:
 
 ## The first two rooms teach. Their next ring asks for attention by itself, free.
 func _tutor(delta: float) -> void:
-	if board == null or _changing or _finale != null or _bonus != null or not _tape.is_empty() or _sheet.visible or board.busy or _touch.is_active() or board.state.status != "playing":
+	if board == null or _changing or _finale != null or _home != null or _bonus != null or not _tape.is_empty() or _sheet.visible or board.busy or _touch.is_active() or board.state.status != "playing":
 		_idle = 0.0
 		return
 	_idle += delta
@@ -847,9 +985,9 @@ func _pick(position_to: int) -> void:
 		if beside:
 			_go(trip.leave_aside())
 		else:
-			set_paused(false)
+			_resume()
 	elif beside and position_to == trip.place().seat and trip.place().status == "playing":
-		set_paused(false)
+		_resume()
 	elif position_to == Progress.reached() and trip.stars(Campaign.board_at(position_to)) == 0:
 		# The frontier. Nobody has to win an older room again to get on.
 		var gold: int = trip.data.run.pouch
@@ -859,6 +997,14 @@ func _pick(position_to: int) -> void:
 		})
 	else:
 		_go(trip.practise(position_to))
+
+
+## The room of this session, from the pause screen or from the home screen.
+func _resume() -> void:
+	if _home != null:
+		_travel()
+	else:
+		set_paused(false)
 
 
 func _go(saved: bool) -> void:
@@ -888,11 +1034,13 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _finger(at: Vector2, down: bool, finger: int) -> void:
 	if _changing:
+		if down and _home != null:
+			_home.hurry()
 		return
 	if down:
 		var button := _button_at(at)
 		# Whoever has seen this loss before may tap it away.
-		if button == "" and not _sheet.visible and _bonus == null and _finale == null and not get_tree().paused and board.skip():
+		if button == "" and not _sheet.visible and _bonus == null and _finale == null and board != null and not get_tree().paused and board.skip():
 			Sound.stop()
 			Sound.hushed = true
 			return
@@ -902,11 +1050,12 @@ func _finger(at: Vector2, down: bool, finger: int) -> void:
 		if button != "" and _button == "":
 			_button = button
 			_button_finger = finger
+			_held_at = at
 			_give(button, true)
 		elif _bonus != null:
 			if button == "" and not get_tree().paused and _bonus.can_touch():
 				_touch.press(_bonus.pins, _to_board(at), _units_per_dp(), finger)
-		elif button == "" and _finale == null and _tape.is_empty() and not get_tree().paused and not board.busy and board.state.status == "playing":
+		elif button == "" and board != null and _finale == null and _tape.is_empty() and not get_tree().paused and not board.busy and board.state.status == "playing":
 			_watch.touched()
 			_touch.press(board.pins, _to_board(at), _units_per_dp(), finger)
 			_show_gesture()
@@ -914,6 +1063,9 @@ func _finger(at: Vector2, down: bool, finger: int) -> void:
 		var button := _button
 		_button = ""
 		_button_finger = -1
+		if button == "play" and _home.is_drawn():
+			_use(button)
+			return
 		_give(button, false)
 		if _button_at(at) == button:
 			_use(button)
@@ -932,6 +1084,8 @@ func _button_at(at: Vector2) -> String:
 		return ""
 	if _bonus != null:
 		return _bonus.button_at(at, _pixels_per_dp())
+	if _home != null:
+		return _home.button_at(at, _pixels_per_dp())
 	return _finale.button_at(at, _pixels_per_dp()) if _finale != null else _hud.button_at(at, _pixels_per_dp())
 
 
@@ -942,6 +1096,8 @@ func _give(button: String, down: bool) -> void:
 		_sheet.press(button.get_slice(":", 1), down)
 	elif _bonus != null:
 		_bonus.press(button, down)
+	elif _home != null:
+		_home.press(button, down)
 	elif _finale != null:
 		_finale.press(button, down)
 	else:
@@ -949,7 +1105,11 @@ func _give(button: String, down: bool) -> void:
 
 
 func _finger_moved(at: Vector2, finger: int) -> void:
-	if not _changing and not get_tree().paused:
+	if _home != null:
+		if _button == "play" and finger == _button_finger and not _changing:
+			_home.draw_to(at.x - _held_at.x)
+		return
+	if (board != null or _bonus != null) and not _changing and not get_tree().paused:
 		_touch.drag(_to_board(at), _units_per_dp(), finger)
 		_show_gesture()
 
@@ -1008,6 +1168,13 @@ func _use(button: String) -> void:
 	match button.get_slice(":", 0):
 		"sheet":
 			_answer(id)
+		"play":
+			_play()
+		"home":
+			if _home != null:
+				_home.turn_to(id)
+			else:
+				go_home()
 		"level":
 			_pick(int(id))
 		"trip":
@@ -1016,12 +1183,14 @@ func _use(button: String) -> void:
 			Progress.set_option(id, not Progress.option(id))
 			apply_options()
 			_hud.menu.refresh(trip, position_in_campaign)
+			_refresh_home()
 		"details":
 			_hud.menu.show_details(not _hud.menu.get_node("Details").lit)
 		"finish":
 			trip.wear(id, not trip.wears(id))
 			apply_finishes()
 			_hud.set_trip(trip, position_in_campaign)
+			_refresh_home()
 		"next":
 			if BonusRoom.offered and trip.bonus_due() > 0:
 				open_bonus(trip.bonus_due())
@@ -1033,12 +1202,14 @@ func _use(button: String) -> void:
 			set_paused(true)
 			_hud.menu.show_album(true)
 		"page":
+			_from_home = _home.pages.page if _home != null else ""
 			_turn_page(int(id))
 		"compare":
 			_compare()
 		"bonuses":
 			_hud.menu.show_bonus(not _hud.menu.get_node("Page").visible)
 		"bonus":
+			_from_home = _home.pages.page if _home != null else ""
 			open_bonus(int(id), true)
 		"again":
 			_begin_trip(0)
@@ -1065,6 +1236,11 @@ func _use(button: String) -> void:
 				_hint()
 
 
+func _refresh_home() -> void:
+	if _home != null:
+		_home.refresh(trip, _next_seat())
+
+
 ## On to the next level, the next trip, or the completion view.
 func _advance() -> void:
 	match trip.advance():
@@ -1079,7 +1255,7 @@ func _advance() -> void:
 func _to_board(at: Vector2) -> Vector2:
 	if _bonus != null:
 		return _bonus.to_scene(at)
-	return (at - _board_at) / board.scale.x
+	return (at - _board_at) / _unit
 
 
 ## Viewport pixels per dp. Off the phone, act as if the board were 360 dp wide.
@@ -1087,11 +1263,11 @@ func _pixels_per_dp() -> float:
 	if OS.has_feature("mobile"):
 		var window := float(maxi(DisplayServer.window_get_size().x, 1))
 		return DisplayServer.screen_get_dpi() / 160.0 * get_viewport_rect().size.x / window
-	return ART_SIZE.x * board.scale.x / 360.0
+	return ART_SIZE.x * _unit / 360.0
 
 
 func _units_per_dp() -> float:
-	return _pixels_per_dp() / (_bonus.unit() if _bonus != null else board.scale.x)
+	return _pixels_per_dp() / (_bonus.unit() if _bonus != null else _unit)
 
 
 ## Recompute every layer transform from the current viewport size.
@@ -1101,9 +1277,11 @@ func _fit() -> void:
 	var spare := maxf(0.0, view.y - ART_SIZE.y * fit)
 	var left := (view.x - ART_SIZE.x * fit) * 0.5
 	var top := spare * SPARE_ABOVE
-	board.scale = Vector2.ONE * fit
+	_unit = fit
 	_board_at = Vector2(left, top)
-	board.position = _board_at
+	if board != null:
+		board.scale = Vector2.ONE * fit
+		board.position = _board_at
 	var shore := top + LAKE_LINE * fit
 	# Wide screens stretch the cave sideways, tall ones never enlarge it.
 	var wide := view.x / ART_SIZE.x
@@ -1139,6 +1317,8 @@ func _fit() -> void:
 		_finale.fit(view, fit, _safe_top(view))
 	if _bonus != null:
 		_bonus.fit(view, fit, _safe_top(view))
+	if _home != null:
+		_home.fit(view, fit, _safe_top(view))
 
 
 ## Height of a notch or status bar in viewport units.
