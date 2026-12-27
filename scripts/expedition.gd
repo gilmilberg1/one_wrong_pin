@@ -77,6 +77,15 @@ func vault() -> int:
 	return data.hauls.reduce(func(sum: int, haul: int) -> int: return sum + haul, 0)
 
 
+## The most a trip can bring home, or his own haul from an older build that paid more.
+func haul_goal(trip: int) -> int:
+	return maxi(BALANCE.seed_gold + ROOMS * (BALANCE.survival + BALANCE.third_star), data.hauls[trip])
+
+
+func vault_goal() -> int:
+	return range(TRIPS).reduce(func(sum: int, trip: int) -> int: return sum + haul_goal(trip), 0)
+
+
 func stars(board_id: int) -> int:
 	return data.stars.get(str(board_id), 0)
 

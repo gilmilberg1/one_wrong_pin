@@ -74,7 +74,7 @@ func refresh(trip: Expedition, seat: int) -> void:
 		var open := _is_open(i)
 		var here := (seat - 1) / Expedition.ROOMS == i
 		_rows[i].title.label_settings = Ui._look(46, Ui.GOLD if here else (Ui.CREAM if open else Ui.DIM))
-		_rows[i].haul.text = "%d / 150" % trip.data.hauls[i]
+		_rows[i].haul.text = "%d / %d" % [trip.data.hauls[i], trip.haul_goal(i)]
 		for part: String in ["haul", "pouch", "fresh"]:
 			_rows[i][part].visible = open
 		_rows[i].lock.visible = not open

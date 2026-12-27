@@ -1,12 +1,19 @@
 # One Wrong Pin · Agent handoff
 
+## Room 16 casts its bridge in a mould, 0.34.0
+
+- **The mould, board 16.** Iron lines both slopes and the walls of the bowl (`Mould/Lining*`), and two leaves on bosses are its floor (`Mould/Leaf*`), held up by the rod of `basin`. Pulling it lets the leaves swing down (`LEAF_OPEN`) and the slab falls into the gap. The same iron makes the seat below. Parts from `tools/art/campaign/mixing.py`.
+- **Seven pins at first.** `water_out`, `lava_out` and `drain` are traps and wait for the first win with their two pipes. Until then the seat stands on a stone pillar (`Shaft/Pillar`). `Extras.TRAPS` now holds a list for each board, and a try saved with a trap already pulled shows them at once (`Expedition.knows`).
+- **The look ahead** shows the slab in the mould when a pull will bring water and lava together, and the fall into the gap when the miner would leave too early.
+- **Gold ladder:** the finishes come at 100, 200, 300, 400 and 500, because a perfect campaign brings 500 (`Expedition.haul_goal`, `vault_goal`, counted from the balance). Every step is lower than or the same as before, so nobody loses one. A haul from an older build that paid more counts as its own goal.
+
 ## The amber is gone, stars are simple, 0.33.0
 
 The owner did not understand what the small stone was for and said on Dec 27 to take it out.
 
 - **What left the game:** the stone, what caught it, and the fifteen silver pins that only moved it, listed by board in `ExpeditionRules.RETIRED`. What stayed in `EXTRA`: the four discoveries, the second outlet of 114, the sling of 108 and the basket of 109. In room 5 `echo` shakes the diamond loose and `tray` catches it, so `tray` can be used only after `echo`. `TRAPS` still wait for the first win.
 - **Stars** (`stars(state, faultless, unaided)`): one for a win, one for a win without a mistake, one for a win without a hint. The last two do not depend on each other. A mistake is a defeat or a restart after a pull. The place of a star on the win screen is its meaning, and `Copy.missed` says in a few words which one is missing. The fox decides no star. The hint and restart questions say what they cost.
-- **Gold:** 15 for a win and 5 more with all three stars, as much as before with the amber. A perfect campaign brings 500, so the last finish at 600 needs gold from the bonus rooms.
+- **Gold:** 15 for a win and 5 more with all three stars, as much as before with the amber. A perfect campaign brings 500.
 - **`BESIDE`:** a pin that hints and plans leave alone because the room is won without it (`weir`).
 - **Old saves** (`Expedition._lay_down`): stars, gold, vault and diamonds stay. An open try is played again without the retired pins. Where that ends differently (17 of the 4,121 runs the old rules allow, all defeats by such a pin) the room starts again free of charge. `Album.without_amber` does the same for recorded defeats.
 - **Room 18** still has two ways, but the long one has no reward of its own any more.

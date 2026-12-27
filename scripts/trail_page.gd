@@ -347,7 +347,7 @@ func _name(region: int) -> void:
 	_plate.words.text = Expedition.TRIP_NAMES[region]
 	_plate.lit = (_seat - 1) / Expedition.ROOMS == region
 	_plate.words.label_settings = Ui._look(40, Ui.GOLD if _plate.lit else (Ui.CREAM if open else Ui.DIM))
-	_haul.text = "%d / 150" % _trip.data.hauls[region]
+	_haul.text = "%d / %d" % [_trip.data.hauls[region], _trip.haul_goal(region)]
 	_haul.visible = open
 	_pouch.visible = open
 	_fresh.visible = open

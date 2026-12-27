@@ -169,7 +169,7 @@ func _draw_row(row: Node2D, _id: String) -> void:
 
 func _show_vault() -> void:
 	_items.gold.text = "%d GOLD" % (_trip.vault() + _trip.bonus_gold())
-	_items.line.text = "BEST HAULS %d OF 600" % _trip.vault() + ("  ·  BONUS ROOMS %d" % _trip.bonus_gold() if _trip.bonus_gold() > 0 else "")
+	_items.line.text = "BEST HAULS %d OF %d" % [_trip.vault(), _trip.vault_goal()] + ("  ·  BONUS ROOMS %d" % _trip.bonus_gold() if _trip.bonus_gold() > 0 else "")
 	for i in Expedition.FINISHES.size():
 		var id: String = Expedition.FINISHES[i]
 		var pill: Ui.Pill = _items[id].get_node("State")

@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-revision = 2
+revision = 3
 seed_gold = 25
 first_failure = 8
 later_failure = 12
@@ -14,4 +14,4 @@ survival = 15
 third_star = 5
 bonus_win = 50
 bonus_speed = 25
-finish_at = Array[int]([100, 250, 400, 550, 600])
+finish_at = Array[int]([100, 200, 300, 400, 500])

@@ -241,7 +241,7 @@ func _picker_costs() -> void:
 
 func _finishes() -> void:
 	await begin(6, 25)
-	main.trip.data.hauls = [150, 150, 0, 0]
+	main.trip.data.hauls = [125, 125, 0, 0]
 	main.trip.save_again()
 	button("Hud/Header/Pause")
 	await frames(4)

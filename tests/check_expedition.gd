@@ -123,7 +123,7 @@ func _banking(case: Dictionary) -> void:
 	check(trip.data == after, "A settled win pays twice")
 
 
-## Twenty clean rooms: 125 a trip, all four hauls, and every finish with two bonus rooms.
+## Twenty clean rooms: 125 a trip, all four hauls, and every finish.
 func _whole_campaign() -> void:
 	_begin()
 	for seat in range(1, 21):
@@ -140,11 +140,17 @@ func _whole_campaign() -> void:
 		_kill()
 	check(trip.data.hauls == [125, 125, 125, 125] and trip.vault() == 500, "A perfect campaign is worth %d" % trip.vault())
 	check(trip.data.finds.size() == 4 and trip.data.reunion, "Something was not found")
-	check(not trip.wears("cart"), "The last finish needs the bonus rooms too")
-	trip.win_bonus(1, 50)
-	trip.win_bonus(2, 50)
+	check(trip.vault_goal() == 500 and Expedition.BALANCE.finish_at[-1] == 500, "The ladder promises more than the campaign gives")
 	for finish: String in Expedition.FINISHES:
 		check(trip.wears(finish), finish + " stays locked")
+	# Nobody loses a finish to the lower ladder, and an older, richer haul is its own goal.
+	var kept: Array = trip.data.hauls
+	for total in range(0, 601, 10):
+		trip.data.hauls = [mini(total, 150), clampi(total - 150, 0, 150), clampi(total - 300, 0, 150), clampi(total - 450, 0, 150)]
+		for i in 5:
+			check(trip.is_unlocked(Expedition.FINISHES[i]) or total < [100, 250, 400, 550, 600][i], "%d gold lost the %s" % [total, Expedition.FINISHES[i]])
+		check(trip.vault() <= trip.vault_goal() and trip.vault_goal() >= 500, "%d gold of %d" % [total, trip.vault_goal()])
+	trip.data.hauls = kept
 	trip.wear("helmet", false)
 	_kill()
 	check(not trip.wears("helmet") and trip.wears("pack"), "A finish cannot be put away")

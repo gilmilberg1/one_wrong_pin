@@ -203,12 +203,12 @@ func refresh(trip: Expedition, shown: int) -> void:
 	for i in Expedition.TRIPS:
 		var here: bool = trip.data.run.trip == i
 		_rows[i].title.label_settings = Ui._look(30, Ui.GOLD if here else Ui.CREAM)
-		_rows[i].haul.text = "BEST HAUL %d OF 150" % trip.data.hauls[i]
+		_rows[i].haul.text = "BEST HAUL %d OF %d" % [trip.data.hauls[i], trip.haul_goal(i)]
 		_rows[i].fresh.modulate = Color.WHITE if Progress.is_open(i * Expedition.ROOMS + 1) else Color(0.42, 0.46, 0.55, 0.6)
 	for i in picks.size():
 		_dress(picks[i], i + 1)
 	var vault := trip.vault()
-	_vault.text = "VAULT %d OF 600" % vault + ("  +%d BONUS" % trip.bonus_gold() if trip.bonus_gold() > 0 else "")
+	_vault.text = "VAULT %d OF %d" % [vault, trip.vault_goal()] + ("  +%d BONUS" % trip.bonus_gold() if trip.bonus_gold() > 0 else "")
 	_page.refresh(trip)
 	_next.text = ""
 	for id: String in Expedition.FINISHES:
