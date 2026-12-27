@@ -6,6 +6,12 @@ extends StageBoard
 const PARK := 90.0
 const DOCK := 400.0
 const TREADLE := 330.0
+## The button on the floor: how far its cap stands out, where its picture begins,
+## and the eye at its side where the rope is tied.
+const RAISED := 19.0
+const SUNK := 17.0
+const CAP := Vector2(240.0, 1284.0)
+const EYE := Vector2(254.0, 1294.0)
 const EAR := 55.0
 const HIGH := 70.0
 const LOW := 160.0
@@ -29,6 +35,8 @@ var _last_x := PARK
 ## The line that ties the weight to one ear of the tub. Red, so that nobody takes
 ## it for the rope of the plate.
 var _tie := Line2D.new()
+## The knot at the other end of the green rope, on the carriage of the tub.
+var _knot := Sprite2D.new()
 
 @onready var _treadle: Sprite2D = %Treadle
 @onready var _tank: Sprite2D = %Water
@@ -44,6 +52,24 @@ func _ready() -> void:
 	_tie.default_color = Color(1.0, 0.36, 0.30)
 	add_child(_tie)
 	move_child(_tie, _track.get_index())
+	_treadle.region_enabled = true
+	_knot.texture = preload("res://art/level_114/button_knot.png")
+	_knot.position = Vector2(70.0, 50.0)
+	_hanger.add_child(_knot)
+	_stand_on_the_way()
+
+
+## His way over the button: up onto the cap, wherever it is, and down again.
+func _stand_on_the_way() -> void:
+	var y := ledge_y
+	var top := y - RAISED + _press
+	_ways[_miner] = PackedVector2Array([Vector2(-200, y), Vector2(262, y), Vector2(278, top), Vector2(384, top), Vector2(402, y), Vector2(900, y)])
+
+
+## The green rope from the eye of the button over both wheels to the tub.
+func rope() -> PackedVector2Array:
+	var hand := _track.position + _hanger.position + Vector2(66.0, 50.0)
+	return [EYE + Vector2(0.0, _press), Vector2(254, 706), Vector2(258, 690), Vector2(271, 681), Vector2(806, 681), Vector2(821, 688), Vector2(827, 700), Vector2(821, 713), Vector2(806, 718), hand]
 
 
 ## From the wheel above the weight to the far ear of the tub, in board units.
@@ -67,11 +93,12 @@ func _process(delta: float) -> void:
 		_ropes[i].region_rect.size.y = maxf((_bucket.position.y if not _tipped else _drop()) + 2.0, 4.0)
 		(get_node("%Roller" + str(i)) as Sprite2D).rotation = _hanger.position.x / 15.0
 	%WeightChain.region_rect.size.y = (%Weight.position.y - 40.0 - %WeightChain.position.y) / 0.9
-	_treadle.position.y = 1306.0 + _press
+	_treadle.position.y = CAP.y + _press
+	_treadle.region_rect = Rect2(0.0, 0.0, 170.0, 50.0 - _press)
+	_knot.modulate.a = _haul.modulate.a
 	if _slack:
 		return
-	var hand := _track.position + _hanger.position + Vector2(62.0, 64.0)
-	_haul.points = PackedVector2Array([Vector2(253, 1318 + _press), Vector2(253, 706), Vector2(257, 690), Vector2(271, 681), Vector2(806, 681), Vector2(821, 688), Vector2(827, 700), Vector2(821, 713), Vector2(806, 718), hand])
+	_haul.points = rope()
 	%PulleyLeft.rotation = -_hanger.position.x / 19.0
 	%PulleyRight.rotation = -_hanger.position.x / 19.0
 
@@ -151,6 +178,7 @@ func _fill_the_tub() -> void:
 
 func _step_on_the_treadle() -> void:
 	await _set_off()
+	_stand_on_the_way()
 	_miner.walk_to(TREADLE)
 	await _miner.arrived
 	_miner.jolt(0.8)
@@ -159,13 +187,13 @@ func _step_on_the_treadle() -> void:
 ## He sinks with the plate, and at the other end of the rope the tub sets off.
 func _sink(depth: float, seconds: float) -> void:
 	glide(self, "_press", depth, seconds, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
-	glide(_miner, "position:y", ledge_y + depth, seconds, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
+	glide(_miner, "position:y", ledge_y - RAISED + depth, seconds, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
 	Fx.dust(_steam, Vector2(TREADLE, 1330), 6, 0.35)
 
 
 func _haul_it_over() -> void:
 	await _step_on_the_treadle()
-	_sink(12.0, 0.4)
+	_sink(SUNK, 0.4)
 	glide(_hanger, "position:x", DOCK, 1.35, 0.1, Tween.TRANS_CUBIC, Tween.EASE_IN_OUT)
 	await wait(0.5)
 	_miner.feel(Miner.Mood.RELIEF)
@@ -220,7 +248,7 @@ func _pour_and_cross() -> void:
 	_miner.hop(1, 26.0)
 	await wait(0.45)
 	_miner.feel(Miner.Mood.CALM)
-	_ways[_miner] = PackedVector2Array([Vector2(TREADLE, ledge_y + _press), Vector2(TREADLE + 62.0, ledge_y + _press), Vector2(TREADLE + 80.0, ledge_y), Vector2(900, ledge_y)])
+	_stand_on_the_way()
 	_miner.walk_to(treasure_x)
 	while _miner.position.x < TREADLE + 78.0:
 		await wait(0.03)
@@ -273,7 +301,7 @@ func _pull_in_vain() -> void:
 ## Nothing in it to hold it back. It shoots to the end and comes all the way home.
 func _fling_the_empty_tub() -> void:
 	await _step_on_the_treadle()
-	_sink(12.0, 0.12)
+	_sink(SUNK, 0.12)
 	glide(_hanger, "position:x", 470.0, 0.34, 0.05, Tween.TRANS_QUAD, Tween.EASE_IN)
 	await wait(0.40)
 	knock(8.0)

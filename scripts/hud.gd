@@ -368,8 +368,9 @@ func show_album(found: int, fresh: bool) -> void:
 
 
 ## Celebrate above the board and lead on. The button at the top still replays.
-## closing is the line over the round button.
-func show_win(pulls: int, best: int, receipt: Dictionary, trip: Expedition, closing := "", with_fox := false) -> void:
+## closing is the line over the round button. silver is true after the first win of
+## a room that kept pins back: nobody has seen its amber yet.
+func show_win(pulls: int, best: int, receipt: Dictionary, trip: Expedition, closing := "", with_fox := false, silver := false) -> void:
 	_has_next = true
 	_retry_icon.hide()
 	_next_icon.show()
@@ -401,7 +402,9 @@ func show_win(pulls: int, best: int, receipt: Dictionary, trip: Expedition, clos
 		_line("A HIDDEN DIAMOND", Color(0.62, 0.88, 1.0), DIAMOND, 0.72)
 	if Copy.FOX.has(receipt.fox):
 		_line(Copy.FOX[receipt.fox], Ui.CREAM, PAW, 0.66)
-	if not receipt.relic:
+	if silver:
+		_line("SILVER PINS ARE WAITING HERE NOW", Ui.CREAM)
+	elif not receipt.relic:
 		_line("THE AMBER STAYED BEHIND", Ui.CREAM, RELIC, 0.62, Color(0.34, 0.38, 0.48))
 	if trip.mode() == "scored" and kept > receipt.stars:
 		_line("YOUR BEST HERE IS %d STARS" % kept, Ui.CREAM)

@@ -864,7 +864,7 @@ func _show_outcome(settled: bool) -> void:
 		if BonusRoom.offered and trip.bonus_due() > 0:
 			closing = "NEXT: BONUS ROOM"
 		ResourceLoader.load_threaded_request(Campaign.SCENES[Campaign.board_at(here.seat + 1)])
-	_hud.show_win(here.pulls.size(), Progress.best(board.level), receipt, trip, closing, _fox_waits())
+	_hud.show_win(here.pulls.size(), Progress.best(board.level), receipt, trip, closing, _fox_waits(), board.extras.asleep)
 	# A rod that nobody needs any more steps back behind the words.
 	for pin in board.pins:
 		if not pin.pulled and absf(pin.pull_direction().x) > 0.5 and absf(pin.home().y - _hud.award_foot() + 60.0) < 80.0:

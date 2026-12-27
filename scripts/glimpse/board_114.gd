@@ -66,10 +66,11 @@ func _walk(g: Glimpse, b: Level114, mouth: Vector2) -> void:
 		g.figure(b._miner, Vector2(end, b.ledge_y))
 		g.way([feet + Vector2(40, 0), Vector2(end - 6.0, feet.y)])
 		return
-	g.figure(b._miner, Vector2(b.TREADLE, b.ledge_y))
-	g.light(Vector2(280, 1316), Vector2(380, 1316), 30.0)
-	g.way([feet + Vector2(40, 0), Vector2(b.TREADLE - 6.0, feet.y)])
-	g.thread(b._haul.points)
+	g.rim([b._treadle])
+	g.figure(b._miner, Vector2(b.TREADLE, b.ledge_y - b.RAISED))
+	g.light(Vector2(280, 1316), Vector2(380, 1316), 34.0)
+	g.way([feet + Vector2(40, 0), Vector2(b.TREADLE - 10.0, feet.y - 14.0)])
+	g.thread(b.rope())
 	g.light(mouth + Vector2(0, 20), mouth + Vector2(0, 60), 82.0)
 	if "bucket" in b.state.open:
 		var away := Vector2(b.DOCK - b._hanger.position.x, 0.0)

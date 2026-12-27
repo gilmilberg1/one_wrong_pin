@@ -282,6 +282,49 @@ def treadle():
     w, h, k = 124, 36, 3; Y, X = np.mgrid[0:h * k, 0:w * k] / float(k); m = poly([(14, 3), (110, 3), (122, 21), (2, 21)], w, h, k); g = cv2.resize(grain(260, 40, 15, (62, 98, 146)), (w * k, h * k), interpolation=cv2.INTER_CUBIC) * 1.2; seam = np.clip(1 - np.abs(np.mod((X - 62) / (48 + (Y - 3) * .67) * 3.5 + 10, 1) - .5) / .05, 0, 1); c = g * (1 - .6 * seam)[..., None]; q = lambda x, y, rx, ry: np.clip((1 - np.hypot((X - x) / rx, (Y - y) / ry)) * 8, 0, 1); sole = np.maximum.reduce([q(52, 15, 7, 4), q(53, 8.5, 5.5, 2.6), q(74, 15, 7, 4), q(73, 8.5, 5.5, 2.6)]); c = mix(c, np.array([60, 170, 230.]) * np.ones(c.shape), sole * .9); a = m.copy(); r = rod(120, 11, k); c[21 * k:21 * k + r.shape[0], 2 * k:2 * k + r.shape[1]] = r; a[21 * k:32 * k, 2 * k:122 * k] = 1; c, a = rim(c, a, 2); save('art/level_114/treadle.png', *down(c, a, w, h))
 
 
+def button():
+    """The floor button of board 114: a green cap that stands out of an iron frame,
+    with a golden eye at its side where the green rope is tied. Three pictures: the
+    frame with its hole, the bar in front of the cap, and the cap itself."""
+    k = 3
+    def canvas(w, h):
+        Y, X = np.mgrid[0:h * k, 0:w * k] / float(k)
+        return X, Y, np.zeros((h * k, w * k, 3)), np.zeros((h * k, w * k))
+    # The frame. Its corner lies at (252, 1304) on the board.
+    w, h = 156, 40; X, Y, c, a = canvas(w, h)
+    top = poly([(20, 2), (136, 2), (154, 26), (2, 26)], w, h, k); hole = poly([(28, 6), (128, 6), (142, 23), (14, 23)], w, h, k)
+    s = cv2.resize(tile(iron()[1:8], 60, 7), (w * k, h * k), interpolation=cv2.INTER_CUBIC)
+    c = mix(c, s * 1.25 + 26, top); c = mix(c, c * 0 + np.array([10, 9, 8.]), hole); a = top.copy()
+    c, a = rim(c, a, 2); save('art/level_114/button_frame.png', *down(c, a, w, h))
+    # The bar in front, at (252, 1329).
+    w, h = 156, 16; X, Y, c, a = canvas(w, h); f = bar(152, 12, 1.25)
+    c[2 * k:2 * k + f.shape[0], 2 * k:2 * k + f.shape[1]] = f; a[2 * k:14 * k, 2 * k:154 * k] = 1
+    for x in (12, 144):
+        pc, pa = disc(3.4, k); put_c = cv2.resize(pc, None, fx=k, fy=k, interpolation=cv2.INTER_CUBIC); put_a = cv2.resize(pa, None, fx=k, fy=k, interpolation=cv2.INTER_CUBIC); put(c, a, put_c, np.clip(put_a, 0, 1), int((x - 5) * k), int(3 * k))
+    c, a = rim(c, a, 2); save('art/level_114/button_bar.png', *down(c, a, w, h))
+    # The cap, at (240, 1284) while nobody stands on it.
+    w, h = 170, 54; X, Y, c, a = canvas(w, h); L, R = 28, 152
+    top = poly([(L + 13, 4), (R - 13, 4), (R, 22), (L, 22)], w, h, k); face = poly([(L, 22), (R, 22), (R, 53), (L, 53)], w, h, k)
+    g = cv2.resize(grain(260, 40, 15, (62, 168, 70)), (w * k, h * k), interpolation=cv2.INTER_CUBIC)
+    c = mix(c, g * (1.04 - .16 * (Y - 4) / 18)[..., None] + 8, top); c = mix(c, g * (.78 - .30 * np.clip((Y - 22) / 26, 0, 1))[..., None], face)
+    # Gold along the front edge, and two golden soles: here somebody has to stand.
+    gold = rod(R - L, 5, k, 1.05); c[20 * k:25 * k, L * k:R * k] = gold
+    q = lambda x, y, rx, ry: np.clip((1 - np.hypot((X - x) / rx, (Y - y) / ry)) * 8, 0, 1)
+    sole = np.maximum.reduce([q(78, 15.5, 8.5, 3.6), q(80, 9, 6.5, 2.4), q(102, 15.5, 8.5, 3.6), q(100, 9, 6.5, 2.4)])
+    c = mix(c, np.array([92, 214, 255.]) * np.ones(c.shape), sole); a = np.maximum(top, face)
+    # The eye at the left side and the knot of the rope around it.
+    ring = np.clip((3.4 - np.abs(np.hypot(X - 15, Y - 17) - 8.)) * 1.5, 0, 1); arm = poly([(21, 14), (31, 14), (31, 21), (21, 21)], w, h, k)
+    metal = np.array([46, 158, 232.]) * (1.22 - .5 * (Y - 6) / 24)[..., None]; c = mix(c, metal * np.ones(c.shape), np.maximum(ring, arm)); a = np.maximum.reduce([a, ring, arm])
+    for i in range(3):
+        y = 6.5 + i * 4; wrap = np.clip((1 - np.hypot((X - 14) / 7.5, (Y - y - (X - 14) * .16) / 2.6)) * 5, 0, 1); c = mix(c, np.array([88, 190, 96.]) * (1.15 - .30 * np.abs(Y - y) / 2.6)[..., None], wrap); a = np.maximum(a, wrap)
+    c, a = rim(c, a, 2); save('art/level_114/button.png', *down(c, a, w, h))
+    # The same knot on an eye, for the other end of the rope.
+    w, h = 26, 26; X, Y, c, a = canvas(w, h); ring = np.clip((3.2 - np.abs(np.hypot(X - 10, Y - 13) - 6.)) * 1.5, 0, 1); c = mix(c, np.array([46, 158, 232.]) * (1.2 - .5 * Y / 26)[..., None], ring); a = ring.copy()
+    for i in range(3):
+        x = 12.5 + i * 3.6; wrap = np.clip((1 - np.hypot((Y - 13) / 6.5, (X - x - (Y - 13) * .16) / 2.4)) * 5, 0, 1); c = mix(c, np.array([88, 190, 96.]) * (1.15 - .30 * np.abs(X - x) / 2.4)[..., None], wrap); a = np.maximum(a, wrap)
+    c, a = rim(c, a, 2); save('art/level_114/button_knot.png', *down(c, a, w, h))
+
+
 def road():
     """The short wooden stretch of the road, 96 x 58, boots at row 13. The script takes it apart plank by plank."""
     q = load('art/level_15/planks.png')[:, 158:254]; c, a = q[..., :3] * 1.1, q[..., 3] / 255; save('art/level_115/road.png', *rim(c, a))
@@ -339,7 +382,7 @@ def sheet(files, out, z=2, bg=(60, 50, 48), wide=1900):
     m = max(o.shape[1] for o in out_); cv2.imwrite(out, np.vstack([np.pad(o, ((0, 0), (0, m - o.shape[1]), (0, 0))) for o in out_]))
 
 
-ALL = {f.__name__: f for f in (key_beam, lift, collar, lantern_, deck, plank, tongue, shield, pipe, pads, beam_, scale_wheel, pulley, pan, dial, needle, pawl, flap, sandbag, drum, tooth, anvil, barrel, canopy, bed, vent, rails, cord, bucket, spout, tap, track, yoke, treadle, road, cleat, lockbox, seal, seat, chute)}
+ALL = {f.__name__: f for f in (key_beam, lift, collar, lantern_, deck, plank, tongue, shield, pipe, pads, beam_, scale_wheel, pulley, pan, dial, needle, pawl, flap, sandbag, drum, tooth, anvil, barrel, canopy, bed, vent, rails, cord, bucket, spout, tap, track, yoke, treadle, button, road, cleat, lockbox, seal, seat, chute)}
 if __name__ == '__main__':
     for n in sys.argv[1:] or ALL: ALL[n]()
 

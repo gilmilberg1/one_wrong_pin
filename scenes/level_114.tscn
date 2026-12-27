@@ -14,20 +14,22 @@
 [ext_resource type="Texture2D" path="res://art/level_114/tap.png" id="12"]
 [ext_resource type="Shader" path="res://shaders/smooth_art.gdshader" id="13"]
 [ext_resource type="Script" path="res://scripts/stream.gd" id="14"]
-[ext_resource type="Texture2D" path="res://art/level_113/cord.png" id="15"]
-[ext_resource type="Texture2D" path="res://art/level_114/treadle.png" id="16"]
-[ext_resource type="Texture2D" path="res://art/level_114/track.png" id="17"]
-[ext_resource type="Texture2D" path="res://art/shared/pulley.png" id="18"]
-[ext_resource type="Texture2D" path="res://art/shared/chain.png" id="19"]
-[ext_resource type="Texture2D" path="res://art/level_14/stone.png" id="20"]
-[ext_resource type="Texture2D" path="res://art/level_114/yoke.png" id="21"]
-[ext_resource type="Texture2D" path="res://art/shared/rope.png" id="22"]
-[ext_resource type="Texture2D" path="res://art/level_114/bucket.png" id="23"]
-[ext_resource type="Texture2D" path="res://art/level_114/bucket_water.png" id="24"]
-[ext_resource type="Texture2D" path="res://art/level_114/spout.png" id="25"]
-[ext_resource type="Texture2D" path="res://art/level_13/glow_chest.png" id="26"]
-[ext_resource type="Texture2D" path="res://art/shared/chest.png" id="27"]
-[ext_resource type="Script" path="res://scripts/miner.gd" id="28"]
+[ext_resource type="Texture2D" path="res://art/level_114/button_frame.png" id="15"]
+[ext_resource type="Texture2D" path="res://art/level_113/cord.png" id="16"]
+[ext_resource type="Texture2D" path="res://art/level_114/button.png" id="17"]
+[ext_resource type="Texture2D" path="res://art/level_114/button_bar.png" id="18"]
+[ext_resource type="Texture2D" path="res://art/level_114/track.png" id="19"]
+[ext_resource type="Texture2D" path="res://art/shared/pulley.png" id="20"]
+[ext_resource type="Texture2D" path="res://art/shared/chain.png" id="21"]
+[ext_resource type="Texture2D" path="res://art/level_14/stone.png" id="22"]
+[ext_resource type="Texture2D" path="res://art/level_114/yoke.png" id="23"]
+[ext_resource type="Texture2D" path="res://art/shared/rope.png" id="24"]
+[ext_resource type="Texture2D" path="res://art/level_114/bucket.png" id="25"]
+[ext_resource type="Texture2D" path="res://art/level_114/bucket_water.png" id="26"]
+[ext_resource type="Texture2D" path="res://art/level_114/spout.png" id="27"]
+[ext_resource type="Texture2D" path="res://art/level_13/glow_chest.png" id="28"]
+[ext_resource type="Texture2D" path="res://art/shared/chest.png" id="29"]
+[ext_resource type="Script" path="res://scripts/miner.gd" id="30"]
 
 [sub_resource type="CanvasItemMaterial" id="m0"]
 blend_mode = 1
@@ -181,20 +183,34 @@ script = ExtResource("14")
 position = Vector2(452, 476)
 size = Vector2(26, 166)
 
+[node name="ButtonFrame" type="Sprite2D" parent="."]
+unique_name_in_owner = true
+texture = ExtResource("15")
+centered = false
+position = Vector2(252, 1304)
+material = SubResource("m4")
+
 [node name="Haul" type="Line2D" parent="."]
 unique_name_in_owner = true
-width = 7
-texture = ExtResource("15")
+width = 8
+texture = ExtResource("16")
 texture_mode = 1
 joint_mode = 2
 texture_repeat = 2
-default_color = Color(0.82, 0.74, 0.66, 1)
+default_color = Color(0.4, 1, 0.46, 1)
 
 [node name="Treadle" type="Sprite2D" parent="."]
 unique_name_in_owner = true
-texture = ExtResource("16")
+texture = ExtResource("17")
 centered = false
-position = Vector2(268, 1306)
+position = Vector2(240, 1284)
+material = SubResource("m4")
+
+[node name="ButtonBar" type="Sprite2D" parent="."]
+unique_name_in_owner = true
+texture = ExtResource("18")
+centered = false
+position = Vector2(252, 1328)
 material = SubResource("m4")
 
 [node name="Track" type="Node2D" parent="."]
@@ -203,7 +219,7 @@ position = Vector2(240, 650)
 
 [node name="Rail" type="Sprite2D" parent="Track"]
 unique_name_in_owner = true
-texture = ExtResource("17")
+texture = ExtResource("19")
 centered = false
 position = Vector2(-10, -14)
 scale = Vector2(0.97, 1)
@@ -211,19 +227,19 @@ material = SubResource("m4")
 
 [node name="PulleyLeft" type="Sprite2D" parent="Track"]
 unique_name_in_owner = true
-texture = ExtResource("18")
+texture = ExtResource("20")
 position = Vector2(31, 50)
 material = SubResource("m4")
 
 [node name="PulleyRight" type="Sprite2D" parent="Track"]
 unique_name_in_owner = true
-texture = ExtResource("18")
+texture = ExtResource("20")
 position = Vector2(566, 50)
 material = SubResource("m4")
 
 [node name="WeightChain" type="Sprite2D" parent="Track"]
 unique_name_in_owner = true
-texture = ExtResource("19")
+texture = ExtResource("21")
 centered = false
 position = Vector2(516, 74)
 region_enabled = true
@@ -234,14 +250,14 @@ scale = Vector2(0.9, 0.9)
 
 [node name="WeightPulley" type="Sprite2D" parent="Track"]
 unique_name_in_owner = true
-texture = ExtResource("18")
+texture = ExtResource("20")
 position = Vector2(516, 72)
 scale = Vector2(0.72, 0.72)
 material = SubResource("m4")
 
 [node name="Weight" type="Sprite2D" parent="Track"]
 unique_name_in_owner = true
-texture = ExtResource("20")
+texture = ExtResource("22")
 position = Vector2(516, 186)
 scale = Vector2(0.36, 0.36)
 material = SubResource("m4")
@@ -252,21 +268,21 @@ position = Vector2(90, 0)
 
 [node name="Yoke" type="Sprite2D" parent="Track/Hanger"]
 unique_name_in_owner = true
-texture = ExtResource("21")
+texture = ExtResource("23")
 centered = false
 position = Vector2(-68, -24)
 material = SubResource("m4")
 
 [node name="Roller0" type="Sprite2D" parent="Track/Hanger"]
 unique_name_in_owner = true
-texture = ExtResource("18")
+texture = ExtResource("20")
 position = Vector2(-46, -12)
 scale = Vector2(0.72, 0.72)
 material = SubResource("m4")
 
 [node name="Roller1" type="Sprite2D" parent="Track/Hanger"]
 unique_name_in_owner = true
-texture = ExtResource("18")
+texture = ExtResource("20")
 position = Vector2(46, -12)
 scale = Vector2(0.72, 0.72)
 material = SubResource("m4")
@@ -277,7 +293,7 @@ position = Vector2(0, 40)
 
 [node name="Rope0" type="Sprite2D" parent="Track/Hanger/Load"]
 unique_name_in_owner = true
-texture = ExtResource("22")
+texture = ExtResource("24")
 centered = false
 position = Vector2(-55, 4)
 region_enabled = true
@@ -287,7 +303,7 @@ offset = Vector2(-4, 0)
 
 [node name="Rope1" type="Sprite2D" parent="Track/Hanger/Load"]
 unique_name_in_owner = true
-texture = ExtResource("22")
+texture = ExtResource("24")
 centered = false
 position = Vector2(55, 4)
 region_enabled = true
@@ -301,14 +317,14 @@ position = Vector2(0, 70)
 
 [node name="Tub" type="Sprite2D" parent="Track/Hanger/Load/Bucket"]
 unique_name_in_owner = true
-texture = ExtResource("23")
+texture = ExtResource("25")
 centered = false
 position = Vector2(-64, -16)
 material = SubResource("m4")
 
 [node name="Fill" type="Sprite2D" parent="Track/Hanger/Load/Bucket"]
 unique_name_in_owner = true
-texture = ExtResource("24")
+texture = ExtResource("26")
 position = Vector2(0, 2)
 material = SubResource("m4")
 modulate = Color(1, 1, 1, 0)
@@ -330,7 +346,7 @@ size = Vector2(46, 404)
 
 [node name="Spout" type="Sprite2D" parent="Fall"]
 unique_name_in_owner = true
-texture = ExtResource("25")
+texture = ExtResource("27")
 centered = false
 position = Vector2(302, 548)
 scale = Vector2(0.78, 0.78)
@@ -341,7 +357,7 @@ unique_name_in_owner = true
 
 [node name="ChestRays" type="Sprite2D" parent="Light"]
 unique_name_in_owner = true
-texture = ExtResource("26")
+texture = ExtResource("28")
 centered = false
 position = Vector2(735.002, 1201.36)
 scale = Vector2(0.442714, 0.442714)
@@ -357,7 +373,7 @@ modulate = Color(0, 0, 0, 0.75)
 
 [node name="Chest" type="Sprite2D" parent="Treasure"]
 unique_name_in_owner = true
-texture = ExtResource("27")
+texture = ExtResource("29")
 centered = false
 position = Vector2(760, 1242.1)
 scale = Vector2(0.29, 0.29)
@@ -386,7 +402,7 @@ modulate = Color(0, 0, 0, 0.8)
 
 [node name="Miner" type="Node2D" parent="Heroes"]
 unique_name_in_owner = true
-script = ExtResource("28")
+script = ExtResource("30")
 position = Vector2(118, 1326)
 size = 0.47
 pace = 170
