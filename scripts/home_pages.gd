@@ -113,7 +113,7 @@ func _show() -> void:
 		_show_vault()
 	else:
 		for option: String in _items:
-			var turned: bool = Progress.option(option) == (option in ["confirm_taps", "calm_motion"])
+			var turned: bool = Progress.option(option) == (option == "calm_motion")
 			_items[option].lit = turned
 			_items[option].words.text = "%s  ·  %s" % [_items[option].get_meta("words"), "ON" if turned else "OFF"]
 

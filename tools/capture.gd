@@ -8,6 +8,7 @@ func _initialize() -> void:
 	# The home screen has a suite of its own, check_home.gd.
 	HomeScreen.offered = false
 	Progress.path = "user://capture_progress.cfg"
+	Lesson.offered = false
 	var args := OS.get_cmdline_user_args()
 	var main: Main = load("res://scenes/main.tscn").instantiate()
 	main.start_board = int(args[1]) if args.size() > 1 else 0

@@ -261,12 +261,14 @@ func _set_up() -> void:
 		if layer.get_parent() == board or layer.get_parent().get_parent() == board:
 			_ruin.take(layer, tower)
 			_small.append(layer)
-	var ring := _loose("pan")
-	tower.add_child(ring)
-	ring.set_process(false)
-	ring.position = board.pin("pan").home() - tower.position
-	board.pin("pan").hide()
-	_small.append(ring)
+	# Before the first win its pin is not there yet.
+	if board.pin("pan") != null:
+		var ring := _loose("pan")
+		tower.add_child(ring)
+		ring.set_process(false)
+		ring.position = board.pin("pan").home() - tower.position
+		board.pin("pan").hide()
+		_small.append(ring)
 	for name_now: String in ["Treasure/ChestShadow", "Light/ChestRays", "Treasure/Chest"]:
 		_ruin.take(board.get_node(name_now), _ruin.vault)
 	_ruin.vault.move_child(_ruin.column, -1)

@@ -16,6 +16,7 @@ func check(ok: bool, message: String) -> void:
 
 func _initialize() -> void:
 	Progress.path = "user://test_home_%d.cfg" % OS.get_process_id()
+	Lesson.offered = false
 	_run()
 
 
@@ -221,7 +222,7 @@ func _doors() -> void:
 		check(home.pages.page == "", "The lower BACK of %s does nothing" % page)
 	# Settings.
 	await _use("home:settings")
-	for option: String in ["no_effects", "no_music", "no_touch", "confirm_taps", "calm_motion"]:
+	for option: String in ["no_effects", "no_music", "no_touch", "calm_motion"]:
 		var before := Progress.option(option)
 		await _tap(home.pages.target("option:" + option).global_position)
 		check(Progress.option(option) != before, "The switch %s does nothing" % option)

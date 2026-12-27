@@ -18,6 +18,7 @@ func check(ok: bool, message: String) -> void:
 
 func _initialize() -> void:
 	Progress.path = "user://test_trip_%d.cfg" % OS.get_process_id()
+	Lesson.offered = false
 	var cases: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CASES))
 	var b := Expedition.BALANCE
 	check([b.seed_gold, b.first_failure, b.later_failure, b.clue, b.reveal, b.survival, b.relic, b.third_star] == SaveStore.whole([cases.balance.seed, cases.balance.firstFailure, cases.balance.laterFailure, cases.balance.clue, cases.balance.reveal, cases.balance.survival, cases.balance.relic, cases.balance.clean]), "The balance differs from the brief")

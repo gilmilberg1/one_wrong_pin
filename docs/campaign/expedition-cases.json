@@ -122,7 +122,7 @@
     {"action":"drag 30 return 0 release","expected":"cancel"},
     {"action":"drag 24 sideways 35 release","expected":"cancel"},
     {"action":"drag 24 background release","expected":"cancel"},
-    {"action":"confirm mode tap same ring twice","expected":"commit once"},
+    {"action":"hold 900ms tremble release","expected":"cancel"},
     {"action":"drag 30 second finger up first finger up","expected":"commit once"},
     {"action":"drag 24 backwards -10 release","expected":"cancel"}
   ],

@@ -1,10 +1,18 @@
 # One Wrong Pin · Agent handoff
 
+## Hold to look, tap to pull, 0.29.0
+
+The owner's words on Dec 27: a long press shows, a short press pulls. The same for everybody, without a setting.
+
+- **`PinInput`:** a tap under 0.22 seconds pulls at once. A finger that rests longer only looks (`looking()`), letting go pulls nothing. While it looks it may wander 48 dp before the picture goes, and a pull out of a look needs 36 dp instead of 24, so a trembling finger neither loses the picture nor pulls. A quick drag works as before. CONFIRM TAPS, its CANCEL button and the selected ring are gone, and `options/confirm_taps` in an older save is ignored.
+- **The lesson, `scripts/lesson.gd`:** in room 2 a golden hand comes to the water ring, presses it and stays, a circle fills around the ring and the room shows what would move, then it lets go and nothing has happened. No words. It comes at most twice in a visit, any touch ends it, and once somebody has looked for 0.45 seconds anywhere (`options/knows_look`) it never comes again. Not in room 1, where there is nothing to choose, and not from room 3 on, where it would give the first move away. Tests and films set `Lesson.offered = false`. The hand is `props.py hand`.
+- **Repaired:** in 0.28.0 the great collapse of level 3 broke off for a player who had never won that level, because its `pan` pin was not there yet. The suites counted no failure, only the log had `SCRIPT ERROR`. **So search every log of a suite for `SCRIPT ERROR` too.**
+
 ## Clear pins, built in 0.28.0
 
 The owner said on Dec 27 that he never knows what a pin is for, apart from the one that frees the miner, and that it is hard to tell what a pull will do. His recording of level 14 shows it: he pulled the secret `weir` without a clue, and won by it. He saw the answer on board 114 first, sent a green button back, and then said yes to all 20 rooms.
 
-- **`scripts/glimpse.gd`, a look ahead while a pin is held or selected:** the room goes dark, the thing the pin holds gets a bright rim, dots run along its way, a pale copy waits where it comes to rest. A quick tap never shows it, letting go puts everything back. It shows the next physical step only, never whether that is good or bad.
+- **`scripts/glimpse.gd`, a look ahead while a pin is held:** the room goes dark, the thing the pin holds gets a bright rim, dots run along its way, a pale copy waits where it comes to rest. A quick tap never shows it, letting go puts everything back. It shows the next physical step only, never whether that is good or bad.
 - **One teller per board, `scripts/glimpse/board_ID.gd`,** says what to show from the state of the board alone: `rim`, `way`, `ghost`, `bright`, `figure`, `light`, and the short forms `moves`, `shifts`, `arrives`, `swings`, `walks`, `sets_out`, `pours`. `dock.gd` serves 108, 117 and 119, `clock.gd` the breaking tooth of 113 and 119, `crush.gd` the press of 119 and 120, which any first pull but `stop` starts (board 14 has its own). The copies are pictures in a `CanvasGroup`, no node of the board is ever touched.
 - **It must not lie.** Every copy and figure is a claim: node, point, place. `tests/check_glimpse.gd` holds every pin in every position a player can reach, then really pulls it and wants the thing to pass within 40 units of the promised place. Change a motion and the teller has to follow.
 - **The dark is cheap:** `glimpse_dark.gdshader` counts the lights once for each pin into a picture a sixth of the size, `glimpse_veil.gdshader` lays it over the board. On the software renderer board 114 takes 50 ms a frame with a pin held against 57 before, 30 at rest. Not measured on a phone.
@@ -12,7 +20,7 @@ The owner said on Dec 27 that he never knows what a pin is for, apart from the o
 - **Stars after the first win:** without the amber a first win gives one star. So a win beside the trip in a room that was won before raises its stars and keeps its hidden find (`Expedition._finish_aside`), never gold. The third star wants a visit without a mistake or a hint, `aside.failures` and `aside.hint`. The place of the purse says PLAY FOR STARS there, PRACTICE in a room that was never won.
 - **What holds what can be seen:** the button of 114 and its rope, the chain from its weight to the tub, two buttons in 118 (boots for a person, `button_plain.png` for a weight) with a rope and a chain to the door, a chain from the weight to the lift in 111, a seat for the catch in 106, larger sockets in 108, 117 and 119, lighter bars in 109 and 115, a button for the partner on the lift of 120. `Edge` draws the dark outline of a rope that runs along points. Buttons and links come from `props.py button links`, cut out of the paintings.
 - **His ruling on style, Dec 27:** a first version had a bright green button and rope and a red line. He found it completely different from the design. Helpers are made of what the room is made of, stone, gold, iron, wood and rope. Links are told apart by material and thickness, never by a bright colour.
-- **Still open:** boards 110, 16, 119 and 120 are crowded, they get separate work. Quick taps never see the look ahead, only CONFIRM TAPS or holding does. Making CONFIRM TAPS the default for new players is recommended and not decided.
+- **Still open:** boards 110, 16, 119 and 120 are crowded, they get separate work.
 - **State of the tests for 0.28.0:** all suites passed at 60 frames a second, `check_input.gd` also at 10. Session, home, bonus and play suites passed on the files of the exported package too. A save written by the code of 0.27.0, in the middle of level 14 with the silver `sieve` pulled, opened there with its gold, stars and vault unchanged. Desktop only.
 
 ## The trail, built in 0.27.0
@@ -113,7 +121,7 @@ Read [the development brief](docs/campaign/expeditions.md), [the 20 room contrac
 - **Tension:** `scripts/tension.gd` lists what every pin holds (`LOADS`) and moves only `Sprite2D.offset` and the `swell` of liquids, never positions, so board scripts cannot fight with it. Add a line there for every new pin, or return paths from `Board.extra_loads`.
 - **The notch** is `Pin.Clip`: a collar on the wall and a groove in the rod, both only drawn during a drag. The groove meets the collar at 24 dp. Rods that are too short only glint.
 - **A gate in the hand** stays in front of the stone, `Board._slot_rise`. It slides behind it once it is pulled.
-- **Settings** are in the old save file, section `options`: `confirm_taps` and `calm_motion`. `Fx.calm` hides bursts and stops the shaking of the board.
+- **Settings** are in the old save file, section `options`: `calm_motion`, `knows_look` and what can be heard. `confirm_taps` is read no more. `Fx.calm` hides bursts and stops the shaking of the board.
 - `tests/check_input.gd` runs the gesture table of `expedition-cases.json` with real touches in English, Hebrew and Arabic at 9:16 and 20:9, and draws every pin of every board to its notch and back. Run it at 60 and at 10 frames a second.
 
 - **Rules:** `logic/expedition_rules.gd` wraps `rescue_rules.gd`, which is unchanged. It adds one or two controls per room (`EXTRA`), the relic, the diamond, the fox and the rerouted resources. Order matters, so events are stored in `marks` the moment they happen. `available` says which ring can be used now, `plan` is the hint search, `stars` the result of one attempt. Hints never name a control in `SECRET`.
@@ -137,7 +145,7 @@ Read [the development brief](docs/campaign/expeditions.md), [the 20 room contrac
 
 ## Status
 
-**The whole campaign, levels 1 to 20, is playable in one session**, version 0.28.0. The last playable position is 20, board 120, and it leads to the completion view. The plan is [docs/campaign/README.md](docs/campaign/README.md) with [acceptance.json](docs/campaign/acceptance.json). It supersedes every older level number in this file. All four work orders of the plan are built.
+**The whole campaign, levels 1 to 20, is playable in one session**, version 0.29.0. The last playable position is 20, board 120, and it leads to the completion view. The plan is [docs/campaign/README.md](docs/campaign/README.md) with [acceptance.json](docs/campaign/acceptance.json). It supersedes every older level number in this file. All four work orders of the plan are built.
 
 - **Position and board ID are two things.** `scripts/campaign.gd` holds the order. The HUD, the picker and Next use the position, 1 to 20. Rules, `pins.json`, scenes, art folders and `best_pulls` use the board ID, which never changes. To add a board: rules, pin coordinates, a scene, its line in `Campaign.SCENES`, its loss words in `Hud.LOSS_TEXT`.
 - **Entry points:** `scenes/main.tscn` starts the game. `scripts/main.gd` fits the layers, routes fingers and swaps boards. Set `Main.start_board` to open one board directly. `scripts/board.gd` is the base for every level: state, lock, hint, clock. `scripts/cave_board.gd` adds what the campaign boards share: lamp, chest light, lifted gate, the look back, the coins, the tossed helmet, thrown arcs and splashes. `scripts/level_*.gd` hold only choreography. The crocodile board still extends `Board` directly and was not changed.

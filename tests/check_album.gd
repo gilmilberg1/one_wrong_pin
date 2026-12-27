@@ -19,6 +19,7 @@ func _initialize() -> void:
 	# The home screen has a suite of its own, check_home.gd.
 	HomeScreen.offered = false
 	Progress.path = "user://test_album_%d.cfg" % OS.get_process_id()
+	Lesson.offered = false
 	_forget()
 	_run()
 
@@ -250,6 +251,8 @@ func _every_page() -> void:
 	check(main.trip.data.album.size() == 6, "Not all six can be found")
 	# Every way to the same ending has to run, not only the shortest.
 	for case: Array in [[15, ["rocks", "bridge"]], [14, ["key"]], [13, ["pan", "gate"]]]:
+		# The pins of the amber are there only after a first win.
+		Progress.record(case[0], 3)
 		main.trip.jump(Campaign.position_of(case[0]))
 		main._travel()
 		await _open()
@@ -333,6 +336,7 @@ func _compare() -> void:
 		main.apply_options()
 		Show.forget()
 		for pulls: Array in [["gate"], ["water"], ["lava", "gate"], ["lava", "pan", "water", "gate"]]:
+			Progress.record(13, 3)
 			main.trip.practise(3)
 			main._travel()
 			await _open()

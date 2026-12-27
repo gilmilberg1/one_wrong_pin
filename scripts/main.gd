@@ -23,6 +23,13 @@ const FINALE := "res://scenes/finale.tscn"
 ## In the first two rooms the next ring pulses by itself after so many seconds.
 const TUTOR_AFTER := 5.0
 const TUTOR_ROOMS := 2
+## The room in which the golden hand shows that a ring can be held, until the player
+## has done it once, and how often it comes. Room 1 has nothing to choose yet, and
+## from room 3 on it would give the first move away.
+const LESSON_ROOM := 2
+const LESSONS := 2
+## A look of this length, in seconds, counts as understood.
+const LEARNED := 0.45
 
 ## Open one board directly by its ID, for tests. 0 continues the campaign.
 @export var start_board := 0
@@ -41,6 +48,9 @@ var _scene: PackedScene
 var _touch := PinInput.new()
 var _button := ""
 var _button_finger := -1
+var _lesson: Lesson
+var _lessons := 0
+var _knows_look := false
 var _board_at := Vector2.ZERO
 var _changing := false
 ## The last screen while it is open.
@@ -620,8 +630,8 @@ func _compare() -> void:
 
 ## Read the player's settings again after one changed.
 func apply_options() -> void:
-	_touch.confirm_taps = Progress.option("confirm_taps")
 	Fx.calm = Progress.option("calm_motion")
+	_knows_look = Progress.option("knows_look")
 	Show.enhanced = not Progress.option("original_show")
 	Sound.apply_options()
 
@@ -695,15 +705,44 @@ func _notification(what: int) -> void:
 		set_paused(true)
 
 
-## The first two rooms teach. Their next ring asks for attention by itself, free.
+## The first rooms teach. The hand shows how to look, and the next ring of the first
+## two asks for attention by itself, free.
 func _tutor(delta: float) -> void:
+	if not _knows_look and _touch.looking() > LEARNED and _bonus == null:
+		_knows_look = true
+		Progress.set_option("knows_look", true)
 	if board == null or _changing or _finale != null or _home != null or _bonus != null or not _tape.is_empty() or _sheet.visible or board.busy or _touch.is_active() or board.state.status != "playing":
 		_idle = 0.0
+		_end_lesson()
+		return
+	if _lesson != null:
+		if _lesson.is_over():
+			_end_lesson()
 		return
 	_idle += delta
-	if position_in_campaign <= TUTOR_ROOMS and _idle > TUTOR_AFTER:
+	if Lesson.offered and not _knows_look and position_in_campaign == LESSON_ROOM and _lessons < LESSONS:
+		if _idle > (1.2 if _lessons == 0 else 3.0):
+			_idle = 0.0
+			_start_lesson()
+	elif position_in_campaign <= TUTOR_ROOMS and _idle > TUTOR_AFTER:
 		_idle = 0.0
 		board.hint()
+
+
+## The hand comes to the next good ring.
+func _start_lesson() -> void:
+	var path: Array = board.plan().path
+	if path.is_empty():
+		return
+	_lessons += 1
+	_lesson = Lesson.new(board, board.pin(path[0]))
+	board.add_child(_lesson)
+
+
+func _end_lesson() -> void:
+	if is_instance_valid(_lesson):
+		_lesson.stop()
+	_lesson = null
 
 
 ## Real time between frames while the game is moving, in milliseconds.
@@ -794,8 +833,6 @@ func _let_go() -> void:
 		_home.pages.release(-1)
 	if board != null:
 		board.relax()
-	if _hud != null:
-		_hud.show_selection(false)
 
 
 func set_paused(on: bool) -> void:
@@ -819,6 +856,8 @@ func _load_board() -> void:
 		_stage.remove_child(board)
 		board.free()
 	board = _scene.instantiate()
+	_lesson = null
+	_lessons = 0
 	board.passenger = trip.place().entry if _tape.is_empty() else _tape.entry
 	board.plain = _tape.is_empty() and not trip.knows(trip.board(), trip.place().pulls)
 	_stage.add_child(board)
@@ -1066,6 +1105,7 @@ func _finger(at: Vector2, down: bool, finger: int) -> void:
 				_touch.press(_bonus.pins, _to_board(at), _units_per_dp(), finger)
 		elif button == "" and board != null and _finale == null and _tape.is_empty() and not get_tree().paused and not board.busy and board.state.status == "playing":
 			_watch.touched()
+			_end_lesson()
 			_touch.press(board.pins, _to_board(at), _units_per_dp(), finger)
 			_show_gesture()
 		return
@@ -1131,17 +1171,15 @@ func _finger_moved(at: Vector2, finger: int) -> void:
 		_show_gesture()
 
 
-## The board answers the finger: tension while a ring is held or selected.
+## The board answers the finger: while a ring is held it shows what would move.
 func _show_gesture() -> void:
 	if _bonus != null:
 		return
 	_feel_gesture()
-	var held := _touch.pin if _touch.pin != null else _touch.selected
-	if held == null:
+	if _touch.pin == null:
 		board.relax()
 	else:
-		board.preview(held, maxf(_touch.tension(), 0.45 if held == _touch.selected else 0.0))
-	_hud.show_selection(_touch.selected != null)
+		board.preview(_touch.pin, _touch.tension())
 
 
 ## What the hand hears and feels: the grip, metal under strain, the notch.
@@ -1236,8 +1274,6 @@ func _use(button: String) -> void:
 			_go(trip.leave_aside())
 		"fox":
 			_ask("BRING THE FOX FROM LEVEL 8?", "FOX RESCUE ONLY, NO GOLD AND NO STARS", [["yes", "GO", true], ["no", "CANCEL", false]], {"yes": func() -> void: _go(trip.rescue())}, "YOUR TRIP WAITS FOR YOU", Hud.PAW)
-		"cancel":
-			_let_go()
 		"pause":
 			if _bonus != null:
 				_pause_bonus()

@@ -21,6 +21,7 @@ func _initialize() -> void:
 	# The home screen has a suite of its own, check_home.gd.
 	HomeScreen.offered = false
 	Progress.path = "user://test_input_%d.cfg" % OS.get_process_id()
+	Lesson.offered = false
 	_run()
 
 
@@ -42,8 +43,9 @@ func _run() -> void:
 					await _gesture(gesture, pin_id)
 			await _notch()
 			await _interruptions()
-			await _confirm_mode()
+			await _looks()
 			await _close()
+	await _lesson()
 	TranslationServer.set_locale("en")
 	await _loads()
 	SaveStore.forget(Expedition.file())
@@ -56,8 +58,6 @@ func _run() -> void:
 func _gesture(gesture: Dictionary, pin_id: String) -> void:
 	var action: String = gesture.action
 	var words := action.split(" ")
-	Progress.set_option("confirm_taps", action.begins_with("confirm"))
-	main.apply_options()
 	var before := main.board.pulls
 	match action:
 		"tap 120ms 3dp":
@@ -83,11 +83,14 @@ func _gesture(gesture: Dictionary, pin_id: String) -> void:
 			await _drag(pin_id, 24.0)
 			main.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
 			await _lift(pin_id, 24.0)
-		"confirm mode tap same ring twice":
-			await _tap(pin_id)
-			check(main.board.pulls == before, "The first tap already pulls in confirm mode")
-			check(main.get_node("Hud/Footer/Cancel").visible, "No way to cancel the selection")
-			await _tap(pin_id)
+		"hold 900ms tremble release":
+			await _press(pin_id)
+			for step in 9:
+				await _drag(pin_id, [3.0, -4.0, 7.0, -11.0, 12.0, -8.0, 5.0, 9.0, 0.0][step], [2.0, -9.0, 6.0, 12.0, -14.0, 8.0, 3.0, -6.0, 0.0][step])
+				await _seconds(0.1)
+				if step > 3:
+					check(main._touch.pin == main.board.pin(pin_id) and main.board.sight.is_shown(), "A trembling finger loses the picture")
+			await _lift(pin_id, 0.0)
 		"drag 30 second finger up first finger up":
 			await _press(pin_id)
 			await _drag(pin_id, 30.0)
@@ -122,8 +125,6 @@ func _gesture(gesture: Dictionary, pin_id: String) -> void:
 
 ## The band between 18 and 24 dp remembers where it came from.
 func _notch() -> void:
-	Progress.set_option("confirm_taps", false)
-	main.apply_options()
 	await _press("lava")
 	for step: Array in [[23.0, false], [24.0, true], [20.0, true], [18.0, true], [17.0, false], [23.5, false], [25.0, true]]:
 		await _drag("lava", step[0])
@@ -176,37 +177,74 @@ func _interruptions() -> void:
 	await _lift("lava", 0.0)
 
 
-## With confirm taps on, another ring moves the selection and empty rock clears it.
-func _confirm_mode() -> void:
+## A long press shows and pulls nothing, a tap pulls at once, whatever an older
+## save says about CONFIRM TAPS.
+func _looks() -> void:
 	Progress.set_option("confirm_taps", true)
 	main.apply_options()
-	await _tap("lava")
-	check(main._touch.selected == main.board.pin("lava"), "The first tap selects nothing")
-	await _tap("gate")
-	check(main._touch.selected == main.board.pin("gate") and main.board.pulls == 0, "A tap on another ring must select it")
-	_touch(root.get_screen_transform() * (main.board.get_global_transform() * Vector2(470, 1290)), true)
-	_touch(root.get_screen_transform() * (main.board.get_global_transform() * Vector2(470, 1290)), false)
-	await process_frame
-	check(main._touch.selected == null, "A tap elsewhere keeps the selection")
-	await _tap("lava")
-	_button("Hud/Footer/Cancel", 7)
-	await process_frame
-	check(main._touch.selected == null and main.board.pulls == 0, "Cancel keeps the selection")
-	# A drag to the notch still works, and so does a second tap much later.
-	await _tap("lava")
-	await _seconds(1.5)
-	await _tap("lava")
-	check(main.board.pulls == 1, "A slow second tap must pull")
-	await _settle()
-	await _reopen()
 	await _press("lava")
-	await _drag("lava", 26.0)
-	await _lift("lava", 26.0)
-	check(main.board.pulls == 1, "An armed drag must pull in confirm mode")
+	await _seconds(0.5)
+	check(main.board.sight.dark > 0.9, "The picture comes too late")
+	await _seconds(2.0)
+	check(main.board.sight.is_shown(), "The picture does not stay")
+	await _lift("lava", 0.0)
+	await _seconds(0.3)
+	check(main.board.pulls == 0 and not main.board.sight.visible and main._touch.pin == null, "Letting go after a look changes something")
+	# From the look straight into a drag.
+	await _press("lava")
+	await _seconds(0.6)
+	await _drag("lava", 25.0)
+	check(main._touch.phase != PinInput.Phase.ARMED, "A look pulls too easily")
+	await _drag("lava", 40.0)
+	check(main._touch.phase == PinInput.Phase.ARMED, "Nobody can pull out of a look")
+	await _drag("lava", 0.0)
+	await _lift("lava", 0.0)
+	check(main.board.pulls == 0, "Pushed back in and pulled all the same")
+	await _tap("lava")
+	check(main.board.pulls == 1, "One tap does not pull")
 	await _settle()
 	await _reopen()
-	Progress.set_option("confirm_taps", false)
-	main.apply_options()
+
+
+## The golden hand of room 2, until somebody has looked.
+func _lesson() -> void:
+	SaveStore.forget(Expedition.file())
+	SaveStore.forget(Progress.path)
+	Lesson.offered = true
+	await _open(101)
+	await _seconds(3.0)
+	check(main._lesson == null, "The hand comes where there is nothing to choose")
+	await _close()
+	await _open(102)
+	await _seconds(2.6)
+	check(main._lesson != null and main._lesson.pin_id() == "water" and main.board.sight.is_shown(), "No hand shows how to look")
+	check(main.board.pulls == 0 and main.board.state.open.is_empty(), "The hand pulls")
+	# A touch ends it at once and is not lost.
+	await _press("gate")
+	check(main._lesson == null and main._touch.pin == main.board.pin("gate"), "The hand is in the way")
+	await _seconds(1.2)
+	check(main.board.sight.is_shown(), "The hand took the picture along")
+	await _lift("gate", 0.0)
+	check(Progress.option("knows_look"), "A look is not remembered")
+	await _seconds(4.5)
+	check(main._lesson == null, "The hand comes back to somebody who knows")
+	await _close()
+	# Left alone, it goes by itself, comes twice and then makes room for the pulse.
+	SaveStore.forget(Progress.path)
+	await _open(102)
+	await _seconds(5.4)
+	check(main._lesson == null and not main.board.sight.visible and main.board.pulls == 0, "The hand does not leave")
+	await _seconds(20.0)
+	check(main._lessons == 2, "The hand came %d times" % main._lessons)
+	await _tap("water")
+	check(main.board.pulls == 1, "A tap after the lesson does not pull")
+	await _settle()
+	await _close()
+	await _open(13)
+	await _seconds(3.0)
+	check(main._lesson == null, "The hand gives a move away in room 3")
+	await _close()
+	Lesson.offered = false
 
 
 ## Every pin of every board can be drawn to its notch and back without a trace.

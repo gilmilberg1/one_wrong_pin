@@ -22,6 +22,7 @@ func _initialize() -> void:
 	# The home screen has a suite of its own, check_home.gd.
 	HomeScreen.offered = false
 	Progress.path = "user://test_bonus_%d.cfg" % OS.get_process_id()
+	Lesson.offered = false
 	_run()
 
 
@@ -206,19 +207,19 @@ func _stops() -> void:
 	answer("leave")
 	await opened()
 	check(main._bonus == null and paused, "Leave does not lead back")
-	# Two taps where the player asked for that.
-	Progress.set_option("confirm_taps", true)
-	main.apply_options()
+	# A long press only holds the ring.
 	await pick(5)
 	answer("play")
 	await seconds(1.6)
 	first = Rules.hint(5, [])
+	touch(ring(first), true)
+	await seconds(0.6)
+	touch(ring(first), false)
+	await frames(2)
+	check(main._bonus.out.is_empty(), "A long press pulls in a bonus room")
 	touch_ring(first)
 	await frames(2)
-	check(main._bonus.out.is_empty(), "One tap pulls although two are wanted")
-	touch_ring(first)
-	await frames(2)
-	check(main._bonus.out == [first], "The second tap does not pull")
+	check(main._bonus.out == [first], "One tap does not pull")
 	await stop()
 
 

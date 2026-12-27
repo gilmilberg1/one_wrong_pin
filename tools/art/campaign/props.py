@@ -337,6 +337,27 @@ def button():
     w, h = 27, 27; rc, ra = ring(27, lambda r: np.rot90(r), 3); save('art/level_114/button_knot.png', *down(rc, ra, w, h))
 
 
+def hand():
+    """The golden hand of the lesson, a casting like the knobs of the room. The tip
+    of its finger is at (30, 18)."""
+    w, h, k = 150, 182, 4; wear = np.clip(cv2.GaussianBlur(np.random.default_rng(5).normal(0, 1, (h * k, w * k)), (0, 0), 5) * 1.5, -.16, .16)[..., None] + 1; Y, X = np.mgrid[0:h * k, 0:w * k] / float(k); out = np.zeros((h * k, w * k, 3)); al = np.zeros((h * k, w * k))
+    def seg(x0, y0, x1, y1, r0, r1):
+        dx, dy = x1 - x0, y1 - y0; t = np.clip(((X - x0) * dx + (Y - y0) * dy) / (dx * dx + dy * dy), 0, 1); return r0 + (r1 - r0) * t - np.hypot(X - x0 - dx * t, Y - y0 - dy * t)
+    def lay(d, reach, tone=1.):
+        """One part from its signed distance: a round golden body with light from the upper left."""
+        nonlocal out, al
+        m = np.clip(d * k + .5, 0, 1); z = np.sqrt(np.clip(1 - np.clip(1 - d / reach, 0, 1) ** 2, 0, 1)); gy, gx = np.gradient(cv2.GaussianBlur(z * reach, (0, 0), k * .9), 1. / k); n = np.sqrt(gx ** 2 + gy ** 2 + 1); l = np.clip((-.18 * gx + .86 * gy + .58) / n, 0, 1.2)
+        c = np.array([26, 122, 214.]) * (.22 + 1.12 * l)[..., None] * tone * wear + np.array([130, 200, 190.]) * (np.clip(l - .86, 0, 1) * 3.2)[..., None] * tone
+        line = np.clip((2.0 - d) * 1.4, 0, 1) * np.clip(d * k + 1.5, 0, 1); c = c * (1 - .80 * line)[..., None]; out = mix(out, c, m); al = np.maximum(al, m)
+    lay(np.maximum(seg(98, 132, 110, 152, 25, 25), -999), 13, .62)                         # cuff
+    lay(seg(94, 126, 98, 134, 29, 29), 7, 1.02)                                            # its ring
+    lay(seg(80, 92, 92, 116, 27, 26), 17)                                                  # back of the hand
+    lay(seg(30 + 6, 18 + 10, 74, 86, 10.2, 13.0), 11)                                      # pointing finger
+    for x0, y0, x1, y1, r in ((92, 66, 84, 88, 12.0), (108, 76, 98, 98, 11.4), (119, 90, 109, 110, 10.4)): lay(seg(x0, y0, x1, y1, r, r), 11)   # folded fingers
+    lay(seg(50, 96, 78, 112, 9.4, 13), 10)                                                 # thumb
+    c, a = rim(out, al, 4); save('art/glimpse/hand.png', *down(c, a, w, h))
+
+
 def links():
     """The painted chain of the shared folder, lying, for links that run along points."""
     c = cv2.imread(os.path.join(ROOT, 'art/shared/chain.png'), -1); cv2.imwrite(os.path.join(ROOT, 'art/shared/chain_along.png'), np.rot90(c, 1))
@@ -410,7 +431,7 @@ def sheet(files, out, z=2, bg=(60, 50, 48), wide=1900):
     m = max(o.shape[1] for o in out_); cv2.imwrite(out, np.vstack([np.pad(o, ((0, 0), (0, m - o.shape[1]), (0, 0))) for o in out_]))
 
 
-ALL = {f.__name__: f for f in (key_beam, lift, collar, lantern_, deck, plank, tongue, shield, pipe, pads, beam_, scale_wheel, pulley, pan, dial, needle, pawl, flap, sandbag, drum, tooth, anvil, barrel, canopy, bed, vent, rails, cord, bucket, spout, tap, track, yoke, treadle, button, links, beads, road, cleat, lockbox, seal, seat, chute)}
+ALL = {f.__name__: f for f in (key_beam, lift, collar, lantern_, deck, plank, tongue, shield, pipe, pads, beam_, scale_wheel, pulley, pan, dial, needle, pawl, flap, sandbag, drum, tooth, anvil, barrel, canopy, bed, vent, rails, cord, bucket, spout, tap, track, yoke, treadle, button, hand, links, beads, road, cleat, lockbox, seal, seat, chute)}
 if __name__ == '__main__':
     for n in sys.argv[1:] or ALL: ALL[n]()
 

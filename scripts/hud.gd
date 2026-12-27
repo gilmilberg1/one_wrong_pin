@@ -126,8 +126,6 @@ var menu: PauseMenu
 var purse := Purse.new()
 
 var _over := false
-## Shown while a first tap has only selected a ring.
-var _cancel := Ui.Pill.new("CANCEL", Vector2(230.0, 84.0), 34)
 ## The way back to room 8 for a fox that was left behind.
 var _fox := Ui.Pill.new("BRING THE FOX", Vector2(296.0, 84.0), 27)
 ## The disaster album, after a defeat in one of its rooms.
@@ -168,10 +166,6 @@ func _ready() -> void:
 	purse.name = "Purse"
 	_footer.add_child(purse)
 	_footer.move_child(purse, 0)
-	_cancel.name = "Cancel"
-	_cancel.position = Vector2(250.0, 0.0)
-	_cancel.hide()
-	_footer.add_child(_cancel)
 	_fox.name = "Fox"
 	_fox.position = Vector2(286.0, 0.0)
 	_fox.words.position.x += 22.0
@@ -248,7 +242,7 @@ func button_at(point: Vector2, pixels_per_dp: float) -> String:
 		return "restart"
 	if _curtain.visible:
 		return menu.button_at(point, reach)
-	for pill: Ui.Pill in [_cancel, _fox, _album]:
+	for pill: Ui.Pill in [_fox, _album]:
 		if pill.holds(_footer.to_local(point), reach / unit):
 			return pill.name.to_lower()
 	if point.distance_to(_footer.global_position) < maxf(84.0 * unit, reach):
@@ -258,7 +252,7 @@ func button_at(point: Vector2, pixels_per_dp: float) -> String:
 
 ## A button gives under the finger and springs back.
 func press(button: String, down: bool) -> void:
-	var target: Node2D = {"pause": _pause, "restart": _retry if _over and not _has_next else _restart, "hint": _hint, "next": _retry, "cancel": _cancel, "fox": _fox, "album": _album}.get(button)
+	var target: Node2D = {"pause": _pause, "restart": _retry if _over and not _has_next else _restart, "hint": _hint, "next": _retry, "fox": _fox, "album": _album}.get(button)
 	var rest := 1.0
 	if _curtain.visible and button != "restart":
 		target = menu.target(button)
@@ -267,13 +261,6 @@ func press(button: String, down: bool) -> void:
 	if target != null:
 		var tween := create_tween()
 		tween.tween_property(target, "scale", Vector2.ONE * (0.90 if down else 1.0) * rest, 0.06 if down else 0.20).set_trans(Tween.TRANS_BACK if not down else Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-
-
-## A first tap has selected a ring, so offer the way back.
-func show_selection(on: bool) -> void:
-	if _cancel.visible != on:
-		_cancel.visible = on
-		_cancel.scale = Vector2.ONE
 
 
 ## Freeze screen on or off.
@@ -285,7 +272,7 @@ func set_paused(on: bool) -> void:
 
 ## Draw the hidden screens once too. See Board.warm_up.
 func warm_up() -> void:
-	for node: CanvasItem in [_retry, _message, _award, _resume, _next_icon, _closing, _fox, _cancel, _album]:
+	for node: CanvasItem in [_retry, _message, _award, _resume, _next_icon, _closing, _fox, _album]:
 		node.show()
 	_curtain.show()
 
@@ -309,7 +296,6 @@ func reset() -> void:
 	_retry.hide()
 	_fox.hide()
 	_album.hide()
-	show_selection(false)
 	_hint.show()
 	_hint.scale = Vector2.ONE
 	set_paused(false)

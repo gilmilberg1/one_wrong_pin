@@ -12,7 +12,7 @@ const COIN := 139.0
 const COIN_SIZE := 0.78
 const VAULT_ROW := FIRST_ROW + 4 * ROW + 6.0
 ## Settings: name in the save, words on the pill.
-const TOGGLES := [["confirm_taps", "CONFIRM TAPS"], ["calm_motion", "CALM MOTION"]]
+const TOGGLES := [["calm_motion", "CALM MOTION"]]
 ## The same for what can be heard and felt. They are saved the other way round, so
 ## that a save without them has everything on.
 const SENSES := [["no_effects", "SOUND"], ["no_music", "MUSIC"], ["no_touch", "VIBRATION"]]
@@ -93,7 +93,7 @@ func _ready() -> void:
 	for i in TOGGLES.size():
 		var pill := Ui.Pill.new("", Vector2(420.0, 84.0), 29)
 		pill.name = "Toggle_" + TOGGLES[i][0]
-		pill.position = Vector2((i - 0.5) * 444.0, VAULT_ROW + 330.0)
+		pill.position = Vector2((i - (TOGGLES.size() - 1) * 0.5) * 444.0, VAULT_ROW + 330.0)
 		add_child(pill)
 		_toggles[TOGGLES[i][0]] = pill
 	for i in SENSES.size():

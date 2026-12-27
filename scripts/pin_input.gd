@@ -3,10 +3,11 @@ extends RefCounted
 ## Turns touches into pulls, separate from drawing and from the rules.
 ##
 ## Nothing is ever pulled before the finger leaves the glass. A short tap pulls
-## on release. A drag first shows its tension, arms at a notch, can still be
-## pushed back in, and pulls only when it is let go while armed. One finger at a
-## time, and every gesture ends in at most one pull. All distances are in dp, so
-## they feel alike on every phone.
+## on release. A long press only looks: the board shows what this pin would move,
+## and letting go pulls nothing. A drag first shows its tension, arms at a notch,
+## can still be pushed back in, and pulls only when it is let go while armed. One
+## finger at a time, and every gesture ends in at most one pull. All distances are
+## in dp, so they feel alike on every phone.
 
 ## Android's recommended minimum touch target, as a diameter in dp.
 const MIN_TOUCH_DP := 48.0
@@ -18,6 +19,10 @@ const ARM_DP := 24.0
 const DISARM_DP := 18.0
 const CANCEL_BACK_DP := 9.0
 const CANCEL_SIDE_DP := 34.0
+## A finger that rests on a ring rolls and trembles. While it looks it may wander
+## this far before the picture goes, and it has to mean it to pull.
+const LOOK_SLACK_DP := 48.0
+const LOOK_ARM_DP := 36.0
 ## Longest share of one slow frame that counts as holding still. The engine
 ## gives no time stamps, so a quick tap across two long frames stays a tap.
 const FRAME_SHARE := 0.05
@@ -25,10 +30,6 @@ const HAIR := 0.02
 
 enum Phase { IDLE, PRESSED, PULLING, ARMED, CANCELLED }
 
-## Accessibility: the first tap selects a ring, a second tap on it pulls.
-var confirm_taps := false
-## The ring a first tap has selected, or null.
-var selected: Pin
 var phase := Phase.IDLE
 ## The ring under the finger while a gesture is alive, or null.
 var pin: Pin
@@ -39,6 +40,8 @@ var _from := Vector2.ZERO
 var _finger := -1
 var _held := 0.0
 var _tap := false
+## True once the finger has rested longer than a tap without a drag.
+var _look := false
 
 
 ## Return the pin whose ring centre is nearest to a board-space point, or null.
@@ -62,6 +65,11 @@ func is_active() -> bool:
 	return _finger != -1
 
 
+## Seconds that the finger has only looked, 0 while it taps or drags.
+func looking() -> float:
+	return _held if _look and _finger != -1 and phase != Phase.CANCELLED else 0.0
+
+
 ## How far the load should react, 0 at rest and 1 at the notch.
 func tension() -> float:
 	return clampf(outward / ARM_DP, 0.0, 1.0) if phase == Phase.PULLING or phase == Phase.ARMED else 0.0
@@ -73,10 +81,7 @@ func press(pins: Array[Pin], point: Vector2, units_per_dp: float, finger := 0) -
 		return false
 	var hit := pin_at(pins, point, units_per_dp)
 	if hit == null:
-		clear_selection()
 		return false
-	if selected != null and selected != hit:
-		clear_selection()
 	pin = hit
 	outward = 0.0
 	phase = Phase.PRESSED
@@ -84,6 +89,7 @@ func press(pins: Array[Pin], point: Vector2, units_per_dp: float, finger := 0) -
 	_finger = finger
 	_held = 0.0
 	_tap = true
+	_look = false
 	pin.hold(true)
 	return true
 
@@ -94,6 +100,9 @@ func tick(delta: float) -> void:
 		return
 	_held += minf(delta, FRAME_SHARE)
 	if _held > TAP_SECONDS:
+		# A first tremble is no drag yet.
+		if _tap or phase == Phase.PULLING and outward < ARM_DP * 0.5:
+			_look = true
 		_tap = false
 
 
@@ -104,7 +113,8 @@ func drag(point: Vector2, units_per_dp: float, finger := 0) -> void:
 	var moved := (point - _from) / units_per_dp
 	outward = moved.dot(pin.pull_direction())
 	var sideways := absf(moved.dot(pin.pull_direction().orthogonal()))
-	if outward < -CANCEL_BACK_DP - HAIR or sideways > CANCEL_SIDE_DP + HAIR:
+	var arm := LOOK_ARM_DP if _look else ARM_DP
+	if outward < -(LOOK_SLACK_DP if _look else CANCEL_BACK_DP) - HAIR or sideways > (LOOK_SLACK_DP if _look else CANCEL_SIDE_DP) + HAIR:
 		_let_go()
 		phase = Phase.CANCELLED
 		return
@@ -112,11 +122,11 @@ func drag(point: Vector2, units_per_dp: float, finger := 0) -> void:
 		_tap = false
 	if phase == Phase.PRESSED and outward >= TAP_DP - HAIR:
 		phase = Phase.PULLING
-	if phase == Phase.PULLING and outward >= ARM_DP - HAIR:
+	if phase == Phase.PULLING and outward >= arm - HAIR:
 		phase = Phase.ARMED
-	elif phase == Phase.ARMED and outward < DISARM_DP - HAIR:
+	elif phase == Phase.ARMED and outward < arm - ARM_DP + DISARM_DP - HAIR:
 		phase = Phase.PULLING
-	pin.follow(outward * units_per_dp, ARM_DP * units_per_dp, phase == Phase.ARMED)
+	pin.follow(outward * units_per_dp, arm * units_per_dp, phase == Phase.ARMED)
 
 
 ## Finger up at a point. Returns the pin when this gesture pulls it.
@@ -128,31 +138,17 @@ func release(point: Vector2, units_per_dp: float, finger := 0) -> Pin:
 	if phase == Phase.ARMED:
 		done = pin
 	elif phase != Phase.CANCELLED and _tap:
-		if not confirm_taps or selected == pin:
-			done = pin
-		else:
-			selected = pin
-	if done != null:
-		selected = null
-	elif selected != pin or phase == Phase.CANCELLED:
+		done = pin
+	if done == null:
 		_let_go()
-	if selected != null:
-		selected.hold(true)
 	_finish()
 	return done
 
 
-## Forget the finger and the selection: pause, a new board, a call.
+## Forget the finger: pause, a new board, a call.
 func cancel() -> void:
-	clear_selection()
 	_let_go()
 	_finish()
-
-
-func clear_selection() -> void:
-	if selected != null and is_instance_valid(selected):
-		selected.hold(false)
-	selected = null
 
 
 func _let_go() -> void:
@@ -167,4 +163,5 @@ func _finish() -> void:
 	outward = 0.0
 	_finger = -1
 	_tap = false
+	_look = false
 	phase = Phase.IDLE

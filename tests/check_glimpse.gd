@@ -27,6 +27,7 @@ func check(ok: bool, message: String) -> void:
 func _initialize() -> void:
 	HomeScreen.offered = false
 	Progress.path = "user://test_glimpse_%d.cfg" % OS.get_process_id()
+	Lesson.offered = false
 	_run()
 
 

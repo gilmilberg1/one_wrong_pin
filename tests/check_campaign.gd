@@ -32,6 +32,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var parts := OS.get_cmdline_user_args()
 	Progress.path = "user://test_campaign_%d.cfg" % OS.get_process_id()
+	Lesson.offered = false
 	if parts.is_empty() or "progress" in parts:
 		await _fresh_player()
 		await _earlier_player()

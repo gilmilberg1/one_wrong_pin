@@ -19,6 +19,7 @@ func _initialize() -> void:
 	# The home screen has a suite of its own, check_home.gd.
 	HomeScreen.offered = false
 	Progress.path = "user://test_play_%d.cfg" % OS.get_process_id()
+	Lesson.offered = false
 	SaveStore.forget(Expedition.file())
 	SaveStore.forget(Progress.path)
 	main = load("res://scenes/main.tscn").instantiate()

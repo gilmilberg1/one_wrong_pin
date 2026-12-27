@@ -19,6 +19,7 @@ func _initialize() -> void:
 	# The home screen has a suite of its own, check_home.gd.
 	HomeScreen.offered = false
 	Progress.path = "user://record_%d.cfg" % OS.get_process_id()
+	Lesson.offered = "lesson" in OS.get_cmdline_user_args()
 	_forget()
 	if "done" in OS.get_cmdline_user_args():
 		for id: int in Campaign.ORDER:
@@ -43,7 +44,7 @@ func _run() -> void:
 	for token in OS.get_cmdline_user_args():
 		var parts := token.split(":")
 		match parts[0]:
-			"board", "done", "with":
+			"board", "done", "with", "lesson":
 				pass
 			"next":
 				await _tap(_button("hint"))
